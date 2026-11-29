@@ -39,64 +39,7 @@
   <p class="lead" id="tc-wait">Checking…</p>
 
   <div id="tc-content" style="display:none">
-    <div class="note" id="build-booklet">
-      <b>Use the printed Kitronik guide too.</b> It is the booklet in the box (version V1.4). It has the exact steps and the pictures. This page is a checklist to help you. If this page and the booklet are different, <b>the booklet is right</b>.
-    </div>
-
-    <h2 class="section-label" id="build-parts">1. Check your parts</h2>
-    <p class="lead" style="margin-bottom:12px">Open the box. Tick each part you find.</p>
-    <ul class="checklist">
-      <li><label><input type="checkbox" /><span><b>Klip Motor Driver</b> – the motor board. The micro:bit plugs into it.</span></label></li>
-      <li><label><input type="checkbox" /><span><b>2 small geared motors</b> – one for each wheel.</span></label></li>
-      <li><label><input type="checkbox" /><span><b>2 wheels with tyres</b></span></label></li>
-      <li><label><input type="checkbox" /><span><b>Clip leads</b> – wires with clips (alligator clips), in colours.</span></label></li>
-      <li><label><input type="checkbox" /><span><b>Cardboard chassis</b> – one flat piece. It folds into the body of the robot.</span></label></li>
-      <li><label><input type="checkbox" /><span><b>Ping pong ball</b> – it helps the robot roll.</span></label></li>
-      <li><label><input type="checkbox" /><span><b>Rubber band</b></span></label></li>
-    </ul>
-    <h3 class="sub" id="build-extra">You may need to bring or ask for these</h3>
-    <p class="lead" style="margin-bottom:12px">These may not be in the box. Check, and ask Mr. Capellini.</p>
-    <ul class="checklist">
-      <li><label><input type="checkbox" /><span><b>A BBC micro:bit</b></span></label></li>
-      <li><label><input type="checkbox" /><span><b>Scissors</b></span></label></li>
-      <li><label><input type="checkbox" /><span><b>A small screwdriver</b></span></label></li>
-      <li><label><input type="checkbox" /><span><b>Batteries</b> – check what the booklet says</span></label></li>
-    </ul>
-    <p class="tip">The ticks are only for you. They are not saved when you close the page.</p>
-
-    <h2 class="section-label" id="build-order">2. Build in order</h2>
-    <p class="lead" style="margin-bottom:12px">Do one step at a time.</p>
-    <ol class="steps">
-      <li id="step-fold"><span class="st">Fold the chassis</span>Cut and fold the cardboard chassis into shape. Take your time and fold along the lines.<span class="bk">Follow the booklet page for this step.</span></li>
-      <li id="step-motors"><span class="st">Put on the motors</span>Fix the two small motors to the chassis.<span class="bk">Follow the booklet page for this step.</span></li>
-      <li id="step-wheels"><span class="st">Put on the wheels</span>Push a wheel with its tyre onto each motor.<span class="bk">Follow the booklet page for this step.</span></li>
-      <li id="step-ball"><span class="st">Add the ball</span>Add the ping pong ball. It helps the robot roll.<span class="bk">Follow the booklet page for this step.</span></li>
-      <li id="step-band"><span class="st">Use the rubber band</span>Use the rubber band where the booklet shows.<span class="bk">Follow the booklet page for this step.</span></li>
-      <li id="step-connect"><span class="st">Connect the motors</span>Use the clip leads to join each motor to Motor 1 or Motor 2 on the Klip Motor Driver. Do not guess. Follow the booklet.<span class="bk">Follow the booklet page for this step.</span></li>
-      <li id="step-microbit"><span class="st">Plug in the micro:bit</span>Slide the micro:bit into the Klip Motor Driver, the right way round.<span class="bk">Follow the booklet page for this step.</span></li>
-      <li id="step-power"><span class="st">Add power</span>Add power the way the booklet says. Ask Mr. Capellini before you switch on.<span class="bk">Follow the booklet page for this step.</span></li>
-    </ol>
-    <p class="tip">Your booklet may put the steps in a slightly different order. If it does, follow the booklet.</p>
-
-    <h2 class="section-label" id="build-check">3. Check it works</h2>
-    <ul class="checklist">
-      <li><label><input type="checkbox" /><span>The wheels turn easily when you push the robot.</span></label></li>
-      <li><label><input type="checkbox" /><span>Nothing is loose. The clips are on tight.</span></label></li>
-      <li><label><input type="checkbox" /><span>The metal clips are not touching each other.</span></label></li>
-      <li><label><input type="checkbox" /><span>The micro:bit is plugged in the right way round.</span></label></li>
-      <li><label><input type="checkbox" /><span>Show Mr. Capellini. Then try Lesson 3 on the <a href="techclub-code.html" style="color:inherit">Code the robot</a> page to spin one wheel.</span></label></li>
-    </ul>
-
-    <div class="safety" id="build-safety">
-      <h3>⚠️ Stay safe</h3>
-      <ul>
-        <li><b>Scissors:</b> cut away from your body. Walk slowly with them.</li>
-        <li><b>Batteries:</b> do not mix old and new. If a battery feels hot or smells strange, tell Mr. Capellini right away.</li>
-        <li><b>Clips:</b> never touch the metal ends of the clip leads together.</li>
-        <li><b>Power:</b> ask before you switch it on.</li>
-        <li><b>Hands:</b> keep fingers and hair away from the wheels when the robot is on.</li>
-      </ul>
-    </div>
+    <div id="tut"></div>
   </div>
 </div>
 
@@ -113,6 +56,224 @@
 <script src="teacher-role.js"></script>
 <script src="techclub.js"></script>
 <script src="techclub-helper.js"></script>
-<script>TechClub.requireMember();</script>
+<script src="techclub-tutorial.js"></script>
+<script>
+// Build the robot, as a tutorial: one screen at a time (see techclub-tutorial.js).
+(function () {
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function para(body, text, cls) { var p = el('p', cls || 'tut-text', text); body.appendChild(p); return p; }
+  function list(body, cls, items) { var u = el('ul', cls); items.forEach(function (t) { u.appendChild(el('li', null, t)); }); body.appendChild(u); return u; }
+  function boldFirst(b, rest) { var f = document.createDocumentFragment(); f.appendChild(el('b', null, b)); f.appendChild(document.createTextNode(rest)); return f; }
+
+  var BATTERY = 'Switch off. Take the batteries out. Put them down away from other things. Do not use them again until you follow the battery advice in the booklet.';
+  var TOTAL = 14;
+
+  var PARTS = [
+    ['Klip Motor Driver', ' – the motor board. The micro:bit plugs into it.'],
+    ['2 small geared motors', ' – one for each wheel.'],
+    ['2 wheels with tyres', ''],
+    ['Clip leads', ' – wires with clips (alligator clips), in colours.'],
+    ['Cardboard chassis', ' – one flat piece. It folds into the body of the robot.'],
+    ['Ping pong ball', ' – it helps the robot roll.'],
+    ['Rubber band', '']
+  ];
+  var EXTRA = [
+    ['A BBC micro:bit', ''],
+    ['Scissors', ''],
+    ['A small screwdriver', ''],
+    ['Batteries', ' – check what the booklet says']
+  ];
+  var STEPS = [
+    { id: 'step-fold', icon: '✂️', title: 'Fold the chassis', text: 'Cut and fold the cardboard chassis into shape. Fold along the lines. Take your time.', tip: 'Cut away from your body.',
+      moves: ['Read the step again. Open the booklet to this step.', 'Compare your chassis to the booklet picture. Is a fold the wrong way?', 'Unfold it a little and fold it again, slowly.'] },
+    { id: 'step-motors', icon: '🔩', title: 'Put on the motors', text: 'Fix the two small motors to the chassis.', tip: 'You may need a small screwdriver. Check your booklet.',
+      moves: ['Read the step again. Open the booklet to this step.', 'Compare to the booklet picture. Is each motor on the right side?', 'Take a motor off and put it on again.'] },
+    { id: 'step-wheels', icon: '🛞', title: 'Put on the wheels', text: 'Push a wheel with its tyre onto each motor. Then check each wheel turns easily.', tip: 'Push straight and all the way.',
+      moves: ['Read the step again. Open the booklet to this step.', 'Is the wheel pushed on all the way? Does it touch the chassis?', 'Pull the wheel off and push it on again, straight.'] },
+    { id: 'step-ball', icon: '⚪', title: 'Add the ball', text: 'Add the ping pong ball. It helps the robot roll.',
+      moves: ['Read the step again. Open the booklet to this step.', 'Compare to the booklet picture. Where does the ball go?', 'Take the ball off and put it on again.'] },
+    { id: 'step-band', icon: '➰', title: 'Use the rubber band', text: 'Use the rubber band where the booklet shows.',
+      moves: ['Read the step again. Open the booklet to this step.', 'Compare to the booklet picture. Is the band in the same place?', 'Take the band off and put it on again.'] },
+    { id: 'step-connect', buddy: 'A club member checked my clip leads.', icon: '🔌', title: 'Connect the motors', text: 'Use the clip leads to join each motor to Motor 1 or Motor 2 on the Klip Motor Driver. Do not guess. Follow the booklet.', tip: 'Keep the metal ends of the clips apart.',
+      moves: ['Read the step again. Look at the booklet picture for the clip leads.', 'Check each clip is on the right part, at Motor 1 or Motor 2.', 'Take one clip lead off and put it on again. Press it on firmly.'] },
+    { id: 'step-microbit', buddy: 'A club member looked at my micro:bit.', icon: '🧠', title: 'Plug in the micro:bit', text: 'Slide the micro:bit into the Klip Motor Driver. Make sure it is the right way round.', tip: 'Do not push hard.',
+      moves: ['Read the step again. Look at the booklet picture.', 'Is the micro:bit the right way round? Turn it and look again.', 'Take it out and slide it in again, gently.'] },
+    { id: 'step-power', icon: '🔋', title: 'Add power', text: 'Add power the way the booklet says. Do not switch on yet.', tip: 'The next screen is a safety check. Do it first.',
+      moves: ['Read the step again. Open the booklet to the power page.', 'Compare to the booklet picture. Are the batteries the right way round?', 'Do not mix old and new batteries. Take them out and put them in again.'] }
+  ];
+  var CHECKS = [
+    'The clips are on tight.',
+    'The metal ends of the clips are not touching each other.',
+    'The wheels turn freely when I push the robot.',
+    'Nothing is loose.',
+    'The micro:bit is plugged in the right way round.'
+  ];
+
+  // Buddy check: a second pair of eyes. It is only for fun and never blocks the Next button.
+  function buddyBox(ctx, key, text) {
+    var b = el('div', 'tut-buddy');
+    b.appendChild(el('div', 'tut-sub', '🤝 Buddy check (if a club member is nearby)'));
+    var u = el('ul', 'checklist buddy');
+    ctx.tickBox(u, key, text);
+    b.appendChild(u);
+    return b;
+  }
+
+  var screens = [];
+  function add(s) { s.n = screens.length; screens.push(s); return s; }
+
+  function stuckFor(moves, open) { return function (body, ctx) { body.appendChild(ctx.stuck(moves, { open: open })); }; }
+
+  // 1. welcome
+  add({ id: 'build-welcome', aliases: ['build-booklet', 'build-order'], icon: '👋', title: 'Let us build a robot!',
+    render: function (body) {
+      para(body, 'You will build a robot from the Kitronik Simple Robotics Kit. There are ' + TOTAL + ' short screens. Do one screen at a time.');
+      para(body, 'Press Next to go on. Press Back to go back. The arrow keys work too.');
+      var note = el('div', 'note'); note.setAttribute('data-anchor', 'build-booklet');
+      note.appendChild(boldFirst('Use the printed Kitronik guide too. ', 'It is the booklet in the box (version V1.4). It has the exact steps and the pictures. This page is a checklist to help you. If this page and the booklet are different, '));
+      note.appendChild(el('b', null, 'the booklet is right.'));
+      body.appendChild(note);
+      para(body, 'Your booklet may put the steps in a slightly different order. If it does, follow the booklet.', 'tip');
+      para(body, 'Your place is saved in this browser. You can stop and come back.', 'tip');
+    } });
+
+  // 2. safety
+  add({ id: 'build-safety', icon: '⚠️', title: 'Safety first',
+    render: function (body) {
+      var d = el('div', 'safety');
+      d.appendChild(el('h3', null, '⚠️ Four safety rules'));
+      var u = el('ul');
+      [['Scissors: ', 'cut away from your body. Walk slowly with them.'],
+       ['Clips: ', 'never touch the metal ends of the clip leads together.'],
+       ['Batteries: ', 'do not mix old and new. If a battery feels hot or smells strange: ' + BATTERY.charAt(0).toLowerCase() + BATTERY.slice(1)],
+       ['Hands and hair: ', 'keep fingers and hair away from the wheels when the robot is on.']].forEach(function (r) { var li = el('li'); li.appendChild(boldFirst(r[0], r[1])); u.appendChild(li); });
+      d.appendChild(u); body.appendChild(d);
+      para(body, 'You will switch on only after the safety check near the end.');
+    } });
+
+  // 3. parts
+  add({ id: 'build-parts', aliases: ['build-extra'], icon: '📦', title: 'Check your parts',
+    gate: function (st) { return !!st.ticks['parts-all']; }, gateMsg: 'Tick "I have everything" to go on.',
+    render: function (body, ctx) {
+      para(body, 'Open the box. Tick each part you find.');
+      var ul = el('ul', 'checklist');
+      PARTS.forEach(function (p, i) { ctx.tickBox(ul, 'part' + i, boldFirst(p[0], p[1])); });
+      body.appendChild(ul);
+      var h = el('h3', 'sub', 'You may also need these'); h.setAttribute('data-anchor', 'build-extra'); body.appendChild(h);
+      para(body, 'These may not be in the box. Look for them now.');
+      var ul2 = el('ul', 'checklist');
+      EXTRA.forEach(function (p, i) { ctx.tickBox(ul2, 'extra' + i, boldFirst(p[0], p[1])); });
+      body.appendChild(ul2);
+      var d = el('details', 'tut-stuck');
+      d.appendChild(el('summary', null, '🔎 Something is missing?'));
+      var ol = el('ol', 'tut-moves');
+      ['Look in the box again. Look under the cardboard too.', 'Look at the parts page in your booklet.', 'Use a substitute only if the booklet says you can.', 'Still missing? You can start the Code lessons in MakeCode while you look. The pretend micro:bit in MakeCode works without the robot.'].forEach(function (t) { ol.appendChild(el('li', null, t)); });
+      d.appendChild(ol);
+      var row = el('div', 'tut-stuck-row');
+      var a1 = el('a', 'btn alt tut-small', '💻 Code the robot'); a1.href = 'techclub-code.html'; row.appendChild(a1);
+      row.appendChild(ctx.link('🔧 When something goes wrong', 'trouble', 'btn alt tut-small'));
+      d.appendChild(row);
+      body.appendChild(d);
+      var all = el('ul', 'checklist');
+      ctx.tickBox(all, 'parts-all', boldFirst('I have everything.', ' I can go on.'));
+      body.appendChild(all);
+      body.appendChild(ctx.gateHint());
+    } });
+
+  // 4-11. the eight build steps
+  STEPS.forEach(function (S, i) {
+    add({ id: S.id, icon: S.icon, title: S.title,
+      render: function (body, ctx) {
+        para(body, S.text);
+        if (S.tip) para(body, '💡 ' + S.tip, 'tut-tip');
+        para(body, '📖 Open your booklet to this step. Look at its picture.', 'tut-tip');
+        var c = el('div', 'tut-check');
+        c.appendChild(el('div', 'tut-sub', '✅ Done? Check it'));
+        var ul = el('ul', 'checklist');
+        ctx.tickBox(ul, 'ok-' + S.id, 'My robot matches the picture in the booklet.');
+        c.appendChild(ul); body.appendChild(c);
+        if (S.buddy) body.appendChild(buddyBox(ctx, 'buddy-' + S.id, S.buddy));
+        body.appendChild(ctx.stuck(S.moves));
+      } });
+  });
+
+  // 12. before you switch on
+  add({ id: 'build-check', icon: '🛡️', title: 'Before you switch on',
+    gate: function (st) { return CHECKS.every(function (c, i) { return !!st.ticks['sw' + i]; }); }, gateMsg: 'Tick every box to go on. Do not switch on until all boxes are ticked.',
+    render: function (body, ctx) {
+      para(body, 'Look at your robot. Check each one. Tick it only if it is true.');
+      var ul = el('ul', 'checklist');
+      CHECKS.forEach(function (c, i) { ctx.tickBox(ul, 'sw' + i, c); });
+      body.appendChild(ul);
+      body.appendChild(ctx.gateHint());
+      body.appendChild(buddyBox(ctx, 'buddy-switchon', 'A club member checked my clips and wheels.'));
+      var ok = el('p', 'tut-good', '✅ All ticked. You are ready to switch on.'); ok.setAttribute('data-gate-ok', '1'); body.appendChild(ok);
+      para(body, 'A box is not true? Do not switch on. Fix it first. Go Back to the step, or read "When something goes wrong".', 'tut-tip');
+      body.appendChild(ctx.stuck(['Read the box again. Look at your robot.', 'Compare your robot to the booklet pictures.', 'Fix the part. Press clips on firmly. Push wheels on straight. Then tick the box.'], { open: false }));
+    } });
+
+  // 13. test it
+  add({ id: 'build-test', icon: '🔆', title: 'Test it',
+    render: function (body, ctx) {
+      para(body, 'Switch on the way the booklet says. Keep fingers and hair away from the wheels.');
+      para(body, 'The wheels may not move yet. You will code them next.');
+      var w = el('div', 'note warn'); w.appendChild(boldFirst('Hot or strange smell? ', BATTERY)); body.appendChild(w);
+      var ul = el('ul', 'checklist');
+      ctx.tickBox(ul, 'tested', 'I switched on. Nothing felt hot or smelled strange.');
+      body.appendChild(ul);
+      para(body, 'Switch off when you are done.', 'tut-tip');
+      body.appendChild(ctx.stuck(['Read the booklet page about power again.', 'Switch off. Do the "Before you switch on" check again.', 'Take the batteries out and put them in again the right way round. Do not mix old and new.']));
+    } });
+
+  // 14. done
+  add({ id: 'build-done', icon: '🎉', title: 'You built it!',
+    nextHref: 'techclub-code.html', nextLabel: 'Code the robot →',
+    render: function (body, ctx) {
+      para(body, 'Great work! Your robot is built.');
+      para(body, '🤝 When you finish, help a club member who is still building.', 'tut-tip');
+      para(body, 'Next: Code the robot. Lesson 3 spins one wheel.');
+      var a = el('a', 'btn tut-big-link', '💻 Next: Code the robot'); a.href = 'techclub-code.html'; a.style.justifyContent = 'center'; a.style.alignItems = 'center';
+      body.appendChild(a);
+    } });
+
+  // side screen
+  screens.push({ id: 'trouble', aside: true, icon: '🔧', title: 'When something goes wrong',
+    render: function (body, ctx) {
+      var items = [
+        ['A wheel rubs or wobbles', 'Take the wheel off. Push it on again, straight and all the way. Check it does not touch the chassis. Look at the booklet picture for the wheel step.'],
+        ['A clip keeps falling off', 'Press it on firmly. Look at the booklet picture to check it is on the right part. Do not switch on until every clip holds tight.'],
+        ['The micro:bit will not fit', 'Do not push hard. Check it is the right way round. Look at the booklet picture for this step.'],
+        ['It does not work when I switch on', 'Switch off. Do the "Before you switch on" check again. Check the power the way the booklet says.'],
+        ['A battery is hot or smells strange', BATTERY],
+        ['A part is missing', 'Look in the box again. Check the parts page in your booklet. Use a substitute only if the booklet says you can.'],
+        ['I made a mistake in an earlier step', 'Go Back to that step. Undo it and do it again. Match the booklet picture.']
+      ];
+      items.forEach(function (it) { body.appendChild(el('h3', 'tut-sub', it[0])); body.appendChild(el('p', 'tut-text', it[1])); });
+      body.appendChild(el('h3', 'tut-sub', 'Still stuck?'));
+      para(body, 'Read the booklet page again. Take the last part off and do the step again, slowly. Then ask a club member nearby. Tell them what you tried and what happened. Or open the Club Helper.');
+      var b = el('button', 'btn alt tut-small', '💬 Open the Club Helper'); b.type = 'button'; b.addEventListener('click', ctx.openHelper); body.appendChild(b);
+    } });
+
+  var main = screens.filter(function (s) { return !s.aside; });
+  main.forEach(function (s, i) {
+    s.ind = function () { return 'Step ' + (i + 1) + ' of ' + main.length; };
+    s.pct = function () { return (i + 1) / main.length * 100; };
+    s.prev = function () { return i > 0 ? main[i - 1].id : null; };
+    s.next = function () { return i < main.length - 1 ? main[i + 1].id : null; };
+    s.guard = function (st) {
+      for (var j = 0; j < i; j++) if (main[j].gate && !main[j].gate(st)) return { to: main[j].id, msg: 'Finish this screen first. Then you can go on.' };
+      return null;
+    };
+  });
+  screens.find(function (s) { return s.id === 'trouble'; }).ind = function () { return 'Help'; };
+
+  var started = false;
+  TechClub.requireMember(function (user) {
+    if (started) return; started = true;
+    window.__tut = TCTutorial.start({ page: 'build', uid: user.uid, root: document.getElementById('tut'), screens: screens, first: 'build-welcome',
+      confirmText: 'Start the build over? Your ticks on this computer will be cleared.' });
+  });
+})();
+</script>
 </body>
 </html>

@@ -19,7 +19,7 @@
   // 31 letters and digits that cannot be mixed up when read aloud or off a screen (no 0/O, 1/I/L)
   var ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   var BAD_CODE = 'That code did not work. Check it and try again.';
-  var NOT_READY = 'The Tech Club is not ready yet. Ask Mr. Capellini.';
+  var NOT_READY = 'The Tech Club is not ready yet. Try again in a few minutes.';
   var NEEDS_RULES = 'The Tech Club needs the new rules. They publish automatically on release.';
 
   function db() { return firebase.firestore(); }
