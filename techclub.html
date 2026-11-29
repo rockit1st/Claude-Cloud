@@ -203,7 +203,7 @@
     if (p.kind !== 'meeting' && p.createdAt) c.appendChild(el('div', 'pd', niceStamp(p.createdAt)));
     if (owner) {
       var row = el('div', 'row-actions');
-      var b = el('button', 'btn danger', 'Delete'); b.type = 'button';
+      var b = el('button', 'btn del', 'Delete'); b.type = 'button';
       b.addEventListener('click', function () {
         if (!window.confirm('Delete this post?')) return;
         b.disabled = true;
@@ -294,7 +294,7 @@
         info.appendChild(el('div', 'mn', String(m.name || m.email)));
         info.appendChild(el('div', 'me', String(m.email || '') + ' · ' + joinedText(m)));
         row.appendChild(info);
-        var b = el('button', 'btn danger', 'Remove'); b.type = 'button';
+        var b = el('button', 'btn del', 'Remove'); b.type = 'button';
         b.addEventListener('click', function () {
           if (!window.confirm('Remove ' + (m.name || m.email) + ' from the club?')) return;
           b.disabled = true;

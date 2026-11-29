@@ -38,7 +38,7 @@ p, li { line-height: 1.6; }
 .code-in:focus-visible, .field:focus-visible, .btn:focus-visible, .link-btn:focus-visible, .big-card:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 5px #7a3fff; }
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 22px; border-radius: 12px; border: 2px solid #00f5ff; background: linear-gradient(135deg, #00f5ff, #00a8c0); color: #00131a; font-weight: 700; font-size: 1.05rem; cursor: pointer; font-family: inherit; }
 .btn.alt { background: transparent; color: #00f5ff; }
-.btn.danger { background: transparent; border-color: #ff6a8a; color: #ff6a8a; min-height: 40px; padding: 6px 14px; font-size: 0.95rem; }
+.btn.del { background: transparent; border-color: #ff6a8a; color: #ff6a8a; min-height: 40px; padding: 6px 14px; font-size: 0.95rem; }
 .btn:disabled { opacity: 0.5; cursor: default; }
 .msg { min-height: 1.5em; margin-top: 10px; font-size: 1.05rem; color: #ffcf6a; overflow-wrap: anywhere; }
 .msg.ok { color: #6ff0a0; }

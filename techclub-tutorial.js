@@ -1,6 +1,6 @@
 // Tech Club tutorial player (window.TCTutorial). Used by techclub-build.html and techclub-code.html.
 //
-// It shows ONE screen at a time (like a wizard): a progress bar, "Step 3 of 14", a title, the content of
+// It shows ONE screen at a time (like a wizard): a progress bar, "Step 3 of 13", a title, the content of
 // that screen, and big Back / Next buttons in a bar at the bottom. The pages give it a list of screens.
 //
 //   TCTutorial.start({ page, uid, root, screens, first, confirmText })

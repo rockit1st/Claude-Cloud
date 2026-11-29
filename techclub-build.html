@@ -65,8 +65,7 @@
   function list(body, cls, items) { var u = el('ul', cls); items.forEach(function (t) { u.appendChild(el('li', null, t)); }); body.appendChild(u); return u; }
   function boldFirst(b, rest) { var f = document.createDocumentFragment(); f.appendChild(el('b', null, b)); f.appendChild(document.createTextNode(rest)); return f; }
 
-  var BATTERY = 'Switch off. Take the batteries out. Put them down away from other things. Do not use them again until you follow the battery advice in the booklet.';
-  var TOTAL = 14;
+  var TOTAL = 13;
 
   var PARTS = [
     ['Klip Motor Driver', ' – the motor board. The micro:bit plugs into it.'],
@@ -84,7 +83,7 @@
     ['Batteries', ' – check what the booklet says']
   ];
   var STEPS = [
-    { id: 'step-fold', icon: '✂️', title: 'Fold the chassis', text: 'Cut and fold the cardboard chassis into shape. Fold along the lines. Take your time.', tip: 'Cut away from your body.',
+    { id: 'step-fold', icon: '✂️', title: 'Fold the chassis', text: 'Cut and fold the cardboard chassis into shape. Fold along the lines. Take your time.',
       moves: ['Read the step again. Open the booklet to this step.', 'Compare your chassis to the booklet picture. Is a fold the wrong way?', 'Unfold it a little and fold it again, slowly.'] },
     { id: 'step-motors', icon: '🔩', title: 'Put on the motors', text: 'Fix the two small motors to the chassis.', tip: 'You may need a small screwdriver. Check your booklet.',
       moves: ['Read the step again. Open the booklet to this step.', 'Compare to the booklet picture. Is each motor on the right side?', 'Take a motor off and put it on again.'] },
@@ -98,8 +97,8 @@
       moves: ['Read the step again. Look at the booklet picture for the clip leads.', 'Check each clip is on the right part, at Motor 1 or Motor 2.', 'Take one clip lead off and put it on again. Press it on firmly.'] },
     { id: 'step-microbit', buddy: 'A club member looked at my micro:bit.', icon: '🧠', title: 'Plug in the micro:bit', text: 'Slide the micro:bit into the Klip Motor Driver. Make sure it is the right way round.', tip: 'Do not push hard.',
       moves: ['Read the step again. Look at the booklet picture.', 'Is the micro:bit the right way round? Turn it and look again.', 'Take it out and slide it in again, gently.'] },
-    { id: 'step-power', icon: '🔋', title: 'Add power', text: 'Add power the way the booklet says. Do not switch on yet.', tip: 'The next screen is a safety check. Do it first.',
-      moves: ['Read the step again. Open the booklet to the power page.', 'Compare to the booklet picture. Are the batteries the right way round?', 'Do not mix old and new batteries. Take them out and put them in again.'] }
+    { id: 'step-power', icon: '🔋', title: 'Add power', text: 'Add power the way the booklet says. Do not switch on yet.', tip: 'The next screen is a check of your robot. Do it first.',
+      moves: ['Read the step again. Open the booklet to the power page.', 'Compare to the booklet picture. Are the batteries the right way round?', 'Take the batteries out and put them in again.'] }
   ];
   var CHECKS = [
     'The clips are on tight.',
@@ -137,21 +136,7 @@
       para(body, 'Your place is saved in this browser. You can stop and come back.', 'tip');
     } });
 
-  // 2. safety
-  add({ id: 'build-safety', icon: '⚠️', title: 'Safety first',
-    render: function (body) {
-      var d = el('div', 'safety');
-      d.appendChild(el('h3', null, '⚠️ Four safety rules'));
-      var u = el('ul');
-      [['Scissors: ', 'cut away from your body. Walk slowly with them.'],
-       ['Clips: ', 'never touch the metal ends of the clip leads together.'],
-       ['Batteries: ', 'do not mix old and new. If a battery feels hot or smells strange: ' + BATTERY.charAt(0).toLowerCase() + BATTERY.slice(1)],
-       ['Hands and hair: ', 'keep fingers and hair away from the wheels when the robot is on.']].forEach(function (r) { var li = el('li'); li.appendChild(boldFirst(r[0], r[1])); u.appendChild(li); });
-      d.appendChild(u); body.appendChild(d);
-      para(body, 'You will switch on only after the safety check near the end.');
-    } });
-
-  // 3. parts
+  // 2. parts
   add({ id: 'build-parts', aliases: ['build-extra'], icon: '📦', title: 'Check your parts',
     gate: function (st) { return !!st.ticks['parts-all']; }, gateMsg: 'Tick "I have everything" to go on.',
     render: function (body, ctx) {
@@ -180,7 +165,7 @@
       body.appendChild(ctx.gateHint());
     } });
 
-  // 4-11. the eight build steps
+  // 3-10. the eight build steps
   STEPS.forEach(function (S, i) {
     add({ id: S.id, icon: S.icon, title: S.title,
       render: function (body, ctx) {
@@ -197,9 +182,9 @@
       } });
   });
 
-  // 12. before you switch on
-  add({ id: 'build-check', icon: '🛡️', title: 'Before you switch on',
-    gate: function (st) { return CHECKS.every(function (c, i) { return !!st.ticks['sw' + i]; }); }, gateMsg: 'Tick every box to go on. Do not switch on until all boxes are ticked.',
+  // 11. check your robot
+  add({ id: 'build-check', icon: '🔍', title: 'Check your robot',
+    gate: function (st) { return CHECKS.every(function (c, i) { return !!st.ticks['sw' + i]; }); }, gateMsg: 'Tick every box to go on.',
     render: function (body, ctx) {
       para(body, 'Look at your robot. Check each one. Tick it only if it is true.');
       var ul = el('ul', 'checklist');
@@ -207,25 +192,24 @@
       body.appendChild(ul);
       body.appendChild(ctx.gateHint());
       body.appendChild(buddyBox(ctx, 'buddy-switchon', 'A club member checked my clips and wheels.'));
-      var ok = el('p', 'tut-good', '✅ All ticked. You are ready to switch on.'); ok.setAttribute('data-gate-ok', '1'); body.appendChild(ok);
-      para(body, 'A box is not true? Do not switch on. Fix it first. Go Back to the step, or read "When something goes wrong".', 'tut-tip');
+      var ok = el('p', 'tut-good', '✅ All ticked. Your robot is ready.'); ok.setAttribute('data-gate-ok', '1'); body.appendChild(ok);
+      para(body, 'A box is not true? Fix it first. Go Back to the step, or read "When something goes wrong".', 'tut-tip');
       body.appendChild(ctx.stuck(['Read the box again. Look at your robot.', 'Compare your robot to the booklet pictures.', 'Fix the part. Press clips on firmly. Push wheels on straight. Then tick the box.'], { open: false }));
     } });
 
-  // 13. test it
+  // 12. test it
   add({ id: 'build-test', icon: '🔆', title: 'Test it',
     render: function (body, ctx) {
-      para(body, 'Switch on the way the booklet says. Keep fingers and hair away from the wheels.');
+      para(body, 'Switch on the way the booklet says.');
       para(body, 'The wheels may not move yet. You will code them next.');
-      var w = el('div', 'note warn'); w.appendChild(boldFirst('Hot or strange smell? ', BATTERY)); body.appendChild(w);
       var ul = el('ul', 'checklist');
-      ctx.tickBox(ul, 'tested', 'I switched on. Nothing felt hot or smelled strange.');
+      ctx.tickBox(ul, 'tested', 'I switched on my robot.');
       body.appendChild(ul);
       para(body, 'Switch off when you are done.', 'tut-tip');
-      body.appendChild(ctx.stuck(['Read the booklet page about power again.', 'Switch off. Do the "Before you switch on" check again.', 'Take the batteries out and put them in again the right way round. Do not mix old and new.']));
+      body.appendChild(ctx.stuck(['Read the booklet page about power again.', 'Switch off. Do the "Check your robot" screen again.', 'Take the batteries out and put them in again the right way round.']));
     } });
 
-  // 14. done
+  // 13. done
   add({ id: 'build-done', icon: '🎉', title: 'You built it!',
     nextHref: 'techclub-code.html', nextLabel: 'Code the robot →',
     render: function (body, ctx) {
@@ -241,10 +225,9 @@
     render: function (body, ctx) {
       var items = [
         ['A wheel rubs or wobbles', 'Take the wheel off. Push it on again, straight and all the way. Check it does not touch the chassis. Look at the booklet picture for the wheel step.'],
-        ['A clip keeps falling off', 'Press it on firmly. Look at the booklet picture to check it is on the right part. Do not switch on until every clip holds tight.'],
+        ['A clip keeps falling off', 'Press it on firmly. Look at the booklet picture to check it is on the right part. Every clip must hold tight.'],
         ['The micro:bit will not fit', 'Do not push hard. Check it is the right way round. Look at the booklet picture for this step.'],
-        ['It does not work when I switch on', 'Switch off. Do the "Before you switch on" check again. Check the power the way the booklet says.'],
-        ['A battery is hot or smells strange', BATTERY],
+        ['It does not work when I switch on', 'Switch off. Do the "Check your robot" screen again. Check the power the way the booklet says.'],
         ['A part is missing', 'Look in the box again. Check the parts page in your booklet. Use a substitute only if the booklet says you can.'],
         ['I made a mistake in an earlier step', 'Go Back to that step. Undo it and do it again. Match the booklet picture.']
       ];
