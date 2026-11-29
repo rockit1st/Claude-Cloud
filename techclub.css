@@ -88,9 +88,6 @@ label.lb { font-size: 0.95rem; color: #d9c2ff; font-weight: 600; }
 .steps .bk { display: block; font-size: 0.95rem; color: #9080b0; margin-top: 4px; }
 ol.num { padding-left: 24px; display: flex; flex-direction: column; gap: 6px; font-size: 1.05rem; }
 ul.dots { padding-left: 22px; display: flex; flex-direction: column; gap: 6px; font-size: 1.05rem; }
-.safety { margin-top: 12px; border: 2px solid rgba(255,190,60,0.6); background: rgba(255,190,60,0.08); border-radius: 14px; padding: 14px 16px; }
-.safety h3 { color: #ffcf6a; font-size: 1.1rem; margin-bottom: 6px; }
-.safety ul { padding-left: 22px; font-size: 1.05rem; }
 .lesson { margin-top: 26px; border: 1px solid rgba(0,245,255,0.35); border-radius: 18px; padding: 16px 14px 18px; background: rgba(0,245,255,0.03); }
 .lesson > h2 { font-family: 'Orbitron', sans-serif; font-size: 1.15rem; color: #00f5ff; letter-spacing: 1px; line-height: 1.35; overflow-wrap: anywhere; }
 .lesson .tag { display: inline-block; font-size: 0.78rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; margin: 14px 0 6px; }
@@ -139,7 +136,6 @@ body.light-mode .code-in, body.light-mode .field { background: #fff; color: #1a0
 body.light-mode .code-big { background: #fff; color: #006a80; text-shadow: none; }
 body.light-mode .btn { color: #00131a; }
 body.light-mode .btn.alt { color: #006a80; border-color: #006a80; background: transparent; }
-body.light-mode .safety h3 { color: #8a5a00; }
 body.light-mode .tag.learn { color: #006a80; } body.light-mode .tag.check { color: #0a7a3a; } body.light-mode .tag.try { color: #8a5a00; } body.light-mode .tag.pic { color: #5a1f9a; } body.light-mode .tag.js { color: #4a2a8a; }
 body.light-mode pre.js { background: #fff; color: #1a0030; }
 body.light-mode footer { color: rgba(90,74,130,0.55); background: #f4eeff; }
