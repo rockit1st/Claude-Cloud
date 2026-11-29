@@ -16,7 +16,7 @@
 // 1. Find the ENTRIES list below. Copy any entry and paste it at the end of its topic.
 // 2. Fill in the fields:
 //      id    A short unique name, like 'part-ball'. Never use the same id twice.
-//      t     The topic. One of: 'kit', 'build', 'makecode', 'ext', 'code', 'drive', 'fix', 'safe', 'help'.
+//      t     The topic. One of: 'kit', 'build', 'makecode', 'ext', 'code', 'drive', 'fix', 'help'.
 //      q     The question as a student would say it. It is the text on the button (the "chip").
 //      a     The answer. 1 to 4 SHORT sentences, plain words. Never invent numbers, colours,
 //            battery types or booklet page numbers. If you are not sure write:
@@ -58,9 +58,8 @@
     'step-connect':  [BUILD, 'step-connect', 'Build step 6: Connect the motors'],
     'step-microbit': [BUILD, 'step-microbit', 'Build step 7: Plug in the micro:bit'],
     'step-power':    [BUILD, 'step-power', 'Build step 8: Add power'],
-    'build-check':   [BUILD, 'build-check', 'Build: Before you switch on'],
+    'build-check':   [BUILD, 'build-check', 'Build: Check your robot'],
     'build-test':    [BUILD, 'build-test', 'Build: Test it'],
-    'build-safety':  [BUILD, 'build-safety', 'Build: Safety first'],
     'build-trouble': [BUILD, 'trouble', 'Build: When something goes wrong'],
     'code-note':     [CODE, 'code-note', 'Code: about MakeCode'],
     'code-lessons':  [CODE, 'code-lessons', 'Code: all the lessons'],
@@ -83,7 +82,6 @@
     { id: 'code',     name: 'Motors, speed and buttons' },
     { id: 'drive',    name: 'Driving, turning, squares' },
     { id: 'fix',      name: 'Fixing problems' },
-    { id: 'safe',     name: 'Safety and tidy-up' },
     { id: 'help',     name: 'Getting help' }
   ];
 
@@ -163,12 +161,12 @@
       k: ['wheel^3', 'tyre^3', 'how many wheels^6', 'put on wheel^6', 'attach wheel^6', 'wheel on^5', 'wheel go on^6', 'push wheel^5', 'add wheel^5', 'fit wheel^5', 'wheel motor^4', 'wheels^3', 'step 3^3'] },
     { id: 'part-clip', t: 'kit', q: 'What are clip leads?',
       a: 'Clip leads are wires with a clip on each end. They are also called alligator clips. You use them to join the motors to the Klip Motor Driver.',
-      link: 'step-connect', rel: ['step-connect', 's-clips'],
+      link: 'step-connect', rel: ['step-connect', 'build-check'],
       k: ['clip^4', 'clip lead^6', 'alligator clip^6', 'wire^3', 'coloured wire^4', 'what are the wires^5', 'what are the clips^5', 'what are leads^5', 'crocodile clip^5', 'clips^4', 'clip lead^8', 'clip wire^8'] },
     { id: 'part-chassis', t: 'kit', q: 'What is the chassis?',
       a: 'The chassis is the body of the robot. It is one flat piece of cardboard. You cut it and fold it into shape.',
-      link: 'step-fold', rel: ['build-order', 's-scissors'],
-      k: ['chassis^5', 'cardboard^4', 'body^1.5', 'frame^1.5', 'base^1.5', 'fold chassis^6', 'folding^3', 'fold^3', 'cut chassis^5', 'one piece^4', 'flat piece^4', 'step 1^3', 'cut cardboard^5', 'cut^1.5', 'fold cardboard^5', 'cut cardboard^8'] },
+      link: 'step-fold', rel: ['build-order', 'parts-missing'],
+      k: ['scissors^4', 'use scissors^8', 'cutting^3', 'chassis^5', 'cardboard^4', 'body^1.5', 'frame^1.5', 'base^1.5', 'fold chassis^6', 'folding^3', 'fold^3', 'cut chassis^5', 'one piece^4', 'flat piece^4', 'step 1^3', 'cut cardboard^5', 'cut^1.5', 'fold cardboard^5', 'cut cardboard^8'] },
     { id: 'part-ball', t: 'kit', q: 'What is the ping pong ball for?',
       a: 'The ping pong ball is the caster. It helps the robot roll along the floor. Add it as the booklet shows.',
       link: 'step-ball', rel: ['build-order', 'part-band'],
@@ -187,8 +185,8 @@
       k: ['booklet^6', 'guide^1.5', 'manual^5', 'instructions^4', 'instruction^4', 'v1 4^6', 'printed^4', 'kitronik guide^5', 'page number^6', 'which page^6', 'what page^6',
           'paper^1.5', 'pdf^1.5', 'picture^1.5', 'pictures^1.5', 'diagram^1.5', 'exact steps^5', 'booklet wrong^5', 'booklet different^5', 'page^4'] },
     { id: 'part-battery', t: 'kit', q: 'What batteries does it use?',
-      a: 'I am not sure which batteries your kit uses. Check your booklet. Do not mix old and new batteries.',
-      link: 'step-power', rel: ['power-on', 's-general'],
+      a: 'I am not sure which batteries your kit uses. Check your booklet.',
+      link: 'step-power', rel: ['power-on', 'parts-missing'],
       k: ['battery^5', 'battery pack^6', 'aa^4', 'aaa^4', 'power source^5', 'what power^4', 'type of battery^6', 'which battery^6', 'batteries^5', 'charge^1.5', 'charging^1.5', 'cell^1.5', 'coin cell^4', 'rechargeable^4'] },
     { id: 'kit-what', t: 'kit', q: 'What are we making in Tech Club?',
       a: 'We build a small robot from the Kitronik Simple Robotics Kit. Then we write programs in MakeCode so it can drive and turn. You can even try to drive a square.',
@@ -220,20 +218,21 @@
       k: ['plug microbit^7', 'connect microbit^7', 'put microbit^6', 'insert microbit^7', 'slide microbit^7', 'microbit slot^6', 'microbit in^4', 'right way round^6', 'upside down^6', 'which way microbit^7',
           'edge connector^5', 'microbit fit^6', 'step 7^3', 'microbit into driver^7', 'microbit way^5', 'attach microbit^7', 'microbit backwards^6', 'microbit wrong way^6', 'way round^8', 'microbit round^8', 'which way round^9', 'after connect motor^9', 'after step 6^8'] },
     { id: 'power-on', t: 'build', q: 'How do I power it on?',
-      a: 'Add power the way the booklet says. Before you switch on, do the "Before you switch on" check on the build page. Keep fingers and hair away from the wheels when the robot is on.',
-      link: 'step-power', rel: ['s-general', 'part-battery'],
+      a: 'Add power the way the booklet says. Then do the "Check your robot" screen on the build page.',
+      link: 'step-power', rel: ['build-check', 'part-battery'],
       k: ['power^3.2', 'power on^6', 'switch on^6', 'turn on robot^6', 'turn it on^5', 'on switch^5', 'switch^3', 'add power^6', 'power up^5', 'power robot^6', 'start robot^3', 'switch it on^6', 'how turn on^5',
-          'step 8^3', 'power robot on^6', 'how do i power^7', 'power off^5', 'switch off^5', 'turn off robot^6', 'on off^3', 'powered^3', 'power it^5', 'plug in power^6', 'turn on^7', 'robot on^7', 'turn robot on^9'] },
+          'step 8^3', 'power robot on^6', 'how do i power^7', 'power off^5', 'switch off^5', 'turn off robot^6', 'on off^3', 'powered^3', 'power it^5', 'plug in power^6', 'turn on^7', 'robot on^7', 'turn robot on^9', 'can i switch on^8', 'can i power on^8', 'when switch on^8'] },
     { id: 'build-check', t: 'build', q: 'How do I check my robot is ready?',
-      a: 'Check that the wheels turn easily and nothing is loose. Check the clips are on tight and the metal ends are not touching. Check the micro:bit is the right way round. Tick every box on the "Before you switch on" screen.',
+      a: 'Check that the wheels turn easily and nothing is loose. Check the clips are on tight and the metal ends are not touching. Check the micro:bit is the right way round. Tick every box on the "Check your robot" screen.',
       link: 'build-check', rel: ['after-build', 'build-tips'],
-      k: ['check works^6', 'check robot^6', 'ready^3.2', 'is it ready^6', 'built^3.2', 'test robot^5', 'before code^5', 'checklist^5', 'robot ready^6', 'check it works^7', 'am i done^5', 'is it built right^7', 'built right^6', 'checks^3.2'] },
+      k: ['check works^6', 'check robot^6', 'ready^3.2', 'is it ready^6', 'built^3.2', 'test robot^5', 'before code^5', 'checklist^5', 'robot ready^6', 'check it works^7', 'am i done^5', 'is it built right^7', 'built right^6', 'checks^3.2',
+          'clip ends^8', 'touch clips^8', 'metal ends^8', 'touching clips^8', 'clips touching^9', 'clips together^9', 'short circuit^8', 'clips touch^9', 'ends touch^9', 'metal clips^8', 'ends together^8', 'crossed wires^8', 'touch together^8', 'touch each other^8', 'metal touching^9', 'wires touching^9', 'wires touch^9'] },
     { id: 'build-tips', t: 'build', q: 'Any tips for building?',
       a: 'Do one step at a time. Read the booklet step first. Do not force parts. Tick the "Done? Check it" box, and compare your robot to the booklet picture.',
       link: 'build-order', rel: ['build-order', 'help-stuck'],
-      k: ['tips^5', 'tip^5', 'advice^5', 'hints^5', 'hint^5', 'any tips^6', 'help building^6', 'easy^1.5', 'easier^1.5', 'careful^1.5', 'best way^4', 'trick^1.5', 'build tips^7', 'how to do better^5'] },
+      k: ['tips^5', 'tip^5', 'advice^5', 'hints^5', 'hint^5', 'any tips^6', 'help building^6', 'easy^1.5', 'easier^1.5', 'best way^4', 'trick^1.5', 'build tips^7', 'how to do better^5'] },
     { id: 'after-build', t: 'build', q: 'What do I do after I build it?',
-      a: 'Finish the "Before you switch on" check and the test. Then go to the Code the robot page and do the lessons in order, starting with Lesson 0. Lesson 3 spins one wheel.',
+      a: 'Finish the "Check your robot" screen and the test. Then go to the Code the robot page and do the lessons in order, starting with Lesson 0. Lesson 3 spins one wheel.',
       link: ['code-lessons', 'lesson3'], rel: ['mc-what', 'code-lessons'],
       k: ['after building^6', 'after build^6', 'finished^3.2', 'next step^4', 'what now^5', 'i finished^5', 'whats next^4', 'what do i do next^6', 'done^1.5', 'built it^5', 'what after^5', 'once built^5', 'after its built^6', 'done building^8', 'finished building^8', 'done build^8'] },
 
@@ -420,8 +419,8 @@
       link: 'lesson2', rel: ['ext-add', 'ext-missing'],
       k: ['extension wont load^9', 'extension not loading^9', 'cant add extension^9', 'extension error^9', 'extension failed^9', 'wont add^8', 'extension not work^9', 'cant install^8', 'install failed^9', 'extension problem^9', 'extension broken^9', 'no extensions^8', 'extension doesnt load^9', 'cant add klip^9', 'search finds nothing^9', 'search nothing^8', 'extension wont^9'] },
     { id: 't-clips-fall', t: 'fix', q: 'The clip leads keep falling off',
-      a: 'Press each clip on firmly so it holds tight. Do not let the metal ends touch each other. If a clip keeps falling off, look at the booklet picture to check it is on the right part. Do not switch on until every clip holds tight.',
-      link: 'step-connect', rel: ['s-clips', 'step-connect'],
+      a: 'Press each clip on firmly so it holds tight. Do not let the metal ends touch each other. If a clip keeps falling off, look at the booklet picture to check it is on the right part. Every clip must hold tight.',
+      link: 'step-connect', rel: ['build-check', 'step-connect'],
       k: ['clips fall off^9', 'clip falls off^9', 'keeps falling off^9', 'lead falls^8', 'loose^6', 'clips loose^9', 'wire loose^9', 'comes off^7', 'come off^7', 'disconnect^7', 'disconnects^7', 'falls out^7', 'unplugs^7', 'slips^7', 'clip off^7', 'wires fall^8', 'wire falls off^9', 'wires come off^9',
           'wont stay on^9', 'wont hold^8', 'not tight^8', 'fall off^7', 'falls off^7', 'pops off^8', 'slides off^8', 'clip wont stay^9', 'clip wont grip^9', 'clips wont stay on^9', 'wont stay^7', 'clip keeps^8'] },
     { id: 't-wheel-rub', t: 'fix', q: 'A wheel rubs or wobbles',
@@ -430,24 +429,10 @@
       k: ['wheel rubs^9', 'rubbing^8', 'wobble^8', 'wobbles^8', 'wobbly^8', 'scraping^8', 'touching^5', 'wheel stuck^8', 'stuck wheel^8', 'wheel loose^9', 'wheel falls off^9', 'squeak^6', 'noisy^6', 'grinding^7', 'wheel wobbles^9', 'wheel comes off^9', 'wheel rubbing^9', 'rubs^7', 'rub^7', 'scrapes^7',
           'wheel not straight^9', 'bent wheel^9', 'wheel crooked^9', 'wheel falls^8', 'wheel wont stay^9', 'wheel slips^8', 'wheel pops off^9', 'loud^1.5', 'noise^1.5', 'clicking^1.5', 'clicks^1.5', 'grinds^7', 'jams^5', 'jammed^5', 'jam^5', 'tyre off^8', 'tyre falls^9', 'wheel fell off^9', 'wheel came off^9'] },
 
-    // ── safe: safety and tidy-up ───────────────────────────────────────────────
-    { id: 's-general', t: 'safe', q: 'Is it safe? When can I switch it on?',
-      a: 'Do the "Before you switch on" check first. Keep fingers and hair away from the wheels when the robot is on. Do not mix old and new batteries. If a battery feels hot or smells strange, switch off, take the batteries out and put them down away from other things. Do not use them again until you follow the battery advice in the booklet.',
-      link: 'build-safety', rel: ['s-clips', 'power-on'],
-      k: ['safe^6', 'safety^7', 'danger^6', 'dangerous^6', 'hot^5', 'shock^5', 'hurt^5', 'get hurt^7', 'smells^7', 'burning^7', 'smoke^7', 'stay safe^8', 'is it safe^8', 'can i switch on^8', 'ask before^7', 'allowed^1.5', 'hair^5', 'fingers^5', 'safety rules^8', 'rules^1.5',
-          'smell^6', 'overheat^7', 'warm^1.5', 'too hot^8', 'feels hot^8', 'burn^1.5', 'fire^5', 'electric^5', 'danger robot^8', 'safe to touch^8', 'is it dangerous^8', 'safe to power^8', 'can i power on^8', 'allowed to switch on^8', 'when switch on^8'] },
-    { id: 's-clips', t: 'safe', q: 'What is the rule about the clip leads?',
-      a: 'Never touch the metal ends of the clip leads together. Keep the clips apart when the power is on. Check that no metal ends are touching before you switch on.',
-      link: 'build-safety', rel: ['t-clips-fall', 'build-check'],
-      k: ['clip ends^8', 'touch clips^8', 'metal ends^8', 'metal^5', 'touching clips^8', 'clips touching^9', 'clips together^9', 'short circuit^8', 'short^1.5', 'clips touch^9', 'ends touch^9', 'clip rule^8', 'clip safety^9', 'metal clips^8', 'ends together^8', 'sparks^5', 'spark^5', 'crossed wires^8', 'touch together^8', 'is it okay clips touch^9',
-          'touch each other^8', 'metal touching^9', 'wires touching^9', 'wires touch^9'] },
-    { id: 's-scissors', t: 'safe', q: 'How do I use scissors safely?',
-      a: 'Cut away from your body. Walk slowly with scissors. The scissors may not be in the box. Look in the box again and check the parts page in your booklet.',
-      link: 'build-safety', rel: ['part-chassis', 'parts-missing'],
-      k: ['scissors^4', 'scissor^7', 'cutting^1.5', 'sharp^6', 'knife^6', 'cut safely^9', 'scissors safe^9', 'use scissors^8', 'carry scissors^8', 'blade^5', 'safe scissors^9', 'cut away^8', 'walk with scissors^9', 'scissors rule^9', 'cut myself^8', 'cut finger^8'] },
-    { id: 's-tidy', t: 'safe', q: 'How do I tidy up at the end?',
-      a: 'Switch the power off first. Use the parts checklist on the build page to count your parts. Keep small parts together, and put the kit back in the box.',
-      link: 'build-parts', rel: ['build-check', 's-general'],
+    // ── tidy-up ────────────────────────────────────────────────────────────────
+    { id: 'tidy-up', t: 'kit', q: 'How do I tidy up at the end?',
+      a: 'Use the parts checklist on the build page to count your parts. Keep small parts together, and put the kit back in the box.',
+      link: 'build-parts', rel: ['parts-list', 'build-check'],
       k: ['tidy^7', 'tidy up^9', 'clean up^9', 'cleanup^9', 'put away^8', 'pack up^8', 'put things away^9', 'end of club^8', 'finished for the day^8', 'storage^6', 'store^1.5', 'where does it go^7', 'mess^5', 'messy^5', 'pack away^8', 'clean^5', 'put back^7', 'put robot away^9', 'leave robot^8', 'take home^7', 'take robot home^9', 'end^1.5', 'leaving^5', 'clear up^8', 'count parts^8', 'lost part^7', 'lose part^7'] },
 
     // ── help: getting help ─────────────────────────────────────────────────────
@@ -644,7 +629,7 @@
   // questions about the helper itself (they are all small words, so the matcher can not see them)
   var META = [
     [/\b(what|which) (can|do|could) (you|u) (do|know|help|answer|say)|^(can|could) (you|u) help( me)?[?.! ]*$|how (do|does) (you|this|the helper|it) work|what (are|is) (this|the helper|the club helper)\b|what can i ask|how (do i|to|can i) use (you|this|the helper|u)|what (are )?you (for|good at)/, 'bot-what'],
-    [/(do|does|will|can|could|is|are) (you|u|this|it|the helper|the bot|mr capellini|my teacher|the teacher|mr c|anyone|somebody|someone) (save|store|record|keep|see|read|log|track|watch|spy|share|send|look at|know)|who (can |could |will )?(see|sees|read|reads)|(is|are) (this|my questions?|what i type|it) (saved|private|recorded|stored|secret|safe to type)|does mr capellini see/, 'bot-privacy'],
+    [/(do|does|will|can|could|is|are) (you|u|this|it|the helper|the bot|mr capellini|my teacher|the teacher|mr c|anyone|somebody|someone) (save|store|record|keep|see|read|log|track|watch|spy|share|send|look at|know)|who (can |could |will )?(see|sees|read|reads)|(is|are) (this|my questions?|what i type|it) (saved|private|recorded|stored|secret)|does mr capellini see/, 'bot-privacy'],
     [/\b(what|which) (can|should|could|do|things?) (i|we) (change|tweak|adjust|try|do to make)|how (can|do|could) (i|we) (make it better|improve)|what (should|can) i (try|play with)/, 'code-change'],
     [/\b(is|are) there (a|an|any|some|\w+) [a-z ]{0,25}\b(in|inside) (the |this |my )?(box|kit)\b|\bwhats? (in|inside) (the |this |my )?(box|kit)\b/, 'parts-list'],
     [/(first thing|what (do i|should i|to) do first|where (do|should) i (start|begin)|what (do|should) (i|we) do (now|today)\b)/, 'build-order'],
