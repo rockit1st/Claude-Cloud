@@ -159,7 +159,7 @@ body.light-mode .present-name { color: #1a0030; }
 body.light-mode .present-code { color: #0a6a8a; text-shadow: none; }
 
 /* Anchors from the Club Helper links should not hide under the fixed nav */
-#build-booklet, #build-parts, #build-extra, #build-order, #build-check, #build-safety, #code-note, #code-lessons, .steps > li, .lesson { scroll-margin-top: 84px; }
+#tut-card, [data-anchor], .steps > li, .lesson { scroll-margin-top: 84px; }
 
 /* ── Club Helper (techclub-helper.js): floating button bottom-left, chat panel above it ── */
 .ch-btn[hidden], .ch-panel[hidden], .ch-topics[hidden] { display: none !important; }
@@ -226,3 +226,94 @@ body.light-mode .ch-fbb { border-color: rgba(90,74,130,0.5); }
 body.light-mode .ch-form { border-top-color: rgba(0,106,128,0.35); }
 body.light-mode .ch-input { background: #fff; color: #1a0030; border-color: #006a80; }
 body.light-mode .ch-send { color: #00131a; }
+
+
+/* ── Tutorial player (techclub-tutorial.js): one screen at a time, Back / Next bar at the bottom ── */
+body.tut-on { --bar-h: 84px; }
+.tut { padding-bottom: 150px; }
+.tut-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.tut-ind { font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: 0.95rem; letter-spacing: 1px; color: #00f5ff; overflow-wrap: anywhere; }
+.tut-all { color: #d9c2ff; font-weight: 700; font-size: 1rem; padding: 10px 4px; min-height: 44px; display: inline-flex; align-items: center; }
+.tut-prog { height: 14px; border-radius: 999px; background: rgba(255,255,255,0.1); border: 1px solid rgba(0,245,255,0.4); overflow: hidden; margin-bottom: 14px; }
+.tut-fill { height: 100%; width: 0; background: linear-gradient(90deg, #00f5ff, #6ff0a0); border-radius: 999px; }
+@media (prefers-reduced-motion: no-preference) { .tut-fill { transition: width 0.3s ease; } }
+.tut-card { border: 2px solid rgba(0,245,255,0.4); border-radius: 18px; padding: 16px 14px 18px; background: rgba(0,245,255,0.04); }
+.tut-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.tut-icon { font-size: 2.6rem; line-height: 1; flex: 0 0 auto; }
+.tut-icon:empty { display: none; }
+.tut-title { font-family: 'Orbitron', sans-serif; font-size: 1.3rem; line-height: 1.3; color: #00f5ff; overflow-wrap: anywhere; min-width: 0; }
+.tut-title:focus { outline: none; }
+.tut-title:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.tut-body > * + * { margin-top: 12px; }
+.tut-text { font-size: 1.15rem; line-height: 1.6; }
+.tut-tip { font-size: 1.02rem; color: #d9c2ff; border-left: 4px solid #b44fff; padding: 4px 0 4px 12px; }
+.tut-notice { background: rgba(255,190,60,0.12); border: 1px solid rgba(255,190,60,0.55); color: #ffcf6a; border-radius: 12px; padding: 10px 14px; font-size: 1.05rem; }
+.tut-gate { color: #ffcf6a; font-weight: 700; font-size: 1.02rem; }
+.tut-good { color: #6ff0a0; font-weight: 700; font-size: 1.1rem; }
+.tut-sub { font-weight: 700; font-size: 1.05rem; color: #00f5ff; margin-top: 16px !important; }
+.tut-check { border: 2px dashed rgba(111,240,160,0.55); border-radius: 14px; padding: 12px; }
+.tut-check > .tut-sub { margin-top: 0 !important; margin-bottom: 8px; color: #6ff0a0; }
+.tut-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 150; background: rgba(10,0,15,0.97); border-top: 2px solid rgba(0,245,255,0.5); padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
+.tut-bar-in { max-width: 760px; margin: 0 auto; display: flex; gap: 10px; }
+.tut-bar .btn { flex: 1 1 0; min-width: 0; min-height: 60px; font-size: 1.15rem; padding: 8px 10px; text-align: center; line-height: 1.2; }
+.tut-bar .tut-back { flex: 0 1 38%; }
+.tut-foot { text-align: center; margin-top: 18px; }
+.tut-small { min-height: 48px; font-size: 1rem; padding: 8px 14px; }
+.tut-stuck { border: 2px solid rgba(255,190,60,0.5); background: rgba(255,190,60,0.07); border-radius: 14px; padding: 4px 14px 12px; }
+.tut-stuck > summary { cursor: pointer; font-weight: 700; font-size: 1.1rem; color: #ffcf6a; min-height: 48px; display: flex; align-items: center; }
+.tut-moves { padding-left: 24px; display: flex; flex-direction: column; gap: 8px; font-size: 1.05rem; margin: 4px 0 12px; }
+.tut-stuck-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.tut-stuck-row a.btn { text-decoration: none; }
+.tut-more > summary { cursor: pointer; font-weight: 700; color: #00f5ff; min-height: 48px; display: flex; align-items: center; font-size: 1.05rem; }
+.tut-big-link { display: flex; text-decoration: none; width: 100%; min-height: 64px; font-size: 1.2rem; text-align: center; }
+.tut-code { margin-top: 12px; }
+.tut-code > summary { cursor: pointer; font-weight: 700; color: #d9a8ff; min-height: 48px; display: flex; align-items: center; font-size: 1.05rem; }
+.tut-tiles { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 420px) { .tut-tiles { grid-template-columns: 1fr; } }
+.tile { display: flex; flex-direction: column; gap: 4px; min-height: 92px; height: 100%; padding: 12px 12px; border-radius: 14px; border: 2px solid rgba(0,245,255,0.45); background: rgba(0,245,255,0.07); color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+a.tile:hover { border-color: #00f5ff; }
+a.tile:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 5px #7a3fff; }
+.tile .tn { font-family: 'Orbitron', sans-serif; font-weight: 900; color: #00f5ff; font-size: 0.95rem; }
+.tile .tt { font-weight: 700; font-size: 1.05rem; line-height: 1.3; }
+.tile .ts { font-size: 0.95rem; font-weight: 700; margin-top: auto; }
+.tile.done { border-color: #6ff0a0; background: rgba(111,240,160,0.1); }
+.tile.done .ts { color: #6ff0a0; }
+.tile.open { border-color: #f0c040; background: rgba(240,192,64,0.1); box-shadow: 0 0 0 2px rgba(240,192,64,0.35); }
+.tile.open .ts { color: #f0c040; }
+.tile.locked { opacity: 0.6; border-style: dashed; border-color: rgba(144,128,176,0.7); background: rgba(255,255,255,0.03); }
+.tile.locked .ts { color: #9080b0; }
+.tut-cl { margin-top: 12px; }
+.tut-pic { display: flex; flex-direction: column; gap: 6px; }
+.tut-pic .tag { align-self: flex-start; margin: 0; }
+body.tut-on footer { padding-bottom: 130px; }
+/* the Club Helper button, its window and the light/dark button float ABOVE the Back / Next bar */
+body.tut-on .ch-btn { bottom: calc(var(--bar-h, 84px) + 12px); }
+body.tut-on .ch-panel { bottom: calc(var(--bar-h, 84px) + 74px); height: min(580px, calc(100vh - 260px)); }
+body.tut-on .theme-toggle { bottom: calc(var(--bar-h, 84px) + 12px); right: 12px; width: 44px; height: 44px; font-size: 1.2rem; }
+@media (max-width: 600px) { body.tut-on .ch-panel { bottom: calc(var(--bar-h, 84px) + 74px); height: min(70vh, calc(100vh - 200px)); } }
+@media (max-width: 380px) { .tut-title { font-size: 1.1rem; } .tut-icon { font-size: 2.1rem; } .tut-bar .btn { font-size: 1.05rem; } }
+
+body.light-mode .tut-ind, body.light-mode .tut-title, body.light-mode .tile .tn, body.light-mode .tut-sub, body.light-mode .tut-more > summary { color: #006a80; }
+body.light-mode .tut-all, body.light-mode .tut-tip { color: #4a2a8a; }
+body.light-mode .tut-card { background: rgba(255,255,255,0.75); color: #1a0030; }
+body.light-mode .tut-prog { background: rgba(0,0,0,0.08); border-color: #006a80; }
+body.light-mode .tut-fill { background: linear-gradient(90deg, #00a8c0, #1a9a5a); }
+body.light-mode .tut-bar { background: rgba(244,238,255,0.98); border-top-color: #006a80; }
+body.light-mode .tut-notice, body.light-mode .tut-gate, body.light-mode .tut-stuck > summary { color: #8a5a00; }
+body.light-mode .tut-good, body.light-mode .tile.done .ts, body.light-mode .tut-check > .tut-sub { color: #0a7a3a; }
+body.light-mode .tile.open .ts { color: #8a5a00; }
+body.light-mode .tile.locked .ts { color: #5a4a8a; }
+body.light-mode .tile { background: rgba(255,255,255,0.8); color: #1a0030; }
+body.light-mode .tile.done { background: rgba(111,240,160,0.2); }
+body.light-mode .tile.open { background: rgba(240,192,64,0.2); }
+body.light-mode .tut-stuck { background: rgba(255,190,60,0.12); }
+body.light-mode .tut-code > summary { color: #5a1f9a; }
+
+/* the tutorial starts higher on a phone: a smaller banner */
+body.tut-on .banner { padding: 14px 16px; }
+body.tut-on .banner-icon { font-size: 2rem; margin-bottom: 2px; }
+body.tut-on .banner-title { font-size: clamp(1.3rem, 5vw, 2rem); letter-spacing: 3px; }
+body.tut-on .banner-sub { display: none; }
+body.tut-on .content { padding-top: 16px; }
+body.tut-on .breadcrumb { margin-bottom: 12px; }
+.tut-stuck:not([open]) { padding-bottom: 0; }

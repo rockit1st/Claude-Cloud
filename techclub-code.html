@@ -39,15 +39,7 @@
   <p class="lead" id="tc-wait">Checking…</p>
 
   <div id="tc-content" style="display:none">
-    <div class="note" id="code-note">
-      You code in <b>MakeCode</b>. It is free and it runs in your browser:
-      <a href="https://makecode.microbit.org" target="_blank" rel="noopener" style="color:inherit;font-weight:700">makecode.microbit.org</a>.
-      Each lesson shows <b>blocks</b> and the same program as <b>JavaScript</b>.
-      If a block looks different in your MakeCode, trust the block picture in MakeCode.
-    </div>
-    <h2 class="section-label" id="code-lessons">Lessons</h2>
-    <ol class="num" id="toc" start="0" style="list-style:none;padding-left:0"></ol>
-    <div id="lessons"></div>
+    <div id="tut"></div>
   </div>
 </div>
 
@@ -64,9 +56,12 @@
 <script src="teacher-role.js"></script>
 <script src="techclub.js"></script>
 <script src="techclub-helper.js"></script>
+<script src="techclub-tutorial.js"></script>
 <script>
+// Code the robot, as a tutorial: a lesson map, then one screen at a time (see techclub-tutorial.js).
 (function () {
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function para(body, text, cls) { var p = el('p', cls || 'tut-text', text); body.appendChild(p); return p; }
 
   // ── the real extension names (the Kitronik Klip Motor extension) ──
   var NS = 'kitronik_klip_motor';
@@ -111,94 +106,285 @@
   var FWDJS = [on(1, 'Forward', 50), on(2, 'Forward', 50), 'basic.pause(800)', off(1), off(2)];
   var TURNJS = [on(1, 'Forward', 50), on(2, 'Reverse', 50), 'basic.pause(400)', off(1), off(2)];
   var TURN = [M1F, M2R, P400, M1X, M2X];
+  function A(kids) { return blk('input', 'on button [A] pressed', kids); }
+  function B(kids) { return blk('input', 'on button [B] pressed', kids); }
+  function btnJS(b, body) { return 'input.onButtonPressed(Button.' + b + ', function () {\n' + lines(body, I) + '\n})'; }
+  function loopJS(inner, tail) {
+    return btnJS('A', ['for (let index = 0; index < 4; index++) {'].concat(inner.map(function (x) { return I + x; }), ['}'], tail));
+  }
+  var FOREVER_JS = 'basic.forever(function () {\n\n})';
+  var OSB = blk('basic', 'on start', []), FOR = blk('basic', 'forever', []);
+  var A_AB = [on(1, 'Forward', 50)];
+  var F1 = [on(1, 'Forward', 50), on(2, 'Forward', 50), 'basic.pause(800)'];
+  var SQ_IN = [on(1, 'Forward', 50), on(2, 'Forward', 50), 'basic.pause(800)', on(2, 'Reverse', 50), 'basic.pause(400)'];
+  var SQ_B = [M1F, M2F, P800, M2R, P400];
+  var MENU1 = [['Advanced', 1]], MENU2 = [['Advanced', 0], ['Extensions', 1]], MENU3 = [['Advanced', 0], ['Extensions', 0], ['search: Kitronik Klip Motor', 1]];
 
+  // Each step: i = icon, h = short title, t = what to do. pic (list of block stacks), menu and js stay on screen
+  // until a later step gives new ones, so the picture is built up one step at a time.
   var LESSONS = [
     { n: 0, title: 'Open MakeCode and start a project',
       learn: ['What MakeCode is.', 'How to start a new project.', 'How to send a program to the micro:bit.'],
-      steps: ['Open makecode.microbit.org in your browser.', 'Click New Project.', 'Type a name, like "robot". Click Create.', 'Look at the screen. The micro:bit picture is on the left. Your blocks are in the middle.', 'To use the program on the micro:bit: plug it into the computer with the USB cable. Click Download. Move the file onto the drive called MICROBIT. If your computer does it a different way, ask Mr. Capellini.'],
-      blocks: [blk('basic', 'on start', []), blk('basic', 'forever', [])],
-      js: 'basic.forever(function () {\n\n})',
-      check: ['You can see the "on start" block and the "forever" block.', 'You can see the "JavaScript" button at the top. Click it, then click "Blocks" to go back.'],
-      tryit: 'Change the name of your project. Look for the box at the bottom of the screen.' },
+      steps: [
+        { i: '🌐', h: 'Open MakeCode', t: 'Open makecode.microbit.org in your browser.' },
+        { i: '🆕', h: 'Start a new project', t: 'Click New Project.' },
+        { i: '✏️', h: 'Give it a name', t: 'Type a name, like "robot". Click Create.' },
+        { i: '👀', h: 'Look at the screen', t: 'The micro:bit picture is on the left. Your blocks are in the middle.', pic: [OSB, FOR], js: FOREVER_JS },
+        { i: '🔌', h: 'Send it to the micro:bit', t: 'To use the program on the micro:bit: plug it into the computer with the USB cable. Click Download. Move the file onto the drive called MICROBIT.', tip: 'Some computers do this a different way. If you see a box about pairing or help, read it and follow its steps.' }
+      ],
+      check: ['You can see the "on start" block and the "forever" block.', 'You can see the "JavaScript" button at the top. You clicked it, then clicked "Blocks" to go back.'],
+      tryit: 'Change the name of your project. Look for the box at the bottom of the screen.',
+      stuck: ['Read the step again. Is this what you see in MakeCode?', 'Not matching? Go to the MakeCode home page and click New Project again.', 'Download did nothing? Check the USB cable is in at both ends. Look for the drive called MICROBIT.'] },
     { n: 1, title: 'Hello micro:bit',
       learn: ['"on start" runs one time.', '"forever" runs again and again.', 'How to show a picture and words on the micro:bit lights.'],
-      steps: ['Open the Basic group of blocks.', 'Drag "show icon" into "on start". It shows a heart.', 'Drag "show string" into "forever". Type Hello in the box.', 'Click Download and put the file on the micro:bit.', 'Watch the lights.'],
-      blocks: [blk('basic', 'on start', [blk('basic', 'show icon [heart]')]), blk('basic', 'forever', [blk('basic', 'show string [Hello]')])],
-      js: 'basic.showIcon(IconNames.Heart)\nbasic.forever(function () {\n' + I + 'basic.showString("Hello")\n})',
+      steps: [
+        { i: '🧱', h: 'Open Basic', t: 'Open the Basic group of blocks.', pic: [OSB, FOR], js: FOREVER_JS },
+        { i: '❤️', h: 'Show an icon', t: 'Drag "show icon" into "on start". It shows a heart.', pic: [blk('basic', 'on start', [blk('basic', 'show icon [heart]')]), FOR], js: 'basic.showIcon(IconNames.Heart)\n' + FOREVER_JS },
+        { i: '💬', h: 'Show a word', t: 'Drag "show string" into "forever". Type Hello in the box.', pic: [blk('basic', 'on start', [blk('basic', 'show icon [heart]')]), blk('basic', 'forever', [blk('basic', 'show string [Hello]')])], js: 'basic.showIcon(IconNames.Heart)\nbasic.forever(function () {\n' + I + 'basic.showString("Hello")\n})' },
+        { i: '⬇️', h: 'Download', t: 'Click Download and put the file on the micro:bit.' },
+        { i: '💡', h: 'Watch the lights', t: 'Watch the lights.' }
+      ],
       check: ['You see a heart first. Then the word Hello again and again.'],
-      tryit: 'Show a different picture. Show your own name instead of Hello.' },
+      tryit: 'Show a different picture. Show your own name instead of Hello.',
+      stuck: ['Read the step again. Is "show icon" inside "on start"?', 'Compare your blocks to the picture on the step screens.', 'No lights? Click Download again and put the file on the micro:bit. Do this after every change.'] },
     { n: 2, title: 'Add the Klip Motor extension',
       learn: ['An extension adds new blocks.', 'The Klip Motor extension has blocks to run the motors.'],
-      steps: ['In MakeCode, click Advanced. It is under the groups of blocks.', 'Click Extensions.', 'In the search box, type: Kitronik Klip Motor. (Or type the address: github.com/KitronikLtd/pxt-kitronik-klip-motor)', 'Click the Klip Motor box.', 'A new group of blocks shows up. Look for blocks that turn a motor on and off.', 'Click JavaScript. The name of the extension in the code is kitronik_klip_motor.'],
-      menu: [['Advanced', 0], ['Extensions', 0], ['search: Kitronik Klip Motor', 1]],
-      js: '// the extension name in JavaScript:\n// ' + NS,
+      steps: [
+        { i: '⚙️', h: 'Click Advanced', t: 'In MakeCode, click Advanced. It is under the groups of blocks.', menu: MENU1 },
+        { i: '🧩', h: 'Click Extensions', t: 'Click Extensions.', menu: MENU2 },
+        { i: '🔎', h: 'Search', t: 'In the search box, type: Kitronik Klip Motor. (Or type the address: github.com/KitronikLtd/pxt-kitronik-klip-motor)', menu: MENU3 },
+        { i: '👆', h: 'Pick it', t: 'Click the Klip Motor box.' },
+        { i: '🆕', h: 'Find the new blocks', t: 'A new group of blocks shows up. Look for blocks that turn a motor on and off.' },
+        { i: '📜', h: 'See it in JavaScript', t: 'Click JavaScript. The name of the extension in the code is kitronik_klip_motor.', js: '// the extension name in JavaScript:\n// ' + NS }
+      ],
       check: ['A new group of blocks is in the list.', 'You can find the blocks that turn a motor on and off.'],
-      tryit: 'Look at the new blocks. What can you change in each one?' },
+      tryit: 'Look at the new blocks. What can you change in each one?',
+      stuck: ['Read the step again. Look at the menu picture.', 'Cannot find it? Click Advanced, then Extensions, and search again.', 'Will not load? Check the computer is online. Then add the extension again in a new project.'] },
     { n: 3, title: 'Spin one motor with button A',
       learn: ['Button A turns Motor 1 on.', 'Button B turns it off.', 'What "speed" means. It is a number from 0 to 100.'],
-      steps: ['Hold the robot in your hand so the wheels are in the air.', 'Get the "on button A pressed" block from Input.', 'Put "motor on" inside it. Choose Motor1, Forward, speed 50.', 'Get "on button B pressed". Put "motor off" inside it. Choose Motor1.', 'Download to the micro:bit. Press A, then press B.'],
-      blocks: [blk('input', 'on button [A] pressed', [M1F]), blk('input', 'on button [B] pressed', [M1X])],
-      js: 'input.onButtonPressed(Button.A, function () {\n' + I + on(1, 'Forward', 50) + '\n})\ninput.onButtonPressed(Button.B, function () {\n' + I + off(1) + '\n})',
+      steps: [
+        { i: '🤲', h: 'Hold the robot', t: 'Hold the robot in your hand so the wheels are in the air.' },
+        { i: '🅰️', h: 'Get the button A block', t: 'Get the "on button A pressed" block from Input.', pic: [A([])], js: btnJS('A', []) },
+        { i: '⚙️', h: 'Motor on', t: 'Put "motor on" inside it. Choose Motor1, Forward, speed 50.', pic: [A([M1F])], js: btnJS('A', A_AB) },
+        { i: '🅱️', h: 'Motor off', t: 'Get "on button B pressed". Put "motor off" inside it. Choose Motor1.', pic: [A([M1F]), B([M1X])], js: btnJS('A', A_AB) + '\n' + btnJS('B', [off(1)]) },
+        { i: '⬇️', h: 'Try it', t: 'Download to the micro:bit. Press A, then press B.' }
+      ],
       check: ['Press A. One wheel spins.', 'Press B. The wheel stops.'],
-      tryit: 'Change the speed to 100. Then try 20. Then change Forward to Reverse. What happens?' },
+      tryit: 'Change the speed to 100. Then try 20. Then change Forward to Reverse. What happens?',
+      stuck: ['Read the step again. Is "motor on" inside the button A block?', 'Compare your blocks to the picture. Or start a new project and build it again.', 'Wheel not spinning? Check the clip leads are on tight and the power is on, as your booklet says. Then Download again.'] },
     { n: 4, title: 'Drive forward',
       learn: ['How to run both motors.', 'How to run for a time and then stop.'],
-      steps: ['Start a new project. (Or drag the old button A and button B blocks from Lesson 3 to the trash.) MakeCode wants only one block for each button.', 'Get "on button A pressed". Put in "motor on" for Motor1: Forward, speed 50.', 'Put in "motor on" for Motor2: Forward, speed 50.', 'Add "pause (ms) 800". It waits for 800 thousandths of a second.', 'Add "motor off" for Motor1. Add "motor off" for Motor2.', 'Put the robot on the floor. Press A.'],
-      blocks: [blk('input', 'on button [A] pressed', FWD)],
-      js: 'input.onButtonPressed(Button.A, function () {\n' + lines(FWDJS, I) + '\n})',
-      check: ['The robot drives forward and then stops.', 'If it goes backward, change Forward to Reverse in both blocks.'],
-      tryit: 'The right numbers depend on your robot. Change the pause until it drives about as far as you want. Try a different speed too.' },
+      steps: [
+        { i: '🧹', h: 'Start fresh', t: 'Start a new project. (Or drag the old button A and button B blocks from Lesson 3 to the trash.) MakeCode wants only one block for each button.' },
+        { i: '1️⃣', h: 'Motor 1 on', t: 'Get "on button A pressed". Put in "motor on" for Motor1: Forward, speed 50.', pic: [A([M1F])], js: btnJS('A', FWDJS.slice(0, 1)) },
+        { i: '2️⃣', h: 'Motor 2 on', t: 'Put in "motor on" for Motor2: Forward, speed 50.', pic: [A([M1F, M2F])], js: btnJS('A', FWDJS.slice(0, 2)) },
+        { i: '⏱️', h: 'Pause', t: 'Add "pause (ms) 800". It waits for 800 thousandths of a second.', pic: [A([M1F, M2F, P800])], js: btnJS('A', FWDJS.slice(0, 3)) },
+        { i: '🛑', h: 'Motors off', t: 'Add "motor off" for Motor1. Add "motor off" for Motor2.', pic: [A(FWD)], js: btnJS('A', FWDJS) },
+        { i: '🚗', h: 'Drive!', t: 'Put the robot on the floor. Press A.' }
+      ],
+      check: ['The robot drives forward and then stops.'],
+      fix: 'If it goes backward, change Forward to Reverse in both blocks.',
+      tryit: 'The right numbers depend on your robot. Change the pause until it drives about as far as you want. Try a different speed too.',
+      stuck: ['Read the step again. Is there only one "on button A pressed" block?', 'Compare your blocks to the picture. Or start a new project and build it again.', 'A wheel not spinning? Check the clip leads and the power, as your booklet says. Goes backward? Change Forward to Reverse in both blocks.'] },
     { n: 5, title: 'Turn',
       learn: ['A robot turns when one wheel goes forward and the other goes back.', 'Or when one wheel stops.'],
-      steps: ['Keep your button A program from Lesson 4. Use no other button A or button B blocks.', 'Get "on button B pressed".', 'Put in "motor on" for Motor1: Forward, speed 50.', 'Put in "motor on" for Motor2: Reverse, speed 50.', 'Add "pause (ms) 400". Then turn both motors off.', 'Press B. The robot turns on the spot.'],
-      blocks: [blk('input', 'on button [B] pressed', TURN)],
-      js: 'input.onButtonPressed(Button.B, function () {\n' + lines(TURNJS, I) + '\n})',
-      check: ['The robot turns. It stays about in the same place.', 'If it turns the wrong way, swap Forward and Reverse between the two motors.'],
-      tryit: 'Change the pause to make a bigger turn or a smaller turn. Then try turning with only one motor on and the other one off.' },
+      steps: [
+        { i: '📌', h: 'Keep your A program', t: 'Keep your button A program from Lesson 4. Use no other button A or button B blocks.', pic: [A(FWD)], js: btnJS('A', FWDJS) },
+        { i: '🅱️', h: 'Get the button B block', t: 'Get "on button B pressed".', pic: [A(FWD), B([])], js: btnJS('A', FWDJS) + '\n' + btnJS('B', []) },
+        { i: '1️⃣', h: 'Motor 1 forward', t: 'Put in "motor on" for Motor1: Forward, speed 50.', pic: [A(FWD), B([M1F])], js: btnJS('A', FWDJS) + '\n' + btnJS('B', TURNJS.slice(0, 1)) },
+        { i: '2️⃣', h: 'Motor 2 reverse', t: 'Put in "motor on" for Motor2: Reverse, speed 50.', pic: [A(FWD), B([M1F, M2R])], js: btnJS('A', FWDJS) + '\n' + btnJS('B', TURNJS.slice(0, 2)) },
+        { i: '⏱️', h: 'Pause, then stop', t: 'Add "pause (ms) 400". Then turn both motors off.', pic: [A(FWD), B(TURN)], js: btnJS('A', FWDJS) + '\n' + btnJS('B', TURNJS) },
+        { i: '🔄', h: 'Turn!', t: 'Press B. The robot turns on the spot.' }
+      ],
+      check: ['The robot turns. It stays about in the same place.'],
+      fix: 'If it turns the wrong way, swap Forward and Reverse between the two motors.',
+      tryit: 'Change the pause to make a bigger turn or a smaller turn. Then try turning with only one motor on and the other one off.',
+      stuck: ['Read the step again. Does Motor2 say Reverse?', 'Compare your blocks to the picture. Or start a new project and build it again.', 'Turns the wrong way? Swap Forward and Reverse between the two motors. A wheel not spinning? Check the clip leads and the power.'] },
     { n: 6, title: 'Drive a square',
       learn: ['How to repeat things.', 'A square is forward, turn, forward, turn, four times.'],
-      steps: ['Start a new project. (Or drag your old button A block to the trash.) Get "on button A pressed".', 'Get "repeat 4 times" from Loops. Put it inside.', 'Inside the loop, put "forward": both motors Forward, then pause 800.', 'Then put "turn": Motor2 Reverse, then pause 400.', 'After the loop, turn both motors off.', 'Press A. Is it a square?'],
-      blocks: [blk('input', 'on button [A] pressed', [blk('loops', 'repeat [4] times', [M1F, M2F, P800, M2R, P400]), M1X, M2X])],
-      js: 'input.onButtonPressed(Button.A, function () {\n' + I + 'for (let index = 0; index < 4; index++) {\n' + lines([on(1, 'Forward', 50), on(2, 'Forward', 50), 'basic.pause(800)', on(2, 'Reverse', 50), 'basic.pause(400)'], I + I) + '\n' + I + '}\n' + lines([off(1), off(2)], I) + '\n})',
-      check: ['The robot drives a shape with four sides.', 'Do the corners look like corners?'],
-      tryit: 'Tune the turn pause (the 400) until the corners are square. Change the forward pause to make a bigger or smaller square.' },
+      steps: [
+        { i: '🧹', h: 'Start fresh', t: 'Start a new project. (Or drag your old button A block to the trash.) Get "on button A pressed".', pic: [A([])], js: btnJS('A', []) },
+        { i: '🔁', h: 'Repeat 4 times', t: 'Get "repeat 4 times" from Loops. Put it inside.', pic: [A([blk('loops', 'repeat [4] times', [])])], js: loopJS([], []) },
+        { i: '➡️', h: 'Forward', t: 'Inside the loop, put "forward": both motors Forward, then pause 800.', pic: [A([blk('loops', 'repeat [4] times', [M1F, M2F, P800])])], js: loopJS(F1, []) },
+        { i: '↪️', h: 'Turn', t: 'Then put "turn": Motor 2 Reverse, then pause 400.', pic: [A([blk('loops', 'repeat [4] times', SQ_B)])], js: loopJS(SQ_IN, []) },
+        { i: '🛑', h: 'Motors off', t: 'After the loop, turn both motors off.', pic: [A([blk('loops', 'repeat [4] times', SQ_B), M1X, M2X])], js: loopJS(SQ_IN, [off(1), off(2)]) },
+        { i: '🟦', h: 'Drive!', t: 'Press A. Is it a square?' }
+      ],
+      check: ['The robot drives a shape with four sides.', 'The corners look like corners.'],
+      fix: 'Corners not square? Change the turn pause (the 400) a little and test again.',
+      tryit: 'Tune the turn pause (the 400) until the corners are square. Change the forward pause to make a bigger or smaller square.',
+      stuck: ['Read the step again. Are the forward and turn blocks inside the repeat block?', 'Compare your blocks to the picture. Or start a new project and build it again.', 'Corners not square? Change the turn pause (400) a little and test. A wheel not spinning? Check the clip leads and the power.'] },
     { n: 7, title: 'Challenge: make your own course',
       learn: ['How to make your own function so you can use it again.', 'How to plan a path, then code it.'],
-      steps: ['Open Advanced, then Functions. Click "Make a Function". Name it forward.', 'Put the forward blocks from Lesson 4 inside it.', 'Make another function. Name it turn. Put the turn blocks from Lesson 5 inside it.', 'Use just one "on button A pressed" block. Call forward, then turn, then forward.', 'Put a box on the floor. Can your robot drive around it?'],
-      blocks: [blk('func', 'function [forward]', FWD), blk('func', 'function [turn]', TURN), blk('input', 'on button [A] pressed', [blk('func', 'call [forward]'), blk('func', 'call [turn]'), blk('func', 'call [forward]')])],
-      js: 'function forward() {\n' + lines(FWDJS, I) + '\n}\nfunction turn() {\n' + lines(TURNJS, I) + '\n}\ninput.onButtonPressed(Button.A, function () {\n' + I + 'forward()\n' + I + 'turn()\n' + I + 'forward()\n})',
+      steps: [
+        { i: '🧰', h: 'Make a function', t: 'Open Advanced, then Functions. Click "Make a Function". Name it forward.', pic: [blk('func', 'function [forward]', [])], js: 'function forward() {\n\n}' },
+        { i: '➡️', h: 'Fill forward', t: 'Put the forward blocks from Lesson 4 inside it.', pic: [blk('func', 'function [forward]', FWD)], js: 'function forward() {\n' + lines(FWDJS, I) + '\n}' },
+        { i: '↪️', h: 'Make turn', t: 'Make another function. Name it turn. Put the turn blocks from Lesson 5 inside it.', pic: [blk('func', 'function [forward]', FWD), blk('func', 'function [turn]', TURN)], js: 'function forward() {\n' + lines(FWDJS, I) + '\n}\nfunction turn() {\n' + lines(TURNJS, I) + '\n}' },
+        { i: '🅰️', h: 'Use them in button A', t: 'Use just one "on button A pressed" block. Call forward, then turn, then forward.', pic: [blk('func', 'function [forward]', FWD), blk('func', 'function [turn]', TURN), A([blk('func', 'call [forward]'), blk('func', 'call [turn]'), blk('func', 'call [forward]')])], js: 'function forward() {\n' + lines(FWDJS, I) + '\n}\nfunction turn() {\n' + lines(TURNJS, I) + '\n}\ninput.onButtonPressed(Button.A, function () {\n' + I + 'forward()\n' + I + 'turn()\n' + I + 'forward()\n})' },
+        { i: '📦', h: 'Try your course', t: 'Put a box on the floor. Can your robot drive around it?' }
+      ],
       check: ['The robot drives, turns and drives again.', 'It goes around your box without a bump.'],
-      tryit: 'Make your own course. Draw it on paper first. Use forward and turn again and again. Can you make a second turn that goes the other way?' }
+      tryit: 'Make your own course. Draw it on paper first. Use forward and turn again and again. Can you make a second turn that goes the other way?',
+      stuck: ['Read the step again. Are the functions named forward and turn?', 'Test each function by itself first. Or start a new project and build it again.', 'Nothing happens? Check the button A block calls forward, turn, forward. A wheel not spinning? Check the clip leads and the power.'] }
   ];
+  var LAST = LESSONS.length - 1;
 
-  function listOf(tag, cls, items) { var u = el(tag, cls); items.forEach(function (t) { u.appendChild(el('li', null, t)); }); return u; }
-  function tag(cls, text) { return el('div', 'tag ' + cls, text); }
+  var owner = false;
+  // a lesson counts as done only when every lesson before it is done too
+  function isDone(st, n) { return !!st.done['l' + n] && (n === 0 || isDone(st, n - 1)); }
+  function unlocked(st, n) { return owner || n === 0 || isDone(st, n - 1); }
+  function doneCount(st) { var c = 0; LESSONS.forEach(function (L) { if (isDone(st, L.n)) c++; }); return c; }
+  function firstOpen(st) { for (var i = 0; i < LESSONS.length; i++) if (!isDone(st, i) && unlocked(st, i)) return i; return -1; }
+  function guardFor(n) { return function (st) { return unlocked(st, n) ? null : { to: 'code-lessons', msg: 'Lesson ' + n + ' is locked. Finish Lesson ' + (n - 1) + ' first.' }; }; }
 
-  var toc = document.getElementById('toc'), root = document.getElementById('lessons');
+  var screens = [];
+
+  // ── the lesson map ──
+  screens.push({ id: 'code-lessons', aliases: ['code-note'], icon: '💻', title: 'Code the robot',
+    ind: function (st) { return 'Lessons done: ' + doneCount(st) + ' of ' + LESSONS.length; },
+    pct: function (st) { return doneCount(st) / LESSONS.length * 100; },
+    prev: function () { return null; },
+    next: function (st) { var o = firstOpen(st); return o < 0 ? null : 'lesson' + o; },
+    nextLabel: function (st) { var o = firstOpen(st); return o < 0 ? 'All done' : 'Lesson ' + o + ' →'; },
+    render: function (body, ctx) {
+      var st = ctx.st;
+      var note = el('div', 'note'); note.setAttribute('data-anchor', 'code-note');
+      note.appendChild(document.createTextNode('You code in '));
+      note.appendChild(el('b', null, 'MakeCode'));
+      note.appendChild(document.createTextNode('. It is free and it runs in your browser: '));
+      var a = el('a', null, 'makecode.microbit.org'); a.href = 'https://makecode.microbit.org'; a.target = '_blank'; a.rel = 'noopener'; a.style.color = 'inherit'; a.style.fontWeight = '700';
+      note.appendChild(a);
+      note.appendChild(document.createTextNode('. Each lesson shows blocks and the same program as JavaScript. If a block looks different in your MakeCode, trust the block picture in MakeCode.'));
+      body.appendChild(note);
+      para(body, 'Do the lessons in order. Finish a lesson to open the next one. You can go back to any lesson you opened.');
+      var ul = el('ol', 'tut-tiles'); ul.setAttribute('start', '0');
+      LESSONS.forEach(function (L) {
+        var state = isDone(st, L.n) ? 'done' : (unlocked(st, L.n) ? 'open' : 'locked');
+        var li = el('li');
+        var t = state === 'locked' ? el('div', 'tile locked') : el('a', 'tile ' + state);
+        if (state !== 'locked') t.href = '#lesson' + L.n; else t.setAttribute('aria-disabled', 'true');
+        t.setAttribute('data-lesson', String(L.n)); t.setAttribute('data-state', state);
+        t.appendChild(el('span', 'tn', 'Lesson ' + L.n));
+        t.appendChild(el('span', 'tt', L.title));
+        t.appendChild(el('span', 'ts', state === 'done' ? '✅ Done' : state === 'open' ? '▶ Open' : '🔒 Locked'));
+        li.appendChild(t); ul.appendChild(li);
+      });
+      body.appendChild(ul);
+      var o = firstOpen(st);
+      if (o >= 0) {
+        var started = st.cur && st.cur.indexOf('lesson' + o) === 0;
+        var go = ctx.link('▶ ' + (o === 0 && !doneCount(st) ? 'Start Lesson 0' : 'Next: Lesson ' + o), 'lesson' + o, 'btn tut-big-link');
+        go.style.justifyContent = 'center'; go.style.alignItems = 'center'; go.setAttribute('data-continue', String(o));
+        body.appendChild(go);
+      } else {
+        para(body, '🎉 You finished all the lessons! You can open any lesson again.', 'tut-good');
+      }
+      body.appendChild(ctx.stuck(['Not sure where to start? Open the lesson that says "Open".', 'A lesson is locked? Finish the lesson before it. Tick every box on its "Check it works" screen.', 'Robot problems? Read "When something goes wrong".']));
+    } });
+
+  // ── the screens of each lesson ──
+  function lessonIds(L) { var ids = ['lesson' + L.n]; L.steps.forEach(function (s, k) { ids.push('lesson' + L.n + '-s' + (k + 1)); }); ids.push('lesson' + L.n + '-check', 'lesson' + L.n + '-try'); return ids; }
+
   LESSONS.forEach(function (L) {
-    var li = el('li'), a = el('a', null, 'Lesson ' + L.n + ': ' + L.title);
-    a.href = '#lesson' + L.n; a.style.color = 'inherit'; a.style.lineHeight = '1.9';
-    li.appendChild(a); toc.appendChild(li);
+    var ids = lessonIds(L), total = ids.length;
+    function common(idx, label, extra) {
+      var s = { id: ids[idx], guard: guardFor(L.n),
+        ind: function () { return 'Lesson ' + L.n + ', ' + label; },
+        pct: function () { return (idx + 1) / total * 100; },
+        prev: function () { return idx === 0 ? 'code-lessons' : ids[idx - 1]; },
+        next: function () { return idx === total - 1 ? (L.n < LAST ? 'lesson' + (L.n + 1) : 'code-lessons') : ids[idx + 1]; } };
+      Object.keys(extra).forEach(function (k) { s[k] = extra[k]; });
+      screens.push(s);
+    }
+    // goal
+    common(0, 'goal', { icon: '🎯', title: 'Lesson ' + L.n + ': ' + L.title,
+      render: function (body, ctx) {
+        para(body, 'In this lesson you will learn:');
+        var u = el('ul', 'dots'); L.learn.forEach(function (t) { u.appendChild(el('li', null, t)); }); body.appendChild(u);
+        if (L.n >= 3) para(body, '🤖 You need your built robot for this lesson.', 'tut-tip');
+        para(body, 'There are ' + L.steps.length + ' steps. Press Next to start.', 'tut-tip');
+        body.appendChild(ctx.stuck(L.stuck));
+      } });
+    // steps: the picture, menu and code stay until a later step changes them
+    L.steps.forEach(function (S, k) {
+      common(k + 1, 'step ' + (k + 1) + ' of ' + L.steps.length, { icon: S.i, title: S.h,
+        render: function (body, ctx) {
+          var pic = null, menu = null, js = null, j;
+          for (j = 0; j <= k; j++) { if (L.steps[j].pic) pic = L.steps[j].pic; if (L.steps[j].menu) menu = L.steps[j].menu; if (L.steps[j].js) js = L.steps[j].js; }
+          para(body, S.t);
+          if (S.tip) para(body, '💡 ' + S.tip, 'tut-tip');
+          if (menu) { var mw = el('div', 'tut-pic'); mw.appendChild(el('div', 'tag pic', 'The menu')); mw.appendChild(renderMenu(menu)); body.appendChild(mw); }
+          if (pic) {
+            var w = el('div', 'tut-pic'); w.appendChild(el('div', 'tag pic', 'Your blocks so far'));
+            var bx = el('div', 'blocks'); pic.forEach(function (b) { bx.appendChild(renderStack(b)); }); w.appendChild(bx); body.appendChild(w);
+          }
+          if (js) {
+            var d = el('details', 'tut-code'); if (js.split('\n').length <= 4) d.open = true;
+            d.appendChild(el('summary', null, '📜 Show the code (JavaScript)'));
+            var pre = el('pre', 'js'); pre.appendChild(el('code', null, js)); d.appendChild(pre); body.appendChild(d);
+          }
+          body.appendChild(ctx.stuck(L.stuck));
+        } });
+    });
+    // check
+    common(L.steps.length + 1, 'check it works', { icon: '✅', title: 'Check it works',
+      gate: function (st) { return isDone(st, L.n); }, gateMsg: 'Tick every box to finish this lesson.',
+      onTick: function (st) {
+        var all = L.check.every(function (c, i) { return !!st.ticks['l' + L.n + 'c' + i]; });
+        if (all) st.done['l' + L.n] = true;
+      },
+      render: function (body, ctx) {
+        para(body, 'Tick each box when it is true for you.');
+        var ul = el('ul', 'checklist');
+        L.check.forEach(function (c, i) { ctx.tickBox(ul, 'l' + L.n + 'c' + i, c); });
+        body.appendChild(ul);
+        body.appendChild(ctx.gateHint());
+        if (L.fix) para(body, '🛠️ ' + L.fix, 'tut-tip');
+        var ok = el('p', 'tut-good', '✅ Lesson ' + L.n + ' is done!' + (L.n < LAST ? ' Lesson ' + (L.n + 1) + ' is open now.' : ' You finished all the lessons!')); ok.setAttribute('data-gate-ok', '1'); body.appendChild(ok);
+        body.appendChild(ctx.stuck(L.stuck, { open: true }));
+      } });
+    // try
+    common(L.steps.length + 2, 'try this', { icon: '🏆', title: 'Try this',
+      nextLabel: L.n < LAST ? 'Lesson ' + (L.n + 1) + ' →' : 'All lessons →',
+      render: function (body, ctx) {
+        para(body, L.tryit);
+        para(body, 'This part is for fun. You do not have to finish it to go on.', 'tut-tip');
+        body.appendChild(ctx.link('All lessons', 'code-lessons', 'btn alt tut-small'));
+        body.appendChild(ctx.stuck(L.stuck));
+      } });
+  });
 
-    var s = el('section', 'lesson'); s.id = 'lesson' + L.n;
-    s.appendChild(el('h2', null, 'Lesson ' + L.n + ': ' + L.title));
-    s.appendChild(tag('learn', 'What you will learn'));
-    s.appendChild(listOf('ul', 'dots', L.learn));
-    s.appendChild(tag('learn', 'Steps'));
-    s.appendChild(listOf('ol', 'num', L.steps));
-    s.appendChild(tag('pic', 'Block picture'));
-    if (L.menu) s.appendChild(renderMenu(L.menu));
-    if (L.blocks) { var bx = el('div', 'blocks'); L.blocks.forEach(function (b) { bx.appendChild(renderStack(b)); }); s.appendChild(bx); }
-    s.appendChild(tag('js', 'The same program in JavaScript'));
-    var pre = el('pre', 'js'); pre.appendChild(el('code', null, L.js)); s.appendChild(pre);
-    s.appendChild(tag('check', 'Check it works'));
-    s.appendChild(listOf('ul', 'dots', L.check));
-    s.appendChild(tag('try', 'Try this'));
-    s.appendChild(el('p', null, L.tryit));
-    root.appendChild(s);
+  // ── side screen ──
+  screens.push({ id: 'trouble', aside: true, icon: '🔧', title: 'When something goes wrong', ind: function () { return 'Help'; },
+    render: function (body, ctx) {
+      [
+        ['A wheel does not spin', 'Check the power first. Check the clip leads are on tight, at Motor 1 or Motor 2. Check you added the Klip Motor extension and downloaded your newest program.'],
+        ['Nothing happens when I press a button', 'Did you click Download and put the file on the micro:bit? Download again after each change. Check the power is on. Check the program has an "on button A pressed" block with a "motor on" block inside it.'],
+        ['The code will not download', 'Check the USB cable is plugged in at both ends. Look for the drive called MICROBIT, and try Download again. Still not working? Start a new project, build your blocks again and Download.'],
+        ['The extension will not load', 'Check the computer is online. Click Advanced, then Extensions, and search for Kitronik Klip Motor again. Still not loading? Reload the page and try again.'],
+        ['MakeCode says there are two blocks for one button', 'Use only one "on button A pressed" block and one "on button B pressed" block. Drag the extra one to the trash.'],
+        ['The robot goes backward', 'Change Forward to Reverse in both "motor on" blocks. Then download and try again.'],
+        ['It turns the wrong way', 'Swap Forward and Reverse between the two motors. Then download and try again.'],
+        ['It goes in a circle or curves', 'Both motors must go Forward to drive straight. Check both "motor on" blocks. Check that no wheel is rubbing.'],
+        ['My blocks look different', 'If a block looks different in your MakeCode, trust the block picture in MakeCode. The JavaScript on the step screens should still help you.']
+      ].forEach(function (it) { body.appendChild(el('h3', 'tut-sub', it[0])); body.appendChild(el('p', 'tut-text', it[1])); });
+      body.appendChild(el('h3', 'tut-sub', 'Still stuck?'));
+      para(body, 'Go Back and do the step again. Or start a new project and build the lesson again, one screen at a time. Check your booklet for the robot parts. Or open the Club Helper.');
+      var row = el('div', 'tut-stuck-row');
+      var b = el('button', 'btn alt tut-small', '💬 Open the Club Helper'); b.type = 'button'; b.addEventListener('click', ctx.openHelper); row.appendChild(b);
+      var a = el('a', 'btn alt tut-small', '🔧 Robot problems: build page'); a.href = 'techclub-build.html#trouble'; row.appendChild(a);
+      body.appendChild(row);
+    } });
+
+  var started = false;
+  TechClub.requireMember(function (user, status) {
+    if (started) return; started = true;
+    owner = !!(status && status.isOwner);
+    window.__tut = TCTutorial.start({ page: 'code', uid: user.uid, root: document.getElementById('tut'), screens: screens, first: 'code-lessons',
+      allLink: { text: '☰ All lessons', id: 'code-lessons' },
+      confirmText: 'Start over? Your ticks and finished lessons on this computer will be cleared.' });
   });
 })();
 </script>
-<script>TechClub.requireMember();</script>
 </body>
 </html>

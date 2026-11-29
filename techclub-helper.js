@@ -11,7 +11,7 @@
 // The join card never makes the helper show up, because #member-view stays hidden there.
 //
 // ─────────────────────────────────────────────────────────────────────────────────────────────
-// HOW TO ADD OR CHANGE AN ANSWER (the teacher can do this)
+// HOW TO ADD OR CHANGE AN ANSWER (the club owner can do this)
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 // 1. Find the ENTRIES list below. Copy any entry and paste it at the end of its topic.
 // 2. Fill in the fields:
@@ -20,7 +20,7 @@
 //      q     The question as a student would say it. It is the text on the button (the "chip").
 //      a     The answer. 1 to 4 SHORT sentences, plain words. Never invent numbers, colours,
 //            battery types or booklet page numbers. If you are not sure write:
-//            'Check your booklet, or ask Mr. Capellini.'
+//            'Check your booklet and read the step again.'
 //      link  Where to send the student. A name from ANCHORS (see below), or a list of two names,
 //            or leave it out. Example: 'lesson4' or ['step-connect', 'lesson3'].
 //      k     Words and phrases a student might use. The matcher lowercases, ignores small words
@@ -38,18 +38,18 @@
 (function () {
   'use strict';
 
-  var ASK = 'Check your booklet, or ask Mr. Capellini.';
-  var FALLBACK_TEXT = 'I am not sure about that one. Try one of these topics, or ask Mr. Capellini.';
+  var ASK = 'Check your booklet and read the step again.';
+  var FALLBACK_TEXT = 'I am not sure about that one. I only know the Tech Club pages. Try one of these topics, or read your step again and check your booklet.';
   var THRESHOLD = 3.0;           // the lowest score that counts as an answer
   var MAX_LEN = 300;             // the matcher only reads this many characters
 
   // Where each link goes. [page, anchor id, label]. The ids are in the pages.
   var BUILD = 'techclub-build.html', CODE = 'techclub-code.html';
   var ANCHORS = {
-    'build-booklet': [BUILD, 'build-booklet', 'Build page: the booklet'],
-    'build-parts':   [BUILD, 'build-parts', 'Build page: 1. Check your parts'],
-    'build-extra':   [BUILD, 'build-extra', 'Build page: parts you may need to bring'],
-    'build-order':   [BUILD, 'build-order', 'Build page: 2. Build in order'],
+    'build-booklet': [BUILD, 'build-booklet', 'Build: start here, and the booklet'],
+    'build-parts':   [BUILD, 'build-parts', 'Build: Check your parts'],
+    'build-extra':   [BUILD, 'build-extra', 'Build: parts you may need'],
+    'build-order':   [BUILD, 'build-order', 'Build: start the build'],
     'step-fold':     [BUILD, 'step-fold', 'Build step 1: Fold the chassis'],
     'step-motors':   [BUILD, 'step-motors', 'Build step 2: Put on the motors'],
     'step-wheels':   [BUILD, 'step-wheels', 'Build step 3: Put on the wheels'],
@@ -58,10 +58,13 @@
     'step-connect':  [BUILD, 'step-connect', 'Build step 6: Connect the motors'],
     'step-microbit': [BUILD, 'step-microbit', 'Build step 7: Plug in the micro:bit'],
     'step-power':    [BUILD, 'step-power', 'Build step 8: Add power'],
-    'build-check':   [BUILD, 'build-check', 'Build page: 3. Check it works'],
-    'build-safety':  [BUILD, 'build-safety', 'Build page: Stay safe'],
-    'code-note':     [CODE, 'code-note', 'Code page: about MakeCode'],
-    'code-lessons':  [CODE, 'code-lessons', 'Code page: all the lessons'],
+    'build-check':   [BUILD, 'build-check', 'Build: Before you switch on'],
+    'build-test':    [BUILD, 'build-test', 'Build: Test it'],
+    'build-safety':  [BUILD, 'build-safety', 'Build: Safety first'],
+    'build-trouble': [BUILD, 'trouble', 'Build: When something goes wrong'],
+    'code-note':     [CODE, 'code-note', 'Code: about MakeCode'],
+    'code-lessons':  [CODE, 'code-lessons', 'Code: all the lessons'],
+    'code-trouble':  [CODE, 'trouble', 'Code: When something goes wrong'],
     'lesson0':       [CODE, 'lesson0', 'Lesson 0: Open MakeCode'],
     'lesson1':       [CODE, 'lesson1', 'Lesson 1: Hello micro:bit'],
     'lesson2':       [CODE, 'lesson2', 'Lesson 2: Add the Klip Motor extension'],
@@ -141,7 +144,7 @@
           'contents^3.2', 'check parts^5', 'check my parts^5', 'what do i get^4', 'pieces^3.2', 'components^3.2', 'inventory^3.2', 'tick parts^4',
           'checklist^5', 'robotics kit^5', 'what comes with^4', 'all the parts^4'] },
     { id: 'parts-missing', t: 'kit', q: 'What is NOT in the box?',
-      a: 'The micro:bit, scissors and a small screwdriver may not be in the box. Check, and ask Mr. Capellini. Check your booklet to see how to power the robot.',
+      a: 'The micro:bit, scissors and a small screwdriver may not be in the box. Look in the box again, and check the parts page in your booklet. Use a substitute only if the booklet says you can. Check your booklet to see how to power the robot.',
       link: 'build-extra', rel: ['parts-list', 'part-microbit'],
       k: ['not box^5', 'missing^3', 'need to bring^5', 'bring^3', 'else need^5', 'what else^3', 'extra parts^4', 'extra^1.5', 'forgot^2',
           'not included^5', 'not in the kit^5', 'do i need to bring^5', 'bring my own^4', 'what to bring^5', 'need own^3', 'part missing^4', 'missing part^5',
@@ -171,20 +174,20 @@
       link: 'step-ball', rel: ['build-order', 'part-band'],
       k: ['ping pong^6', 'pingpong^6', 'ball^5', 'caster^5', 'castor^5', 'third wheel^5', 'roll^3', 'table tennis^4', 'step 4^3', 'add ball^5', 'ball for^5'] },
     { id: 'part-band', t: 'kit', q: 'What is the rubber band for?',
-      a: 'The kit has a rubber band. Use it where the booklet shows. Check your booklet, or ask Mr. Capellini.',
+      a: 'The kit has a rubber band. Use it where the booklet shows. Look at the booklet picture for this step.',
       link: 'step-band', rel: ['part-ball', 'build-order'],
       k: ['rubberband^6', 'rubber^5', 'band^4', 'elastic^4', 'rubber band for^7', 'step 5^3', 'use rubber band^6'] },
     { id: 'part-microbit', t: 'kit', q: 'What is the micro:bit?',
-      a: 'The micro:bit is a small computer. You write the program for it in MakeCode. It plugs into the Klip Motor Driver. It may not be in the box, so ask Mr. Capellini.',
+      a: 'The micro:bit is a small computer. You write the program for it in MakeCode. It plugs into the Klip Motor Driver. It may not be in the box. Look in the box again and check the parts page in your booklet.',
       link: 'step-microbit', rel: ['step-microbit', 'mc-what'],
       k: ['microbit^4', 'what is microbit^6', 'little computer^4', 'small computer^4', 'bbc^4', 'bbc microbit^6', 'where microbit^5', 'microbit board^4', 'brain^1.5'] },
     { id: 'part-booklet', t: 'kit', q: 'What is the booklet? Which page?',
-      a: 'The printed booklet (version V1.4) has the exact steps and the pictures. If this page and the booklet are different, the booklet is right. I do not know the page numbers. Check your booklet, or ask Mr. Capellini.',
+      a: 'The printed booklet (version V1.4) has the exact steps and the pictures. If this page and the booklet are different, the booklet is right. I do not know the page numbers. Look for the parts page and the build steps in your booklet.',
       link: 'build-booklet', rel: ['build-order', 'help-stuck'],
       k: ['booklet^6', 'guide^1.5', 'manual^5', 'instructions^4', 'instruction^4', 'v1 4^6', 'printed^4', 'kitronik guide^5', 'page number^6', 'which page^6', 'what page^6',
           'paper^1.5', 'pdf^1.5', 'picture^1.5', 'pictures^1.5', 'diagram^1.5', 'exact steps^5', 'booklet wrong^5', 'booklet different^5', 'page^4'] },
     { id: 'part-battery', t: 'kit', q: 'What batteries does it use?',
-      a: 'I am not sure which batteries your kit uses. Check your booklet, or ask Mr. Capellini. Do not mix old and new batteries.',
+      a: 'I am not sure which batteries your kit uses. Check your booklet. Do not mix old and new batteries.',
       link: 'step-power', rel: ['power-on', 's-general'],
       k: ['battery^5', 'battery pack^6', 'aa^4', 'aaa^4', 'power source^5', 'what power^4', 'type of battery^6', 'which battery^6', 'batteries^5', 'charge^1.5', 'charging^1.5', 'cell^1.5', 'coin cell^4', 'rechargeable^4'] },
     { id: 'kit-what', t: 'kit', q: 'What are we making in Tech Club?',
@@ -199,16 +202,16 @@
       k: ['build^3.2', 'build order^6', 'order^1.5', 'steps^1.5', 'step^1.5', 'where start^5', 'start^1.5', 'first^1.5', 'what first^5', 'how build^5', 'put together^6', 'assemble^5', 'assembly^5',
           'how to build^5', 'building^3.2', 'what next^2', 'build robot^3', 'make robot^3', 'construct^5', 'which step^5', 'step by step^5', 'begin^1.5', 'first thing^1.5'] },
     { id: 'step-motors', t: 'build', q: 'How do I put on the motors?',
-      a: 'Fix the two small motors to the chassis. Follow the booklet page for this step. You may need a small screwdriver, so check your booklet and ask Mr. Capellini.',
+      a: 'Fix the two small motors to the chassis. Follow the booklet page for this step. You may need a small screwdriver, so check your booklet.',
       link: 'step-motors', rel: ['step-connect', 'part-wheels'],
       k: ['put on motor^7', 'attach motor^7', 'mount motor^7', 'motor on chassis^7', 'motors chassis^6', 'step 2^3', 'screwdriver^5', 'screw^4', 'screws^4', 'fix motor^6', 'install motor^6', 'where motors go^6', 'motor goes^5', 'screwdriver motor^9', 'screwdriver for motors^9'] },
     { id: 'step-connect', t: 'build', q: 'How do I connect the motors with the clip leads?',
-      a: 'Use the clip leads to join each motor to Motor 1 or Motor 2 on the Klip Motor Driver. Do not guess. Follow the booklet, or ask Mr. Capellini.',
+      a: 'Use the clip leads to join each motor to Motor 1 or Motor 2 on the Klip Motor Driver. Do not guess. Follow the booklet and look at its picture for this step.',
       link: 'step-connect', rel: ['wiring-colour', 'part-clip'],
       k: ['connect motor^7', 'connect^3.2', 'motor 1^5', 'motor 2^5', 'which clip^6', 'which lead^6', 'which wire^6', 'wiring^3', 'wire up^6', 'where clips go^6', 'clip motor^6', 'where wires go^6', 'wire motor^6',
           'join motor^6', 'step 6^3', 'clip lead motor^7', 'motor1^3', 'motor2^3', 'clips on motor^6', 'wire the motors^6', 'where do the clips^6', 'attach wire^6', 'attach clip^6'] },
     { id: 'wiring-colour', t: 'build', q: 'Which colour clip goes where?',
-      a: 'I do not know which colour goes where. Do not guess. Check your booklet, or ask Mr. Capellini.',
+      a: 'I do not know which colour goes where. Do not guess. Look at the booklet picture for the clip leads.',
       link: 'step-connect', rel: ['step-connect', 'help-stuck'],
       k: ['colour^1.5', 'red^1', 'black^1', 'blue^1', 'which colour^8', 'colour clip^6', 'colour wire^6', 'what colour^6', 'red wire^5', 'black wire^5', 'polarity^5', 'plus^1.5', 'minus^1.5', 'positive^1.5', 'negative^1.5', 'right way^3', 'colour wire^8', 'colour clip^8', 'what colour wire^8'] },
     { id: 'step-microbit', t: 'build', q: 'How do I plug in the micro:bit?',
@@ -217,20 +220,20 @@
       k: ['plug microbit^7', 'connect microbit^7', 'put microbit^6', 'insert microbit^7', 'slide microbit^7', 'microbit slot^6', 'microbit in^4', 'right way round^6', 'upside down^6', 'which way microbit^7',
           'edge connector^5', 'microbit fit^6', 'step 7^3', 'microbit into driver^7', 'microbit way^5', 'attach microbit^7', 'microbit backwards^6', 'microbit wrong way^6', 'way round^8', 'microbit round^8', 'which way round^9', 'after connect motor^9', 'after step 6^8'] },
     { id: 'power-on', t: 'build', q: 'How do I power it on?',
-      a: 'Add power the way the booklet says. Ask Mr. Capellini before you switch it on. Keep fingers and hair away from the wheels when the robot is on.',
+      a: 'Add power the way the booklet says. Before you switch on, do the "Before you switch on" check on the build page. Keep fingers and hair away from the wheels when the robot is on.',
       link: 'step-power', rel: ['s-general', 'part-battery'],
       k: ['power^3.2', 'power on^6', 'switch on^6', 'turn on robot^6', 'turn it on^5', 'on switch^5', 'switch^3', 'add power^6', 'power up^5', 'power robot^6', 'start robot^3', 'switch it on^6', 'how turn on^5',
           'step 8^3', 'power robot on^6', 'how do i power^7', 'power off^5', 'switch off^5', 'turn off robot^6', 'on off^3', 'powered^3', 'power it^5', 'plug in power^6', 'turn on^7', 'robot on^7', 'turn robot on^9'] },
     { id: 'build-check', t: 'build', q: 'How do I check my robot is ready?',
-      a: 'Check that the wheels turn easily and nothing is loose. Check the clips are on tight and the metal ends are not touching. Check the micro:bit is the right way round. Then show Mr. Capellini.',
+      a: 'Check that the wheels turn easily and nothing is loose. Check the clips are on tight and the metal ends are not touching. Check the micro:bit is the right way round. Tick every box on the "Before you switch on" screen.',
       link: 'build-check', rel: ['after-build', 'build-tips'],
       k: ['check works^6', 'check robot^6', 'ready^3.2', 'is it ready^6', 'built^3.2', 'test robot^5', 'before code^5', 'checklist^5', 'robot ready^6', 'check it works^7', 'am i done^5', 'is it built right^7', 'built right^6', 'checks^3.2'] },
     { id: 'build-tips', t: 'build', q: 'Any tips for building?',
-      a: 'Do one step at a time. Read the booklet step first. Do not force parts. Ask a club partner to check your work.',
+      a: 'Do one step at a time. Read the booklet step first. Do not force parts. Tick the "Done? Check it" box, and compare your robot to the booklet picture.',
       link: 'build-order', rel: ['build-order', 'help-stuck'],
       k: ['tips^5', 'tip^5', 'advice^5', 'hints^5', 'hint^5', 'any tips^6', 'help building^6', 'easy^1.5', 'easier^1.5', 'careful^1.5', 'best way^4', 'trick^1.5', 'build tips^7', 'how to do better^5'] },
     { id: 'after-build', t: 'build', q: 'What do I do after I build it?',
-      a: 'Show Mr. Capellini. Then go to the Code the robot page and do the lessons in order, starting with Lesson 0. Lesson 3 spins one wheel.',
+      a: 'Finish the "Before you switch on" check and the test. Then go to the Code the robot page and do the lessons in order, starting with Lesson 0. Lesson 3 spins one wheel.',
       link: ['code-lessons', 'lesson3'], rel: ['mc-what', 'code-lessons'],
       k: ['after building^6', 'after build^6', 'finished^3.2', 'next step^4', 'what now^5', 'i finished^5', 'whats next^4', 'what do i do next^6', 'done^1.5', 'built it^5', 'what after^5', 'once built^5', 'after its built^6', 'done building^8', 'finished building^8', 'done build^8'] },
 
@@ -253,7 +256,7 @@
       link: 'lesson0', rel: ['mc-download', 'mc-new'],
       k: ['simulator^7', 'pretend microbit^6', 'picture on left^6', 'virtual^1.5', 'preview^5', 'test without microbit^7', 'microbit picture^6', 'the picture^3', 'screen on left^5', 'run without robot^6', 'left microbit^7', 'looks like microbit^7', 'look microbit^7', 'test code not robot^8', 'not robot^6', 'run not robot^8', 'try code not robot^8'] },
     { id: 'mc-download', t: 'makecode', q: 'How do I get my program onto the micro:bit?',
-      a: 'Plug the micro:bit into the computer with the USB cable. Click Download. Move the file onto the drive called MICROBIT. If your computer does it a different way, or you see pairing, ask Mr. Capellini.',
+      a: 'Plug the micro:bit into the computer with the USB cable. Click Download. Move the file onto the drive called MICROBIT. If your computer does it a different way, or you see pairing, read the box MakeCode shows and follow its steps.',
       link: 'lesson0', rel: ['t-nodownload', 'mc-sim'],
       k: ['download^6', 'send program^6', 'put code on microbit^7', 'put program^6', 'transfer^5', 'usb^5', 'flash^5', 'copy microbit^6', 'upload^5', 'pair^5', 'pairing^6',
           'connect microbit computer^7', 'load code^6', 'microbit drive^6', 'hex^1.5', 'run on microbit^6', 'get code onto^7', 'send code^6', 'get program^5', 'save to microbit^6', 'download code^7', 'bluetooth^1.5',
@@ -291,7 +294,7 @@
       k: ['add extension^7', 'klip motor extension^8', 'advanced^5', 'kitronik klip motor^8', 'install extension^7', 'get motor blocks^7', 'github^5', 'search extension^7', 'pxt^5', 'extensions advanced^7', 'add klip^6',
           'klip motor^5', 'find extension^7', 'import^1.5', 'add the motor blocks^7', 'kitronik^5', 'lesson 2^5', 'where extension^7', 'load extension^7', 'add package^6', 'search klip^6', 'how get motor blocks^7', 'advanced makecode^7', 'find kitronik^8', 'type kitronik^8', 'kitronik thing^8', 'find motor block^8', 'find klip^7', 'where klip^6'] },
     { id: 'ext-missing', t: 'ext', q: 'I cannot find the motor blocks',
-      a: 'Click Advanced, then Extensions, and search for Kitronik Klip Motor again. Did you start a new project? Then add the extension again in that project. Still stuck? Ask Mr. Capellini.',
+      a: 'Click Advanced, then Extensions, and search for Kitronik Klip Motor again. Did you start a new project? Then add the extension again in that project. Still stuck? Reload the page, check you are online, and try again.',
       link: 'lesson2', rel: ['ext-add', 'mc-different'],
       k: ['extension missing^8', 'not find^4', 'no motor blocks^8', 'motor blocks missing^8', 'where are the motor blocks^8', 'blocks gone^7', 'disappeared^5', 'not showing^6', 'cant find motor^8', 'motor block^5', 'missing blocks^7',
           'motor blocks not^7', 'where is motor on^7', 'no klip^6', 'extension not^6', 'extension gone^8', 'blocks not there^7', 'cant find blocks^7', 'lost blocks^7', 'extension not working^8', 'extension error^8', 'extension fail^8'] },
@@ -375,7 +378,7 @@
 
     // ── fix: fixing problems ───────────────────────────────────────────────────
     { id: 't-motor-nospin', t: 'fix', q: 'A motor does not spin',
-      a: 'Check the power first. Check the clip leads are on tight, at Motor 1 or Motor 2. Check you added the Klip Motor extension and downloaded your newest program. Still stuck? Ask Mr. Capellini.',
+      a: 'Check the power first. Check the clip leads are on tight, at Motor 1 or Motor 2. Check you added the Klip Motor extension and downloaded your newest program. Still stuck? Start a new project and build the lesson again.',
       link: ['step-connect', 'lesson3'], rel: ['t-button-nothing', 't-clips-fall'],
       k: ['motor not spin^9', 'motor not work^9', 'wont spin^8', 'wheel not turn^9', 'not move^6', 'wheel wont turn^9', 'dead motor^8', 'nothing moves^8', 'wont move^8', 'no movement^8', 'one wheel not^9', 'wheel not spin^9', 'wheels not^5', 'motors not^5', 'motor stopped^7', 'motor stuck^7',
           'robot not move^9', 'robot wont move^9', 'only one wheel^9', 'one wheel only^9', 'one motor not^9', 'no spin^7', 'not spinning^8', 'doesnt spin^8', 'motor dead^8', 'motor broken^8', 'doesnt work motor^9', 'wheel dead^8', 'wheels dont^8', 'not turning^7', 'motor not working^9',
@@ -407,29 +410,29 @@
           'pressed nothing^9', 'press a nothing^9', 'press b nothing^9', 'program not working^9', 'code not working^9', 'code doesnt work^9', 'code wont work^9', 'not respond^8', 'no reaction^8', 'does not react^8', 'i pressed^6', 'pressing^1.5', 'still nothing^9', 'nothing at all^9', 'my code doesnt^8', 'program doesnt^8',
           'doesnt start^8', 'not start^7', 'wont start^8', 'not running^7', 'not run^6', 'does not run^8', 'ignores^1.5', 'not responding^8', 'stopped working^8', 'no response from robot^9'] },
     { id: 't-nodownload', t: 'fix', q: 'The code will not download',
-      a: 'Check the USB cable is plugged in at both ends. Look for the drive called MICROBIT, and try Download again. If it still does not work, ask Mr. Capellini.',
+      a: 'Check the USB cable is plugged in at both ends. Look for the drive called MICROBIT, and try Download again. Still not working? Start a new project, build your blocks again and click Download.',
       link: 'lesson0', rel: ['mc-download', 't-button-nothing'],
       k: ['wont download^9', 'cant download^9', 'download not working^9', 'download failed^9', 'download error^9', 'microbit not showing^9', 'no microbit drive^9', 'usb not found^9', 'cant find microbit^8', 'not detected^8', 'connect failed^9', 'pairing failed^9', 'error^1.5', 'failed^1.5',
           'fails^1.5', 'download problem^9', 'cant send^7', 'wont send^8', 'wont transfer^8', 'download doesnt work^9', 'computer doesnt see^9', 'microbit not found^9', 'cant connect^8', 'wont connect^8', 'microbit not connect^9', 'no drive^7', 'usb problem^8', 'download stuck^9',
           'pairing not working^9', 'pair not working^9', 'not pairing^9', 'wont pair^9', 'download wont^9'] },
     { id: 't-extension', t: 'fix', q: 'The extension will not load',
-      a: 'Check the computer is online. Click Advanced, then Extensions, and search for Kitronik Klip Motor again. If it still will not load, ask Mr. Capellini.',
+      a: 'Check the computer is online. Click Advanced, then Extensions, and search for Kitronik Klip Motor again. Still not loading? Reload the page and try again.',
       link: 'lesson2', rel: ['ext-add', 'ext-missing'],
       k: ['extension wont load^9', 'extension not loading^9', 'cant add extension^9', 'extension error^9', 'extension failed^9', 'wont add^8', 'extension not work^9', 'cant install^8', 'install failed^9', 'extension problem^9', 'extension broken^9', 'no extensions^8', 'extension doesnt load^9', 'cant add klip^9', 'search finds nothing^9', 'search nothing^8', 'extension wont^9'] },
     { id: 't-clips-fall', t: 'fix', q: 'The clip leads keep falling off',
-      a: 'Press each clip on firmly so it holds tight. Do not let the metal ends touch each other. If a clip keeps falling off, ask Mr. Capellini.',
+      a: 'Press each clip on firmly so it holds tight. Do not let the metal ends touch each other. If a clip keeps falling off, look at the booklet picture to check it is on the right part. Do not switch on until every clip holds tight.',
       link: 'step-connect', rel: ['s-clips', 'step-connect'],
       k: ['clips fall off^9', 'clip falls off^9', 'keeps falling off^9', 'lead falls^8', 'loose^6', 'clips loose^9', 'wire loose^9', 'comes off^7', 'come off^7', 'disconnect^7', 'disconnects^7', 'falls out^7', 'unplugs^7', 'slips^7', 'clip off^7', 'wires fall^8', 'wire falls off^9', 'wires come off^9',
           'wont stay on^9', 'wont hold^8', 'not tight^8', 'fall off^7', 'falls off^7', 'pops off^8', 'slides off^8', 'clip wont stay^9', 'clip wont grip^9', 'clips wont stay on^9', 'wont stay^7', 'clip keeps^8'] },
     { id: 't-wheel-rub', t: 'fix', q: 'A wheel rubs or wobbles',
-      a: 'Check the wheel is pushed on straight and all the way. Check it is not touching the chassis. If it still wobbles or rubs, ask Mr. Capellini.',
+      a: 'Check the wheel is pushed on straight and all the way. Check it is not touching the chassis. If it still wobbles or rubs, take the wheel off and push it on again. Look at the booklet picture for this step.',
       link: 'step-wheels', rel: ['part-wheels', 't-curve'],
       k: ['wheel rubs^9', 'rubbing^8', 'wobble^8', 'wobbles^8', 'wobbly^8', 'scraping^8', 'touching^5', 'wheel stuck^8', 'stuck wheel^8', 'wheel loose^9', 'wheel falls off^9', 'squeak^6', 'noisy^6', 'grinding^7', 'wheel wobbles^9', 'wheel comes off^9', 'wheel rubbing^9', 'rubs^7', 'rub^7', 'scrapes^7',
           'wheel not straight^9', 'bent wheel^9', 'wheel crooked^9', 'wheel falls^8', 'wheel wont stay^9', 'wheel slips^8', 'wheel pops off^9', 'loud^1.5', 'noise^1.5', 'clicking^1.5', 'clicks^1.5', 'grinds^7', 'jams^5', 'jammed^5', 'jam^5', 'tyre off^8', 'tyre falls^9', 'wheel fell off^9', 'wheel came off^9'] },
 
     // ── safe: safety and tidy-up ───────────────────────────────────────────────
     { id: 's-general', t: 'safe', q: 'Is it safe? When can I switch it on?',
-      a: 'Ask Mr. Capellini before you switch it on. Keep fingers and hair away from the wheels when the robot is on. Do not mix old and new batteries. If a battery feels hot or smells strange, tell Mr. Capellini right away.',
+      a: 'Do the "Before you switch on" check first. Keep fingers and hair away from the wheels when the robot is on. Do not mix old and new batteries. If a battery feels hot or smells strange, switch off, take the batteries out and put them down away from other things. Do not use them again until you follow the battery advice in the booklet.',
       link: 'build-safety', rel: ['s-clips', 'power-on'],
       k: ['safe^6', 'safety^7', 'danger^6', 'dangerous^6', 'hot^5', 'shock^5', 'hurt^5', 'get hurt^7', 'smells^7', 'burning^7', 'smoke^7', 'stay safe^8', 'is it safe^8', 'can i switch on^8', 'ask before^7', 'allowed^1.5', 'hair^5', 'fingers^5', 'safety rules^8', 'rules^1.5',
           'smell^6', 'overheat^7', 'warm^1.5', 'too hot^8', 'feels hot^8', 'burn^1.5', 'fire^5', 'electric^5', 'danger robot^8', 'safe to touch^8', 'is it dangerous^8', 'safe to power^8', 'can i power on^8', 'allowed to switch on^8', 'when switch on^8'] },
@@ -439,21 +442,29 @@
       k: ['clip ends^8', 'touch clips^8', 'metal ends^8', 'metal^5', 'touching clips^8', 'clips touching^9', 'clips together^9', 'short circuit^8', 'short^1.5', 'clips touch^9', 'ends touch^9', 'clip rule^8', 'clip safety^9', 'metal clips^8', 'ends together^8', 'sparks^5', 'spark^5', 'crossed wires^8', 'touch together^8', 'is it okay clips touch^9',
           'touch each other^8', 'metal touching^9', 'wires touching^9', 'wires touch^9'] },
     { id: 's-scissors', t: 'safe', q: 'How do I use scissors safely?',
-      a: 'Cut away from your body. Walk slowly with scissors. The scissors may not be in the box, so ask Mr. Capellini for a pair.',
+      a: 'Cut away from your body. Walk slowly with scissors. The scissors may not be in the box. Look in the box again and check the parts page in your booklet.',
       link: 'build-safety', rel: ['part-chassis', 'parts-missing'],
       k: ['scissors^4', 'scissor^7', 'cutting^1.5', 'sharp^6', 'knife^6', 'cut safely^9', 'scissors safe^9', 'use scissors^8', 'carry scissors^8', 'blade^5', 'safe scissors^9', 'cut away^8', 'walk with scissors^9', 'scissors rule^9', 'cut myself^8', 'cut finger^8'] },
     { id: 's-tidy', t: 'safe', q: 'How do I tidy up at the end?',
-      a: 'Ask Mr. Capellini where things go. Use the parts checklist on the build page to count your parts. Keep small parts together. Switch the power off first.',
+      a: 'Switch the power off first. Use the parts checklist on the build page to count your parts. Keep small parts together, and put the kit back in the box.',
       link: 'build-parts', rel: ['build-check', 's-general'],
       k: ['tidy^7', 'tidy up^9', 'clean up^9', 'cleanup^9', 'put away^8', 'pack up^8', 'put things away^9', 'end of club^8', 'finished for the day^8', 'storage^6', 'store^1.5', 'where does it go^7', 'mess^5', 'messy^5', 'pack away^8', 'clean^5', 'put back^7', 'put robot away^9', 'leave robot^8', 'take home^7', 'take robot home^9', 'end^1.5', 'leaving^5', 'clear up^8', 'count parts^8', 'lost part^7', 'lose part^7'] },
 
     // ── help: getting help ─────────────────────────────────────────────────────
-    { id: 'help-stuck', t: 'help', q: 'I am stuck. Who can help me?',
-      a: 'Ask Mr. Capellini or a club partner. Tell them what you tried and what happened. Look at your booklet and the lesson on the page too.',
-      link: null, rel: ['build-tips', 'part-booklet'],
-      k: ['stuck^7', 'need help^7', 'help me^6', 'i need help^8', 'ask someone^7', 'confused^6', 'give up^7', 'dont understand^8', 'too hard^7', 'dont get it^7', 'im lost^7', 'no idea^6', 'please help^7', 'cant do it^7', 'club partner^8', 'partner^4', 'who can help^8', 'who do i ask^8'] },
+    { id: 'help-stuck', t: 'help', q: 'I am stuck. What can I do?',
+      a: 'Read the step again, slowly. Compare your work to the picture. Start the step again, or build it again in a new project. Check your booklet. Your page also has a "Stuck" box and a "When something goes wrong" screen.',
+      link: ['code-trouble', 'build-trouble'], rel: ['help-restart', 'part-booklet'],
+      k: ['stuck^7', 'need help^7', 'help me^6', 'i need help^8', 'ask someone^7', 'confused^6', 'give up^7', 'dont understand^8', 'too hard^7', 'dont get it^7', 'im lost^7', 'no idea^6', 'please help^7', 'cant do it^7', 'club partner^8', 'partner^4', 'who can help^8', 'who do i ask^8', 'what can i do^6', 'what do i do^3', 'ask teacher^8', 'ask mr^8'] },
+    { id: 'help-restart', t: 'help', q: 'How do I start a step or a lesson again?',
+      a: 'Go Back to the step and do it again. In MakeCode, start a new project and build the lesson again. On the build page, take the last part off and put it on again. The "Start over" link at the bottom of the page clears your ticks.',
+      link: ['code-lessons', 'build-order'], rel: ['help-stuck', 'help-saved'],
+      k: ['start again^8', 'start over^8', 'do again^7', 'redo^6', 'try again^6', 'begin again^8', 'restart^7', 'reset^5', 'new project^6', 'build again^7', 'start lesson again^9', 'start step again^9', 'clear ticks^8', 'undo^4', 'go back^4', 'wrong step^6', 'made a mistake^8', 'mistake^6'] },
+    { id: 'help-saved', t: 'help', q: 'Will it remember where I stopped?',
+      a: 'Yes. The build and code pages remember your place and your ticks in this browser, on this computer. If you use another computer or a private window, you start at the beginning.',
+      link: null, rel: ['help-restart', 'code-lessons'],
+      k: ['remember^7', 'saved^4', 'save my place^9', 'where i stopped^9', 'lose my place^9', 'progress^6', 'come back^7', 'continue later^8', 'lost my progress^9', 'my ticks^8', 'ticks gone^9', 'locked^5', 'lesson locked^8', 'unlock^7', 'unlock lesson^9'] },
     { id: 'bot-what', t: 'help', q: 'What can you help with?',
-      a: 'I am a helper that knows the Tech Club pages. I can answer questions about the robot kit, building it, MakeCode and the motors. I am not a person and not an AI. For anything else, ask Mr. Capellini.',
+      a: 'I am a helper that knows the Tech Club pages. I can answer questions about the robot kit, building it, MakeCode and the motors. I am not a person and not an AI. For anything else, check your booklet and read your step again.',
       link: null, rel: ['parts-list', 'code-lessons'],
       k: ['topics^5', 'helper^4', 'help topics^7', 'what do you know^7', 'what questions^6'] },
     { id: 'bot-privacy', t: 'help', q: 'Does the helper save what I type?',
@@ -648,8 +659,8 @@
     var raw = String(text == null ? '' : text);
     var clean = raw.slice(0, MAX_LEN).toLowerCase().replace(/[‘’]/g, "'");
     if (!/[a-z0-9]/.test(clean)) return { kind: raw.trim() ? 'fallback' : 'empty', id: raw.trim() ? 'fallback' : 'empty', entry: null, related: [], text: FALLBACK_TEXT, score: 0 };
-    if (RE_HOMEWORK.test(clean)) return fallback('I can not give quiz or homework answers. I can help you learn how the robot works, so you can find the answers yourself. Try one of these topics, or ask Mr. Capellini.', 'homework');
-    if (RE_PERSONAL.test(clean)) return fallback('I am a helper that knows the Tech Club pages. I am not a person and not an AI, so I have no name or life of my own. I only know the robot and the micro:bit. Try one of these topics, or ask Mr. Capellini.', 'personal');
+    if (RE_HOMEWORK.test(clean)) return fallback('I can not give quiz or homework answers. I can help you learn how the robot works, so you can find the answers yourself. Try one of these topics, or read your step again.', 'homework');
+    if (RE_PERSONAL.test(clean)) return fallback('I am a helper that knows the Tech Club pages. I am not a person and not an AI, so I have no name or life of my own. I only know the robot and the micro:bit. Try one of these topics.', 'personal');
     var m;
     for (m = 0; m < META.length; m++) if (META[m][0].test(clean)) {
       var me = byId(META[m][1]);
@@ -667,7 +678,7 @@
       });
       return { kind: 'answer', id: best.entry.id, entry: best.entry, related: related, text: best.entry.a, score: best.score };
     }
-    if (RE_RUDE.test(clean)) return fallback('Let us keep it friendly. I am here to help with the robot. Try one of these topics, or ask Mr. Capellini.', 'rude');
+    if (RE_RUDE.test(clean)) return fallback('Let us keep it friendly. I am here to help with the robot. Try one of these topics.', 'rude');
     var qw = tokens(clean);
     if (qw.length <= 3 && RE_HELLO.test(clean)) return { kind: 'hello', id: 'hello', entry: null, related: [], text: 'Hello! What do you want to know about the robot or the micro:bit? Pick a question or type your own.', score: 0 };
     if (RE_THANKS.test(clean)) return { kind: 'thanks', id: 'thanks', entry: null, related: [], text: 'You are welcome! Ask me anything else about the robot.', score: 0 };
@@ -746,7 +757,7 @@
     up.type = down.type = 'button';
     up.setAttribute('aria-label', 'Yes, that helped'); down.setAttribute('aria-label', 'No, that did not help');
     up.addEventListener('click', function () { f.textContent = 'Thanks!'; });
-    down.addEventListener('click', function () { f.textContent = 'Thanks. Try another question, or ask Mr. Capellini.'; });
+    down.addEventListener('click', function () { f.textContent = 'Thanks. Try another question, pick a topic, or read your step again.'; });
     f.appendChild(up); f.appendChild(down);
     return f;
   }
@@ -823,7 +834,8 @@
     var nav = document.querySelector('.topnav'), cap = '';
     if (nav && window.getComputedStyle(nav).position !== 'fixed') {
       var b = nav.getBoundingClientRect().bottom;
-      if (b > 0) cap = Math.max(260, window.innerHeight - 86 - b - 8) + 'px';
+      var gap = parseFloat(window.getComputedStyle(ui.panel).bottom) || 86;
+      if (b > 0) cap = Math.max(260, window.innerHeight - gap - b - 8) + 'px';
     }
     ui.panel.style.maxHeight = cap;
   }
@@ -900,16 +912,11 @@
   // Show the helper only while the page itself has shown its member content.
   function gateNode() { return document.getElementById('member-view') || document.getElementById('tc-content'); }
   function gateOpen(g) { return !!g && g.style.display !== 'none' && g.style.display !== '' && getComputedStyle(g).display !== 'none'; }
-  var scrolled = false;
   function sync(g) {
     if (gateOpen(g)) {
       if (!built) build();
       ui.btn.hidden = false;
-      if (!scrolled && g.id === 'tc-content' && location.hash.length > 1) {
-        scrolled = true;
-        var t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-        if (t && t.scrollIntoView) { try { t.scrollIntoView(); } catch (e) { /* ignore */ } }
-      }
+      // The build and code pages are tutorials (techclub-tutorial.js): they open the screen that the #hash names.
     } else if (built) {
       closePanel(true);
       ui.btn.hidden = true;
