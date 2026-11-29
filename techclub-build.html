@@ -94,9 +94,9 @@
       moves: ['Read the step again. Open the booklet to this step.', 'Compare to the booklet picture. Where does the ball go?', 'Take the ball off and put it on again.'] },
     { id: 'step-band', icon: '➰', title: 'Use the rubber band', text: 'Use the rubber band where the booklet shows.',
       moves: ['Read the step again. Open the booklet to this step.', 'Compare to the booklet picture. Is the band in the same place?', 'Take the band off and put it on again.'] },
-    { id: 'step-connect', icon: '🔌', title: 'Connect the motors', text: 'Use the clip leads to join each motor to Motor 1 or Motor 2 on the Klip Motor Driver. Do not guess. Follow the booklet.', tip: 'Keep the metal ends of the clips apart.',
+    { id: 'step-connect', buddy: 'A club member checked my clip leads.', icon: '🔌', title: 'Connect the motors', text: 'Use the clip leads to join each motor to Motor 1 or Motor 2 on the Klip Motor Driver. Do not guess. Follow the booklet.', tip: 'Keep the metal ends of the clips apart.',
       moves: ['Read the step again. Look at the booklet picture for the clip leads.', 'Check each clip is on the right part, at Motor 1 or Motor 2.', 'Take one clip lead off and put it on again. Press it on firmly.'] },
-    { id: 'step-microbit', icon: '🧠', title: 'Plug in the micro:bit', text: 'Slide the micro:bit into the Klip Motor Driver. Make sure it is the right way round.', tip: 'Do not push hard.',
+    { id: 'step-microbit', buddy: 'A club member looked at my micro:bit.', icon: '🧠', title: 'Plug in the micro:bit', text: 'Slide the micro:bit into the Klip Motor Driver. Make sure it is the right way round.', tip: 'Do not push hard.',
       moves: ['Read the step again. Look at the booklet picture.', 'Is the micro:bit the right way round? Turn it and look again.', 'Take it out and slide it in again, gently.'] },
     { id: 'step-power', icon: '🔋', title: 'Add power', text: 'Add power the way the booklet says. Do not switch on yet.', tip: 'The next screen is a safety check. Do it first.',
       moves: ['Read the step again. Open the booklet to the power page.', 'Compare to the booklet picture. Are the batteries the right way round?', 'Do not mix old and new batteries. Take them out and put them in again.'] }
@@ -108,6 +108,16 @@
     'Nothing is loose.',
     'The micro:bit is plugged in the right way round.'
   ];
+
+  // Buddy check: a second pair of eyes. It is only for fun and never blocks the Next button.
+  function buddyBox(ctx, key, text) {
+    var b = el('div', 'tut-buddy');
+    b.appendChild(el('div', 'tut-sub', '🤝 Buddy check (if a club member is nearby)'));
+    var u = el('ul', 'checklist buddy');
+    ctx.tickBox(u, key, text);
+    b.appendChild(u);
+    return b;
+  }
 
   var screens = [];
   function add(s) { s.n = screens.length; screens.push(s); return s; }
@@ -182,6 +192,7 @@
         var ul = el('ul', 'checklist');
         ctx.tickBox(ul, 'ok-' + S.id, 'My robot matches the picture in the booklet.');
         c.appendChild(ul); body.appendChild(c);
+        if (S.buddy) body.appendChild(buddyBox(ctx, 'buddy-' + S.id, S.buddy));
         body.appendChild(ctx.stuck(S.moves));
       } });
   });
@@ -195,6 +206,7 @@
       CHECKS.forEach(function (c, i) { ctx.tickBox(ul, 'sw' + i, c); });
       body.appendChild(ul);
       body.appendChild(ctx.gateHint());
+      body.appendChild(buddyBox(ctx, 'buddy-switchon', 'A club member checked my clips and wheels.'));
       var ok = el('p', 'tut-good', '✅ All ticked. You are ready to switch on.'); ok.setAttribute('data-gate-ok', '1'); body.appendChild(ok);
       para(body, 'A box is not true? Do not switch on. Fix it first. Go Back to the step, or read "When something goes wrong".', 'tut-tip');
       body.appendChild(ctx.stuck(['Read the box again. Look at your robot.', 'Compare your robot to the booklet pictures.', 'Fix the part. Press clips on firmly. Push wheels on straight. Then tick the box.'], { open: false }));
@@ -218,6 +230,7 @@
     nextHref: 'techclub-code.html', nextLabel: 'Code the robot →',
     render: function (body, ctx) {
       para(body, 'Great work! Your robot is built.');
+      para(body, '🤝 When you finish, help a club member who is still building.', 'tut-tip');
       para(body, 'Next: Code the robot. Lesson 3 spins one wheel.');
       var a = el('a', 'btn tut-big-link', '💻 Next: Code the robot'); a.href = 'techclub-code.html'; a.style.justifyContent = 'center'; a.style.alignItems = 'center';
       body.appendChild(a);
@@ -237,7 +250,7 @@
       ];
       items.forEach(function (it) { body.appendChild(el('h3', 'tut-sub', it[0])); body.appendChild(el('p', 'tut-text', it[1])); });
       body.appendChild(el('h3', 'tut-sub', 'Still stuck?'));
-      para(body, 'Read the booklet page again. Take the last part off and do the step again, slowly. Or open the Club Helper.');
+      para(body, 'Read the booklet page again. Take the last part off and do the step again, slowly. Then ask a club member nearby. Tell them what you tried and what happened. Or open the Club Helper.');
       var b = el('button', 'btn alt tut-small', '💬 Open the Club Helper'); b.type = 'button'; b.addEventListener('click', ctx.openHelper); body.appendChild(b);
     } });
 

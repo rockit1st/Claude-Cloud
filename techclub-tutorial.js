@@ -52,6 +52,8 @@
     var ol = el('ol', 'tut-moves');
     moves.forEach(function (m) { ol.appendChild(el('li', null, m)); });
     d.appendChild(ol);
+    var peer = el('p', 'tut-peer', '👥 Still stuck? Ask a club member nearby. Tell them what you tried and what happened.');
+    d.appendChild(peer);
     var row = el('div', 'tut-stuck-row');
     var hb = el('button', 'btn alt tut-small', '💬 Open the Club Helper'); hb.type = 'button';
     hb.addEventListener('click', openHelper);

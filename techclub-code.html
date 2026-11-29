@@ -277,7 +277,7 @@
         go.style.justifyContent = 'center'; go.style.alignItems = 'center'; go.setAttribute('data-continue', String(o));
         body.appendChild(go);
       } else {
-        para(body, '🎉 You finished all the lessons! You can open any lesson again.', 'tut-good');
+        para(body, '🎉 You finished all the lessons! You can open any lesson again. Now help a club member with a lesson.', 'tut-good');
       }
       body.appendChild(ctx.stuck(['Not sure where to start? Open the lesson that says "Open".', 'A lesson is locked? Finish the lesson before it. Tick every box on its "Check it works" screen.', 'Robot problems? Read "When something goes wrong".']));
     } });
@@ -349,6 +349,11 @@
       render: function (body, ctx) {
         para(body, L.tryit);
         para(body, 'This part is for fun. You do not have to finish it to go on.', 'tut-tip');
+        var tp = el('div', 'tut-buddy');
+        tp.appendChild(el('div', 'tut-sub', '🤝 Teach a partner'));
+        tp.appendChild(el('p', 'tut-text', 'If a club member is nearby, show them how your robot does this. Explain one thing you learned.'));
+        var tl = el('ul', 'checklist buddy'); ctx.tickBox(tl, 'l' + L.n + 'teach', 'I showed a club member and explained one thing.');
+        tp.appendChild(tl); body.appendChild(tp);
         body.appendChild(ctx.link('All lessons', 'code-lessons', 'btn alt tut-small'));
         body.appendChild(ctx.stuck(L.stuck));
       } });
@@ -369,7 +374,7 @@
         ['My blocks look different', 'If a block looks different in your MakeCode, trust the block picture in MakeCode. The JavaScript on the step screens should still help you.']
       ].forEach(function (it) { body.appendChild(el('h3', 'tut-sub', it[0])); body.appendChild(el('p', 'tut-text', it[1])); });
       body.appendChild(el('h3', 'tut-sub', 'Still stuck?'));
-      para(body, 'Go Back and do the step again. Or start a new project and build the lesson again, one screen at a time. Check your booklet for the robot parts. Or open the Club Helper.');
+      para(body, 'Go Back and do the step again. Or start a new project and build the lesson again, one screen at a time. Check your booklet for the robot parts. Then ask a club member nearby. Tell them what you tried and what happened. Or open the Club Helper.');
       var row = el('div', 'tut-stuck-row');
       var b = el('button', 'btn alt tut-small', '💬 Open the Club Helper'); b.type = 'button'; b.addEventListener('click', ctx.openHelper); row.appendChild(b);
       var a = el('a', 'btn alt tut-small', '🔧 Robot problems: build page'); a.href = 'techclub-build.html#trouble'; row.appendChild(a);

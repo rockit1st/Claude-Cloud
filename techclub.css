@@ -317,3 +317,8 @@ body.tut-on .banner-sub { display: none; }
 body.tut-on .content { padding-top: 16px; }
 body.tut-on .breadcrumb { margin-bottom: 12px; }
 .tut-stuck:not([open]) { padding-bottom: 0; }
+.tut-peer { font-size: 1.05rem; line-height: 1.5; margin: 0 0 12px; color: #d9c2ff; }
+.tut-buddy { border: 2px dashed rgba(180,79,255,0.6); border-radius: 14px; padding: 12px; }
+.tut-buddy > .tut-sub { margin-top: 0 !important; margin-bottom: 8px; color: #d9a8ff; }
+body.light-mode .tut-peer { color: #4a2a8a; }
+body.light-mode .tut-buddy > .tut-sub { color: #5a1f9a; }

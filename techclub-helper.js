@@ -39,7 +39,7 @@
   'use strict';
 
   var ASK = 'Check your booklet and read the step again.';
-  var FALLBACK_TEXT = 'I am not sure about that one. I only know the Tech Club pages. Try one of these topics, or read your step again and check your booklet.';
+  var FALLBACK_TEXT = 'I am not sure about that one. I only know the Tech Club pages. Try one of these topics, or ask a club member.';
   var THRESHOLD = 3.0;           // the lowest score that counts as an answer
   var MAX_LEN = 300;             // the matcher only reads this many characters
 
@@ -451,10 +451,10 @@
       k: ['tidy^7', 'tidy up^9', 'clean up^9', 'cleanup^9', 'put away^8', 'pack up^8', 'put things away^9', 'end of club^8', 'finished for the day^8', 'storage^6', 'store^1.5', 'where does it go^7', 'mess^5', 'messy^5', 'pack away^8', 'clean^5', 'put back^7', 'put robot away^9', 'leave robot^8', 'take home^7', 'take robot home^9', 'end^1.5', 'leaving^5', 'clear up^8', 'count parts^8', 'lost part^7', 'lose part^7'] },
 
     // ── help: getting help ─────────────────────────────────────────────────────
-    { id: 'help-stuck', t: 'help', q: 'I am stuck. What can I do?',
-      a: 'Read the step again, slowly. Compare your work to the picture. Start the step again, or build it again in a new project. Check your booklet. Your page also has a "Stuck" box and a "When something goes wrong" screen.',
+    { id: 'help-stuck', t: 'help', q: 'I am stuck. What can I do? Who can help?',
+      a: 'Read the step again, slowly. Compare your work to the picture and your booklet. Start the step again, or build it again in a new project. Then ask a club member. Tell them what you tried and what happened.',
       link: ['code-trouble', 'build-trouble'], rel: ['help-restart', 'part-booklet'],
-      k: ['stuck^7', 'need help^7', 'help me^6', 'i need help^8', 'ask someone^7', 'confused^6', 'give up^7', 'dont understand^8', 'too hard^7', 'dont get it^7', 'im lost^7', 'no idea^6', 'please help^7', 'cant do it^7', 'club partner^8', 'partner^4', 'who can help^8', 'who do i ask^8', 'what can i do^6', 'what do i do^3', 'ask teacher^8', 'ask mr^8'] },
+      k: ['stuck^7', 'need help^7', 'help me^6', 'i need help^8', 'ask someone^7', 'ask a club member^8', 'confused^6', 'give up^7', 'dont understand^8', 'too hard^7', 'dont get it^7', 'im lost^7', 'no idea^6', 'please help^7', 'cant do it^7', 'club member^8', 'club partner^8', 'partner^4', 'who can help^8', 'who do i ask^8', 'what can i do^6', 'what do i do^3', 'ask teacher^8', 'ask mr^8'] },
     { id: 'help-restart', t: 'help', q: 'How do I start a step or a lesson again?',
       a: 'Go Back to the step and do it again. In MakeCode, start a new project and build the lesson again. On the build page, take the last part off and put it on again. The "Start over" link at the bottom of the page clears your ticks.',
       link: ['code-lessons', 'build-order'], rel: ['help-stuck', 'help-saved'],
@@ -464,7 +464,7 @@
       link: null, rel: ['help-restart', 'code-lessons'],
       k: ['remember^7', 'saved^4', 'save my place^9', 'where i stopped^9', 'lose my place^9', 'progress^6', 'come back^7', 'continue later^8', 'lost my progress^9', 'my ticks^8', 'ticks gone^9', 'locked^5', 'lesson locked^8', 'unlock^7', 'unlock lesson^9'] },
     { id: 'bot-what', t: 'help', q: 'What can you help with?',
-      a: 'I am a helper that knows the Tech Club pages. I can answer questions about the robot kit, building it, MakeCode and the motors. I am not a person and not an AI. For anything else, check your booklet and read your step again.',
+      a: 'I am a helper that knows the Tech Club pages. I can answer questions about the robot kit, building it, MakeCode and the motors. I am not a person and not an AI. For anything else, check your booklet or ask a club member.',
       link: null, rel: ['parts-list', 'code-lessons'],
       k: ['topics^5', 'helper^4', 'help topics^7', 'what do you know^7', 'what questions^6'] },
     { id: 'bot-privacy', t: 'help', q: 'Does the helper save what I type?',
@@ -659,7 +659,7 @@
     var raw = String(text == null ? '' : text);
     var clean = raw.slice(0, MAX_LEN).toLowerCase().replace(/[‘’]/g, "'");
     if (!/[a-z0-9]/.test(clean)) return { kind: raw.trim() ? 'fallback' : 'empty', id: raw.trim() ? 'fallback' : 'empty', entry: null, related: [], text: FALLBACK_TEXT, score: 0 };
-    if (RE_HOMEWORK.test(clean)) return fallback('I can not give quiz or homework answers. I can help you learn how the robot works, so you can find the answers yourself. Try one of these topics, or read your step again.', 'homework');
+    if (RE_HOMEWORK.test(clean)) return fallback('I can not give quiz or homework answers. I can help you learn how the robot works, so you can find the answers yourself. Try one of these topics, or ask a club member to talk it through.', 'homework');
     if (RE_PERSONAL.test(clean)) return fallback('I am a helper that knows the Tech Club pages. I am not a person and not an AI, so I have no name or life of my own. I only know the robot and the micro:bit. Try one of these topics.', 'personal');
     var m;
     for (m = 0; m < META.length; m++) if (META[m][0].test(clean)) {
@@ -757,7 +757,7 @@
     up.type = down.type = 'button';
     up.setAttribute('aria-label', 'Yes, that helped'); down.setAttribute('aria-label', 'No, that did not help');
     up.addEventListener('click', function () { f.textContent = 'Thanks!'; });
-    down.addEventListener('click', function () { f.textContent = 'Thanks. Try another question, pick a topic, or read your step again.'; });
+    down.addEventListener('click', function () { f.textContent = 'Thanks. Try another question, pick a topic, or ask a club member.'; });
     f.appendChild(up); f.appendChild(down);
     return f;
   }
