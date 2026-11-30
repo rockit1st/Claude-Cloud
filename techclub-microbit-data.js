@@ -108,30 +108,55 @@
   var M7_A = A([blk('basic', 'clear screen'), blk('basic', 'pause (ms) [pick random 1000 to 4000]'), icon('target'), blk('vars', 'set [start] to [running time (ms)]')]);
   var M7_B = B([blk('logic', 'if [start > 0] then', [blk('basic', 'show number [running time (ms) - start]'), blk('vars', 'set [start] to [0]')])]);
 
+  // ── blocks for the missions that use the logo, the speaker and the microphone ──
+  function LOGO(k) { return blk('input', 'on logo [pressed]', k); }
+  function pause(ms) { return blk('basic', 'pause (ms) [' + ms + ']'); }
+  var LOGO_JS = 'input.onLogoEvent(TouchButtonEvent.Pressed, function () {\n';
+  function logoJS(body) { return LOGO_JS + indent(body) + '\n})'; }
+  var PET_ASLEEP = 'basic.showIcon(IconNames.Asleep)';
+  var PET_BEAT = ['basic.showIcon(IconNames.Heart)', 'basic.pause(300)', 'basic.showIcon(IconNames.SmallHeart)', 'basic.pause(300)', 'basic.showIcon(IconNames.Heart)', 'basic.pause(300)'];
+  var PET_BEAT_BLK = [icon('heart'), pause(300), icon('small heart'), pause(300), icon('heart'), pause(300)];
+  var PET_ASLEEP_B = blk('basic', 'on start', [icon('asleep')]);
+
+  var TONE_BLK = blk('music', 'play [tone Middle C for 1 beat] [until done]');
+  var TONE_JS = 'music.play(music.tonePlayable(262, music.beat(BeatFraction.Whole)), music.PlaybackMode.UntilDone)';
+  var TUNE_BLK = blk('music', 'play [melody dadadum] [until done]');
+  var TUNE_JS = 'music._playDefaultBackground(music.builtInPlayableMelody(Melodies.Dadadadum), music.PlaybackMode.UntilDone)';
+  var VOL_B = blk('basic', 'on start', [blk('music', 'set volume [50]')]);
+
+  var CLAP_START = blk('basic', 'on start', [blk('vars', 'set [claps] to [0]')]);
+  var CLAP_START2 = blk('basic', 'on start', [blk('vars', 'set [claps] to [0]'), blk('input', 'set [loud] sound threshold to [128]')]);
+  function onLoud(k) { return blk('input', 'on [loud] sound', k); }
+  var CLAP_CHANGE = blk('vars', 'change [claps] by [1]'), CLAP_SHOW = blk('basic', 'show number [claps]');
+  var CLAP_JS0 = 'let claps = 0\nclaps = 0';
+  var CLAP_ON = 'input.onSound(DetectedSound.Loud, function () {\n' + I + 'claps += 1\n';
+
   var MISSIONS = [
     // ───────────── M0 ─────────────
     { n: 0, title: 'Meet your micro:bit', icon: '🧩',
-      learn: ['The parts of the micro:bit.', 'How to tell if yours is a V1 or a V2.', 'Which features your board has.'],
+      need: ['Your micro:bit', 'A battery pack with 2 AAA batteries (only if your club uses it)', 'A USB cable that carries data', 'A Chromebook'],
+      learn: ['The parts of the micro:bit.', 'Your micro:bits are version 2 (V2).', 'The parts that make sound, hear sound and feel a touch.'],
       steps: [
         { i: '🔍', h: 'The parts of the board', t: 'Look at your micro:bit. Find each part in the picture. Point to it with your finger.', x: 'board' },
-        { i: '🧐', h: 'Which micro:bit do I have?', t: 'There are two kinds: V1 and V2. Look at your board. Tick what you see.', x: 'which' },
-        { i: '✨', h: 'Which features can I use?', t: 'Some blocks only work on a V2 board.', x: 'features' }
+        { i: '🧐', h: 'Your micro:bits are version 2 (V2)', t: 'All the club micro:bits are version 2 (V2). You can see it on your board. Look for each clue and tick it.', x: 'v2' },
+        { i: '✨', h: 'What can my micro:bit do?', t: 'Here is what your micro:bit has. The next missions use all of it.', x: 'features', official: 'introduction' }
       ],
-      check: ['I can point to the lights, button A, button B, the gold edge pins, the USB end and the battery connector.', 'My pair knows if our board is V1 or V2.', 'We swapped Driver and Coach once.'],
-      tryit: 'Look at the back of your board. Find the reset button. Find the battery connector. Find the version name printed in small letters near the edge. Does it match what you ticked?',
+      check: ['I can point to the lights, button A, button B, the gold edge pins, the USB end and the battery connector.', 'I can point to the gold logo, the microphone hole and the speaker.', 'We swapped Driver and Coach once.'],
+      tryit: 'Look at the back of your board. Find the reset button, the speaker and the battery connector. Now look at the front. Find the gold logo and the tiny microphone hole.',
       challenge: 'Make a poster for your table: draw the micro:bit and label six parts in your own words.',
-      stuck: ['Look at the picture again. Turn your board over to see the back.', 'Not sure about V1 or V2? Look for the notches in the gold edge, and the colour of the logo.', 'Still not sure? Tick "I am not sure" and tell a club member. You can still do the missions.'],
-      ans: { note: 'No program in this mission. The finished work is a pair that can name the parts, and knows if its board is V1 or V2.',
-        mistakes: ['Mixing up the front and the back. The battery connector, the reset button and the speaker are on the BACK.', 'Thinking the grid has more than 25 lights. It is 5 by 5.', 'Saying a V1 has a speaker or a touch logo. Only V2 has them.', 'Ticking one V2 clue and calling it V2. A V2 has all of them. Look again.'] } },
+      stuck: ['Look at the picture again. Turn your board over to see the back.', 'Not sure which part is the speaker? It is the big black square on the BACK.', 'Still not sure? Ask a club member to point it out. Then you try.'],
+      ans: { note: 'No program in this mission. The finished work is a pair that can name the parts. All the club boards are version 2 (V2), so every pair can find the gold touch logo, the speaker and the microphone hole.',
+        mistakes: ['Mixing up the front and the back. The battery connector, the reset button and the speaker are on the BACK.', 'Thinking the grid has more than 25 lights. It is 5 by 5.', 'Calling the microphone hole a button. It only listens.', 'Looking for the speaker on the front. It is the big black square on the back.'] } },
     // ───────────── M1 ─────────────
     { n: 1, title: 'Set up MakeCode and send your first program', icon: '🚀',
+      need: ['Your micro:bit', 'A USB cable that carries data', 'A Chromebook with the Chrome browser', 'Your partner'],
       learn: ['How to open MakeCode and start a project.', 'How to send a program to the micro:bit on a Chromebook.', 'What to do if it did not download.'],
       steps: [
         { i: '🌐', h: 'Open MakeCode', t: 'Open Chrome. Go to makecode.microbit.org. Click New Project. Type a name, like "first". Click Create.',
           tip: 'On the left is the simulator. It is a pretend micro:bit. In the middle are your blocks. Blocks you start with: "on start" and "forever".', pic: [OSB, FOR], js: FOREVER_JS },
         { i: '❤️', h: 'Show a heart', t: 'Open the Basic group. Drag "show icon" into "on start". It shows a heart. Look at the pretend micro:bit. Do you see the heart?',
           pic: [blk('basic', 'on start', [icon('heart')]), FOR], js: 'basic.showIcon(IconNames.Heart)\n' + FOREVER_JS },
-        { i: '🔌', h: 'Send it to your micro:bit', t: 'Plug the USB cable into your micro:bit and your Chromebook. Click Download at the bottom of the screen. The first time, boxes show up. Do what each box says.', x: 'pairing' },
+        { i: '🔌', h: 'Send it to your micro:bit', t: 'Plug the USB cable into your micro:bit and your Chromebook. Click Download at the bottom of the screen. The first time, boxes show up. Do what each box says.', x: 'pairing', official: 'get-coding' },
         { i: '🛟', h: 'It did not download?', t: 'No problem. Try these, one at a time. Then try Download again.', x: 'nodownload' }
       ],
       check: ['The heart shows on the pretend micro:bit.', 'The heart shows on my real micro:bit lights.', 'We swapped Driver and Coach once.'],
@@ -186,7 +211,7 @@
         { i: '🎯', h: 'Pick a random number', t: 'Open Math. Drag "pick random" onto the 0 in "show number". Change it to pick random 1 to 6.',
           pic: [blk('input', 'on [shake]', [blk('basic', 'show number [pick random 1 to 6]')])], js: 'input.onGesture(Gesture.Shake, function () {\n' + I + 'basic.showNumber(randint(1, 6))\n})' },
         { i: '🖱️', h: 'Test on the screen', t: 'Look at the pretend micro:bit. Press the SHAKE button on it. Do you get a number from 1 to 6? Press it a few more times.' },
-        { i: '⬇️', h: 'Roll on the real board', t: 'Download. Shake your micro:bit. Both V1 and V2 can feel shaking. Roll ten times. Do you ever get 7? You should not.' }
+        { i: '⬇️', h: 'Roll on the real board', t: 'Download. Shake your micro:bit. Roll ten times. Do you ever get 7? You should not.' }
       ],
       check: ['The pretend micro:bit shows a number from 1 to 6 when I press SHAKE.', 'The real micro:bit shows a number when I shake it.', 'We swapped Driver and Coach once.'],
       tryit: 'Roll your dice 10 times. Write each number on paper. Which number came up the most?',
@@ -270,8 +295,100 @@
       challenge: 'Add a second input or a second output. Does it still work? Optional: the Share button (top right in MakeCode) makes a link to your project. Use only your project title, not your full name.',
       stuck: ['Look at your plan. Which part does not work yet?', 'Build and test one block at a time.', 'Look back at the mission with the blocks you need.'],
       ans: { note: 'Each pair builds its own program. Check it against the pair\'s plan: a goal, one input, one output and a name. It runs on the real board. The share button is optional: a MakeCode share link can be opened and copied by anyone who has the link.',
-        mistakes: ['A plan that is too big. Cut it down to one input and one output.', 'Building everything before testing anything.', 'Forgetting to Download after the last change.', 'Using a V2-only block on a V1 board (the board shows a sad face and a number).'] } }
+        mistakes: ['A plan that is too big. Cut it down to one input and one output.', 'Building everything before testing anything.', 'Forgetting to Download after the last change.', 'Using a block from a mission you have not done, and not checking how it works. Look back at that mission first.'] } },
+
+    // ───────────── M9: Power up and play (shown 2nd) ─────────────
+    { n: 9, title: 'Power up and play', icon: '🔋',
+      need: ['Your micro:bit', '2 AAA batteries and a battery pack, or the USB cable and a Chromebook', 'Your partner'],
+      learn: ['How to switch your micro:bit on.', 'How to use the program that is already on it.', 'How to switch it off.'],
+      steps: [
+        { i: '🔋', h: 'Switch it on', t: 'Put 2 AAA batteries in the battery pack. Plug the pack into the battery connector on the back of the micro:bit. It switches on by itself. No battery pack? Plug in the USB cable instead.', x: 'power', official: 'power-up-and-play' },
+        { i: '❤️', h: 'Say hello', t: 'Look at the lights. Most boards show a heart. After a few seconds you see an arrow or the letter A. It wants you to press button A.', x: 'whatif-heart' },
+        { i: '🎮', h: 'Explore', t: 'Press A. Then try each thing in the list. Tick it when you have done it. Take turns: the Driver tries, the Coach reads the list.', x: 'explore' },
+        { i: '🔌', h: 'Switch it off', t: 'Hold the reset button on the back. Keep holding until the lights go out. That takes about 4 seconds.', tip: 'Switch it off when you finish, so the batteries last. To switch it on again, unplug the battery pack and plug it in again.' }
+      ],
+      check: ['My micro:bit switched on and showed a heart, an arrow or the letter A.', 'We tried everything in the explore list.', 'We switched the micro:bit off by holding reset.', 'We swapped Driver and Coach once.'],
+      tryit: 'Show a club member the thing you liked best. Which one was the biggest surprise: the logo, the tilt dots or the clap counter?',
+      challenge: 'Find out what happens when you clap 5 times. Later in this track you build your own clap counter with the microphone.',
+      stuck: ['Read the step again. Are the batteries in the right way round? Look at the + and - marks.', 'Nothing on the lights? Plug in the USB cable instead of the battery pack.', 'No heart? That is fine. The board may have a different program. Move on to the next mission.'],
+      ans: { note: 'No program in this mission. It follows the first steps of the official Getting started guide: switch on, meet the pre-loaded "meet the micro:bit" program (heart, then an arrow or the letter A), explore, switch off. A board that has been used before may not show it. That is fine, because the next missions put a program on the board.',
+        mistakes: ['Batteries in the wrong way round, or a flat pack. Try the USB cable.', 'The battery plug is not all the way into the battery connector.', 'Waiting for a heart on a board that already has another program. It may show something else. Move on.', 'Holding reset for less than about 4 seconds. The board only restarts. Hold until the lights go out.', 'Clapping too softly or too far away for the clap counter in the program.'] } },
+    // ───────────── M10: Touch-logo pet ─────────────
+    { n: 10, title: 'Touch-logo pet', icon: '🐹',
+      learn: ['The gold logo is a touch button.', '"on logo pressed" runs when you touch the logo and let go.', 'How to make a pet that reacts when you touch it.'],
+      steps: [
+        { i: '😴', h: 'A sleepy pet', t: 'Start a new project. Open Basic. Drag "show icon" into "on start". Pick the asleep face. This is your pet.',
+          pic: [PET_ASLEEP_B, FOR], js: PET_ASLEEP + '\n' + FOREVER_JS },
+        { i: '👆', h: 'Tickle the logo', t: 'Open Input. Look for "on logo pressed". It is in the part called micro:bit (V2). Drag it out. Put a "show icon" inside. Pick a happy face. Then add "pause (ms)" from Basic and make it 1000. Then add "show icon" asleep.',
+          tip: 'If a block looks different on your screen, trust your screen.',
+          pic: [PET_ASLEEP_B, LOGO([icon('happy'), pause(1000), icon('asleep')]), FOR],
+          js: PET_ASLEEP + '\n' + logoJS(['basic.showIcon(IconNames.Happy)', 'basic.pause(1000)', PET_ASLEEP]) + '\n' + FOREVER_JS },
+        { i: '💓', h: 'Add a heartbeat', t: 'Between the pause and the last asleep face, add 3 faces with a short pause after each: heart, small heart, heart. Make each pause 300.',
+          tip: 'A heart that gets small, then big again, looks like a heartbeat.',
+          pic: [PET_ASLEEP_B, LOGO([icon('happy'), pause(1000)].concat(PET_BEAT_BLK, [icon('asleep')])), FOR],
+          js: PET_ASLEEP + '\n' + logoJS(['basic.showIcon(IconNames.Happy)', 'basic.pause(1000)'].concat(PET_BEAT, [PET_ASLEEP])) + '\n' + FOREVER_JS },
+        { i: '⬇️', h: 'Try it on the board', t: 'Look at the pretend micro:bit. Click the gold logo at the top of it. Does your pet wake up? Then Download. Touch the gold logo on your real board with one finger and let go.',
+          tip: 'The pet reacts when you touch AND let go. The pretend micro:bit may look different from the real one. The real board is the truth.' }
+      ],
+      check: ['The real micro:bit shows the sleepy face when it starts.', 'When I touch the gold logo, the happy face shows on the real micro:bit.', 'The heartbeat shows, then the pet goes back to sleep.', 'We swapped Driver and Coach once.'],
+      tryit: 'Give your pet a name. Show it to a club member. Let them touch the logo. Does it work for them too?',
+      challenge: 'Use the logo as a third button. Let A show a happy face, B show a sad face and the logo show a heart. Or try the other choices in the logo block: touched, released and long pressed.',
+      stuck: ['Read the step again. Are the faces inside "on logo pressed"?', 'Nothing on the pretend micro:bit? Click right on the gold logo at the top of it.', 'Nothing on the real board? Download again. Touch the gold logo with one finger and let go.'],
+      ans: { note: 'The logo block has four choices: pressed (touch and let go), touched (the moment the finger lands), released and long pressed. The logo senses a finger by touch, so a finger on the logo is enough: you do not need to hold the GND pin.',
+        mistakes: ['A "show icon" outside "on logo pressed", so touching does nothing.', 'Expecting the face at the moment of touch. "pressed" happens when the finger lifts. Pick "touched" for the instant.', 'No last asleep face, so the pet stays awake.', 'Pause of 1 instead of 1000. The time is in thousandths of a second.', 'Forgetting to Download again.'] } },
+    // ───────────── M11: Music maker ─────────────
+    { n: 11, title: 'Music maker', icon: '🎵',
+      learn: ['The speaker on the back plays notes and tunes.', '"set volume" keeps the room calm.', 'A different sound on each button.'],
+      steps: [
+        { i: '🔈', h: 'Set the volume first', t: 'Start a new project. Open Music. Drag "set volume" into "on start". Make it 50. A room full of micro:bits gets loud fast, so start quiet.',
+          tip: 'Volume goes from 0 (silent) to 255 (the loudest). It starts at 127. The pretend micro:bit makes sound from your Chromebook, and it may not work in every browser: check on your screen.',
+          pic: [VOL_B, FOR], js: 'music.setVolume(50)\n' + FOREVER_JS },
+        { i: '🎹', h: 'Button A plays a note', t: 'Open Input. Drag out "on button A pressed". Open Music. Put "play tone Middle C for 1 beat" inside. Make sure the last box says "until done". Click the note to pick another one.',
+          pic: [VOL_B, A([TONE_BLK]), FOR], js: 'music.setVolume(50)\n' + btnJS('A', [TONE_JS]) + '\n' + FOREVER_JS },
+        { i: '🎶', h: 'Button B plays a tune', t: 'Drag out another "on button A pressed". Click the A. Pick B. Open Music. Put "play melody" inside. Pick a tune from the list, like dadadum. Make sure the last box says "until done".',
+          pic: [VOL_B, A([TONE_BLK]), B([TUNE_BLK]), FOR], js: 'music.setVolume(50)\n' + btnJS('A', [TONE_JS]) + '\n' + btnJS('B', [TUNE_JS]) + '\n' + FOREVER_JS },
+        { i: '⏩', h: 'Change the speed', t: 'Open Music. Drag "set tempo to (bpm)" into button B, above "play melody". Make it 200. Tempo means beats per minute. A big number is fast. A small number is slow.',
+          tip: 'Listen to find out: is the tune faster? Try 80 for a slow tune.',
+          pic: [VOL_B, A([TONE_BLK]), B([blk('music', 'set tempo to (bpm) [200]'), TUNE_BLK]), FOR],
+          js: 'music.setVolume(50)\n' + btnJS('A', [TONE_JS]) + '\n' + btnJS('B', ['music.setTempo(200)', TUNE_JS]) + '\n' + FOREVER_JS },
+        { i: '⬇️', h: 'Play it on the board', t: 'Download. Press A for the note. Press B for the tune. The sound comes from the speaker on the back. Take turns, so only one board plays at a time.',
+          tip: 'Too quiet or too loud? Change the number in "set volume" and Download again.' }
+      ],
+      check: ['"set volume" is at the start of my program.', 'Button A plays a note on the real micro:bit.', 'Button B plays a tune on the real micro:bit.', 'We swapped Driver and Coach once.'],
+      tryit: 'Change the note for A and the tune for B. Make a sound for a game win and a sound for a game over. Play them for a club member.',
+      challenge: 'Add "on button A+B pressed" and put "stop all sounds" inside. Then add a third tune with the touch logo.',
+      stuck: ['Read the step again. Is the "play" block inside the button block?', 'No sound? Is the volume number more than 0? Try 50 or 100. Press reset and try again.', 'The last box on "play" must say "until done" for the tune to finish before the next block.'],
+      ans: { note: 'Notes and tunes play on the built-in speaker. "set volume" goes from 0 (silent) to 255 and starts at 127. Tempo is beats per minute: a bigger number is faster. The pretend micro:bit may not make sound in every browser, so test sound on the real board.',
+        mistakes: ['No "set volume", so every board in the room is loud at once.', 'A play block outside the button block, so it plays once at the start.', 'Volume set to 0, so nothing plays.', 'Two "on button A pressed" blocks. Change one to B.', 'Not downloading again after a change.', 'Pressing a button again while a tune plays. The new sound waits for the old one to end. "stop all sounds" stops them.'] } },
+    // ───────────── M12: Clap counter ─────────────
+    { n: 12, title: 'Clap counter and noise meter', icon: '👏',
+      learn: ['The microphone hears sounds.', '"on loud sound" runs when the micro:bit hears a loud sound.', 'A variable can count claps. The sound level is a number from 0 to 255.'],
+      steps: [
+        { i: '📦', h: 'Make a counter', t: 'Start a new project. Open Variables. Click Make a Variable. Name it claps. Drag "set claps to 0" into "on start".',
+          pic: [CLAP_START], js: CLAP_JS0 },
+        { i: '👂', h: 'Hear a loud sound', t: 'Open Input. Drag out "on loud sound". Open Variables. Put "change claps by 1" inside.',
+          tip: 'The "on loud sound" block is in the part of Input called micro:bit (V2). If a block looks different on your screen, trust your screen.',
+          pic: [CLAP_START, onLoud([CLAP_CHANGE])], js: CLAP_JS0 + '\n' + CLAP_ON + '})' },
+        { i: '🔢', h: 'Show the count', t: 'Open Basic. Drag "show number" under "change claps by 1". Open Variables. Drag "claps" onto the number.',
+          pic: [CLAP_START, onLoud([CLAP_CHANGE, CLAP_SHOW])], js: CLAP_JS0 + '\n' + CLAP_ON + I + 'basic.showNumber(claps)\n})' },
+        { i: '🖱️', h: 'Test on the screen', t: 'Look at the pretend micro:bit. A pink bar shows next to the microphone picture. Drag it up high. Then drag it down. Then up high again. Does the number count up?',
+          tip: 'The sound number goes from 0 (quiet) to 255 (loud). The board says loud when the sound goes over 128. A tiny light shows when the micro:bit is listening.' },
+        { i: '🎚️', h: 'How loud is loud?', t: 'Open Input, then the part called more. Drag "set loud sound threshold to 128" into "on start". Download. Clap 5 times. Does your number reach 5?',
+          tip: 'A bigger number means it needs a louder clap. Try 200 in a noisy room. Try 80 in a quiet room.',
+          pic: [CLAP_START2, onLoud([CLAP_CHANGE, CLAP_SHOW])], js: CLAP_JS0 + '\ninput.setSoundThreshold(SoundThreshold.Loud, 128)\n' + CLAP_ON + I + 'basic.showNumber(claps)\n})' }
+      ],
+      check: ['The number goes up when I move the pink bar up on the pretend micro:bit.', 'The real micro:bit counts my claps.', 'We changed the threshold number and tried again.', 'We swapped Driver and Coach once.'],
+      tryit: 'Make a noise meter. Start a new project. Open Led. Put "plot bar graph of" into "forever". Put "sound level" from Input in the first box. Type 255 in "up to". Download. Whisper, talk and clap. Watch the bar.',
+      challenge: 'Make a quiet game: in "forever", if the sound level is more than 100, show a sad face. Otherwise show a happy face. Who can stay quiet the longest?',
+      stuck: ['Read the step again. Is "change claps by 1" inside "on loud sound"?', 'The number never goes up? Clap closer and harder. Or use a smaller number in "set loud sound threshold".', 'It counts when nobody clapped? Use a bigger number, like 200.'],
+      ans: { note: 'The microphone gives a sound level from 0 (quiet) to 255 (loud). "on loud sound" runs when the sound goes over the threshold, which starts at 128. In the pretend micro:bit, drag the pink bar up and down to make sounds. Test claps on the real board.',
+        mistakes: ['"change claps by 1" outside "on loud sound", so it never counts.', 'No "set claps to 0" at the start, so the count starts from nothing.', 'A threshold too low in a noisy room: it counts again and again. Use a bigger number.', 'A threshold too high: claps do not count. Use a smaller number.', 'Dragging the pink bar up but never down. The next count needs the sound to go down first.', 'Clapping far from the micro:bit.'] } }
   ];
+
+  // The order the missions are shown in. The ids stay the same, so saved progress keeps working: the old missions keep their old ids.
+  var ORDER = [0, 9, 1, 2, 3, 10, 11, 12, 4, 5, 6, 7, 8];
+  var BYID = {}; MISSIONS.forEach(function (M) { BYID[M.n] = M; });
+  MISSIONS = ORDER.map(function (id, i) { BYID[id].pos = i; return BYID[id]; });
 
   // ── the side screen "When something goes wrong" (also used by the facilitator page) ──
   var TROUBLE = [
@@ -281,17 +398,24 @@
     ['The file way (no pairing)', 'Click the three dots next to Download. Click Download as File. A file ending in .hex goes to your Downloads. Open the Files app. Drag the .hex file onto the drive called MICROBIT. Check on your screen: the drive shows in the Files app when the micro:bit is plugged in.'],
     ['It downloaded but nothing happens', 'Press the reset button on the back of the board. That starts your program again. Did you click Download after your last change? Are your blocks inside the right block?'],
     ['I see a drive called MAINTENANCE, not MICROBIT', 'Unplug the USB cable. Plug it in again. Do not press the reset button while you plug it in.'],
-    ['A sad face, then a number', 'The board could not run your program. Write down the number. Press reset. If it says 927, you used a block that only works on a V2 board, and your board is a V1.'],
+    ['A sad face, then a number', 'The board could not run your program. Write down the number. Press reset. Fix the blocks and Download again.'],
     ['The pretend micro:bit works, but my board does not', 'The pretend micro:bit is a guide. The real board is the truth. Check that you downloaded your newest program. Radio only works on real boards.'],
     ['The two boards do not talk', 'Both boards need the SAME group number and the same radio program. Download to both boards. Move them close together.'],
+    ['The micro:bit will not switch on with the battery pack', 'Look at the + and - marks in the pack. Are the 2 AAA batteries the right way round? Are the batteries fresh? Is the plug fully in the battery connector? No luck? Use the USB cable instead.'],
+    ['I do not see a heart when I switch it on', 'That is fine. A board that was used before may have a different program. Press the reset button on the back. Still no heart? Move on. You put your own program on it in Mission 2.'],
+    ['There is no sound', 'Is your program using a play block? Is the volume number too small? Try 50 or more. Did you Download again? Press reset and press the button again.'],
+    ['It is too loud', 'Use "set volume" at the start of your program. Try a small number like 50. A table of boards is loud. Take turns, or play one board at a time.'],
+    ['It does not hear my clap', 'Clap closer and harder. Is "on loud sound" in your program? Did you Download again? Try a smaller number in "set loud sound threshold".'],
+    ['It counts when nobody clapped', 'A noisy room can look loud to the board. Use a bigger number in "set loud sound threshold", like 200.'],
+    ['The touch logo does nothing', 'Touch the gold logo with one finger and let go. Is "show icon" inside "on logo pressed"? Did you Download again? Press reset and try again.'],
     ['My project is gone', 'MakeCode keeps your project in this browser on this Chromebook. On another Chromebook it is not there. Give each project a name so you can find it.']
   ];
 
-  // The three checks for V1 and V2 (official MakeCode micro:bit "micro:bit v2" page)
-  var V2_CLUES = [
-    'The gold edge has notches (little bumps in the edge at the bottom).',
-    'The logo at the top is gold. On a V1 it is not gold.',
-    'On the back there is a big black speaker, and a tiny hole near the top right of the lights for the microphone.'
+  // The three things to find on a V2 board (official MakeCode micro:bit "micro:bit v2" page)
+  var V2_SPOTS = [
+    'The logo at the top is gold. It is the touch logo.',
+    'There is a tiny hole near the top right of the lights. It is the microphone.',
+    'On the back there is a big black square. It is the speaker.'
   ];
 
   // ── the board drawing (inline SVG, labelled) ──
@@ -301,13 +425,13 @@
     ['3', 'Button A', 'Your program can do something when you press A.'],
     ['4', 'Button B', 'The same for B. A and B together is a third button.'],
     ['5', 'Edge pins', 'The gold edge. The big holes are 0, 1, 2, 3V and GND. 3V gives power. GND is ground.'],
-    ['6', 'V2 only: touch logo', 'Touch the gold logo like a button.'],
-    ['7', 'V2 only: microphone', 'A tiny hole and a light. The board can hear sounds.']
+    ['6', 'Touch logo', 'The gold logo. Touch it like a button.'],
+    ['7', 'Microphone', 'A tiny hole. The board can hear sounds.']
   ];
   var BACK_LEGEND = [
     ['8', 'Battery connector', 'Plug a battery pack in here. Then the board needs no USB cable.'],
-    ['9', 'Reset button', 'Press it to start your program again. On a V2 it is also the power button.'],
-    ['10', 'V2 only: speaker', 'The big black square makes sound.']
+    ['9', 'Reset button', 'Press it to start your program again. Hold it about 4 seconds to switch the board off.'],
+    ['10', 'Speaker', 'The big black square. It plays notes, tunes and sounds.']
   ];
   var INSIDE = 'Inside, you cannot see them: an accelerometer (feels shaking and tilting), a compass, a temperature sensor, and a radio. The lights also work as a light sensor.';
 
@@ -340,14 +464,17 @@
       g.appendChild(sv('circle', { cx: 244, cy: 160, r: 17, fill: '#e9ecf5', stroke: '#0e1630', 'stroke-width': 2 }));
       g.appendChild(sv('text', { x: 244, y: 166, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 700, fill: '#1d2b4a' }, 'B'));
       g.appendChild(sv('rect', { x: 126, y: 40, width: 48, height: 22, rx: 11, fill: 'none', stroke: '#d9b44a', 'stroke-width': 4, 'stroke-dasharray': '1 0' }));
+      g.appendChild(sv('text', { x: 150, y: 55, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: '#f3d27a' }, 'logo'));
       g.appendChild(sv('circle', { cx: 232, cy: 56, r: 4, fill: '#ff9ad5' }));
+      g.appendChild(sv('text', { x: 232, y: 74, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: '#ff9ad5' }, 'mic'));
       badge(g, '1', 198, 14); badge(g, '2', 78, 70); badge(g, '3', 56, 192); badge(g, '4', 244, 192); badge(g, '5', 150, 222 - 2);
       badge(g, '6', 100, 51); badge(g, '7', 254, 44);
     } else {
       g.appendChild(sv('circle', { cx: 196, cy: 66, r: 15, fill: '#e9ecf5', stroke: '#0e1630', 'stroke-width': 2 }));
       g.appendChild(sv('rect', { x: 236, y: 52, width: 34, height: 28, rx: 3, fill: '#f6f4ea', stroke: '#6a7188', 'stroke-width': 2 }));
       g.appendChild(sv('rect', { x: 128, y: 128, width: 44, height: 44, rx: 4, fill: '#111', stroke: '#7a7a8a', 'stroke-width': 2, transform: 'rotate(45 150 150)', 'stroke-dasharray': '5 3' }));
-      g.appendChild(sv('text', { x: 150, y: 198, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: '#fff' }, 'micro:bit'));
+      g.appendChild(sv('text', { x: 150, y: 154, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: '#fff' }, 'speaker'));
+      g.appendChild(sv('text', { x: 150, y: 214, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: '#fff' }, 'micro:bit'));
       badge(g, '8', 253, 100); badge(g, '9', 196, 100); badge(g, '10', 150, 112);
     }
     return svg;
@@ -391,11 +518,37 @@
   function finalPic(M) { return finalOf(M, 'pic'); }
   function finalJs(M) { return finalOf(M, 'js'); }
 
-  // progress (the same saved data the tutorial player keeps; see techclub-tutorial.js)
-  function isDone(st, n) { return !!st.done['m' + n] && (n === 0 || isDone(st, n - 1)); }
+  // progress (the same saved data the tutorial player keeps; see techclub-tutorial.js). A mission is done when its box is saved.
+  // A pair who finished a mission before the new missions were added keeps it, because the old ids did not change.
+  function isDone(st, n) { return !!st.done['m' + n]; }
+  function byId(n) { return BYID[n]; }
+  // the mission before this one in the shown order (null for the first)
+  function prevOf(n) { var p = BYID[n].pos; return p > 0 ? MISSIONS[p - 1] : null; }
+  function nextOf(n) { var p = BYID[n].pos; return p < MISSIONS.length - 1 ? MISSIONS[p + 1] : null; }
+
+  // ── the four stages of Getting started (our own words; the order follows the official micro:bit Getting started pages) ──
+  var STAGES = [
+    { n: 1, label: 'Meet it', ids: [0], learned: 'the parts of the micro:bit, and that your boards are version 2.', next: 'Power up and play. Switch your micro:bit on and try the program that is already on it.' },
+    { n: 2, label: 'Power up and play', ids: [9], learned: 'how to switch your micro:bit on and off, and what it can feel and hear.', next: 'Get coding. Set up MakeCode and make your name tag.' },
+    { n: 3, label: 'Get coding', ids: [1, 2], learned: 'how to open MakeCode, send a program to your micro:bit, and make a name tag.', next: 'Keep going. Buttons, the touch logo, music, claps and more.' },
+    { n: 4, label: 'Keep going', ids: [3, 10, 11, 12, 4, 5, 6, 7, 8], learned: 'to use buttons, the touch logo, the speaker, the microphone, shaking, sensors, radio and variables.', next: 'Build the robot with your pair.' }
+  ];
+  function stageOf(n) { for (var i = 0; i < STAGES.length; i++) if (STAGES[i].ids.indexOf(n) >= 0) return STAGES[i]; return STAGES[STAGES.length - 1]; }
+  function stageDone(st, S) { return S.ids.every(function (id) { return isDone(st, id); }); }
+  // the last mission (in shown order) of a stage
+  function stageEnd(S) { var best = null; S.ids.forEach(function (id) { if (!best || BYID[id].pos > best.pos) best = BYID[id]; }); return best; }
+
+  // Official pages (optional "Official guide" boxes). They open the micro:bit website in a new tab. Our text is our own.
+  var OFFICIAL = {
+    introduction: ['Official guide: Introduction', 'https://microbit.org/get-started/getting-started/introduction/'],
+    'power-up-and-play': ['Official guide: Power up and play', 'https://microbit.org/get-started/getting-started/power-up-and-play/'],
+    'get-coding': ['Official guide: Get coding', 'https://microbit.org/get-started/getting-started/get-coding/'],
+    'start-teaching': ['Official guide: Start teaching', 'https://microbit.org/get-started/getting-started/start-teaching/']
+  };
 
   window.MB = {
-    MISSIONS: MISSIONS, TROUBLE: TROUBLE, V2_CLUES: V2_CLUES, FRONT_LEGEND: FRONT_LEGEND, BACK_LEGEND: BACK_LEGEND, INSIDE: INSIDE,
+    MISSIONS: MISSIONS, TROUBLE: TROUBLE, V2_SPOTS: V2_SPOTS, FRONT_LEGEND: FRONT_LEGEND, BACK_LEGEND: BACK_LEGEND, INSIDE: INSIDE,
+    ORDER: ORDER, STAGES: STAGES, OFFICIAL: OFFICIAL, byId: byId, prevOf: prevOf, nextOf: nextOf, stageOf: stageOf, stageDone: stageDone, stageEnd: stageEnd,
     blk: blk, renderBlock: renderBlock, renderStack: renderStack, renderBlocks: renderBlocks, renderMenu: renderMenu, renderJs: renderJs,
     stackText: stackText, boardFigure: boardFigure, legend: legend, ids: ids, screenIds: screenIds, finalPic: finalPic, finalJs: finalJs,
     isDone: isDone, total: MISSIONS.length, uid: 'anon'

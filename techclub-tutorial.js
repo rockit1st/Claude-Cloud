@@ -3,7 +3,8 @@
 // It shows ONE screen at a time (like a wizard): a progress bar, "Step 3 of 13", a title, the content of
 // that screen, and big Back / Next buttons in a bar at the bottom. The pages give it a list of screens.
 //
-//   TCTutorial.start({ page, uid, root, screens, first, confirmText })
+//   TCTutorial.start({ page, uid, root, screens, first, confirmText, topExtra })
+//     topExtra(st, screen) (optional) returns an element drawn between the progress bar and the card on every screen (the micro:bit page uses it for the 4-step bar), or null.
 //
 //   A screen is { id, aliases: [ids a #hash may use], title, icon, aside, ind(st), pct(st), render(body, ctx),
 //                 gate(st), gateMsg, onTick(st), guard(st), prev(st), next(st), nextLabel, nextHref, backLabel }
@@ -112,7 +113,8 @@
     var back = el('button', 'btn alt tut-back', '← Back'); back.type = 'button'; back.id = 'tut-back';
     var next = el('button', 'btn tut-next', 'Next →'); next.type = 'button'; next.id = 'tut-next';
     barIn.appendChild(back); barIn.appendChild(next); bar.appendChild(barIn);
-    root.appendChild(top); root.appendChild(prog); root.appendChild(card); root.appendChild(foot); root.appendChild(live); root.appendChild(bar);
+    var extraBox = el('div', 'tut-extra'); extraBox.id = 'tut-extra';
+    root.appendChild(top); root.appendChild(prog); root.appendChild(extraBox); root.appendChild(card); root.appendChild(foot); root.appendChild(live); root.appendChild(bar);
 
     var cur = null, lastMain = st.cur;
 
@@ -173,6 +175,8 @@
       cur = scr;
       if (!scr.aside) { st.cur = scr.id; lastMain = scr.id; save(); }
       ind.textContent = scr.ind ? scr.ind(st) : '';
+      while (extraBox.firstChild) extraBox.removeChild(extraBox.firstChild);
+      if (cfg.topExtra) { var xe = null; try { xe = cfg.topExtra(st, scr); } catch (e) { xe = null; } if (xe) extraBox.appendChild(xe); }
       var pc = scr.pct ? Math.max(0, Math.min(100, Math.round(scr.pct(st)))) : 0;
       fill.style.width = pc + '%';
       prog.setAttribute('aria-valuenow', String(pc));
