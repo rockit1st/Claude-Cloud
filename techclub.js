@@ -12,7 +12,9 @@
 //                                  then calls onOk(user, status). Anyone else goes to techclub.html.
 //   TechClub.requireOwner(onOk)    The teacher guide page: shows nothing until the account is the owner. Everyone else (members
 //                                  too) goes to techclub.html. A failed read counts as "not the owner".
-//   TechClub.mbProgress(uid)       { done, total, core } from the saved micro:bit mission ticks in this browser. core = M0 to M5 all done.
+//   TechClub.mbProgress(uid)       { done, total, core } from the saved micro:bit mission ticks in this browser. core = the first six missions on the map
+//                                  (Meet, Power up and play, Set up, Name tag, Buttons, Touch-logo pet), or the six that were first before the new
+//                                  missions were added (ids m0 to m5), so a pair who already finished those is not sent back.
 //   TechClub.mbBanner(user, st)    The soft "Do the micro:bit missions first" banner on the robot pages (never for the owner).
 //   TechClub.friendly(e)           The text to show a student for a failed club action.
 // Owner only (the database refuses everyone else):
@@ -112,16 +114,19 @@
   }
 
   // ── the "Meet the micro:bit" missions: what this browser has saved (techclub-progress-<uid>, key "microbit") ──
-  var MB_TOTAL = 9, MB_CORE = 6;
+  // 13 missions. Their ids never changed, so saved progress keeps working: the old missions are m0 to m8, the new ones m9 to m12.
+  // The first six on the map, by id: m0 Meet, m9 Power up and play, m1 Set up, m2 Name tag, m3 Buttons, m10 Touch-logo pet.
+  var MB_TOTAL = 13, MB_CORE = [0, 9, 1, 2, 3, 10], MB_CORE_OLD = [0, 1, 2, 3, 4, 5];
   function mbProgress(uid) {
     var d = {};
     try {
       var all = JSON.parse(localStorage.getItem('techclub-progress-' + uid) || '{}');
       d = (all && all.microbit && all.microbit.done) || {};
     } catch (e) { d = {}; }
-    var n = 0, core = true, i;
-    for (i = 0; i < MB_TOTAL; i++) { if (d['m' + i] === true) n++; else if (i < MB_CORE) core = false; }
-    return { done: n, total: MB_TOTAL, core: core };
+    var n = 0, i;
+    for (i = 0; i < MB_TOTAL; i++) { if (d['m' + i] === true) n++; }
+    function have(ids) { return ids.every(function (id) { return d['m' + id] === true; }); }
+    return { done: n, total: MB_TOTAL, core: have(MB_CORE) || have(MB_CORE_OLD) };
   }
   function skipKey(uid) { return 'techclub-mb-skip-' + uid; }
   function mbSkipped(uid) { try { return localStorage.getItem(skipKey(uid)) === '1'; } catch (e) { return false; } }
