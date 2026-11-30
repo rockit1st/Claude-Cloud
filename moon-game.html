@@ -89,15 +89,17 @@
 
     /* the game */
     #play { display: flex; flex-direction: column; align-items: center; }
-    #hud { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; padding: 6px 10px; background: #0b0820; border: 1px solid rgba(180,79,255,0.5); border-bottom: 0; border-radius: 12px 12px 0 0; color: #fff; font-weight: 700; font-size: 1rem; width: 100%; max-width: 100%; }
-    #hud .h-name { font-family: 'Orbitron', sans-serif; letter-spacing: 1px; font-size: .9rem; color: #f0c040; margin-right: auto; white-space: nowrap; }
+    #hud { display: flex; align-items: center; flex-wrap: nowrap; gap: 6px 12px; overflow: hidden; padding: 6px 10px; background: #0b0820; border: 1px solid rgba(180,79,255,0.5); border-bottom: 0; border-radius: 12px 12px 0 0; color: #fff; font-weight: 700; font-size: 1rem; width: 100%; max-width: 100%; }
+    #hud .h-name { font-family: 'Orbitron', sans-serif; letter-spacing: 1px; font-size: .9rem; color: #f0c040; margin-right: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 auto; }
+    #hud > * { flex: 0 0 auto; } #hud > .h-name { flex: 1 1 auto; }
     #hud .h-oxy { display: flex; align-items: center; gap: 8px; }
     #hud .h-bar { width: 120px; height: 16px; border-radius: 999px; background: rgba(255,255,255,0.18); border: 2px solid #fff; overflow: hidden; }
     #hud .h-bar i { display: block; height: 100%; width: 100%; transform-origin: left; background: #4fd0ff; }
     #hud .h-bar.low i { background: #ff5a5a; }
     #hud .h-stat { white-space: nowrap; }
     .hudbtn { min-height: 40px; min-width: 40px; padding: 4px 12px; border-radius: 10px; border: 2px solid #fff; background: #2a1c5e; color: #fff; font: 700 1rem 'Exo 2', sans-serif; cursor: pointer; }
-    @media (max-width: 760px), (max-height: 520px) { #hud { gap: 2px 10px; padding: 3px 8px; font-size: .88rem; } #hud .h-name { font-size: .75rem; } #hud .h-bar { width: 72px; height: 14px; } .hudbtn { min-height: 34px; min-width: 34px; padding: 2px 9px; font-size: .9rem; } }
+    @media (max-width: 760px), (max-height: 520px) { #h-oxy-label { display: none; } #hud { gap: 2px 8px; padding: 3px 8px; font-size: .88rem; } #hud .h-name { font-size: .75rem; } #hud .h-bar { width: 72px; height: 14px; } .hudbtn { min-height: 34px; min-width: 34px; padding: 2px 9px; font-size: .9rem; } }
+    @media (max-width: 560px) { #hud { flex-wrap: wrap; } #hud .h-name, #hud > .h-name { flex: 1 0 100%; } }
     #stage-box { position: relative; background: #05030f; line-height: 0; border: 1px solid rgba(180,79,255,0.5); border-top: 0; }
     #game { display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; background: #05030f; }
     #turn-hint { display: none; margin-top: 8px; text-align: center; color: #ffe08a; font-size: 1rem; }
@@ -107,7 +109,7 @@
     #touch { display: none; user-select: none; -webkit-user-select: none; touch-action: none; }
     @media (pointer: coarse), (max-width: 700px) { body.playing #touch { display: flex; } }
     body.has-touch.playing #touch { display: flex; }
-    .tbtn { width: 84px; height: 84px; border-radius: 50%; border: 3px solid #fff; background: rgba(42,28,94,0.78); color: #fff; font: 900 2rem/1 'Exo 2', sans-serif; touch-action: none; -webkit-tap-highlight-color: transparent; }
+    .tbtn { width: 84px; height: 84px; border-radius: 50%; border: 3px solid #fff; background: rgba(42,28,94,0.55); color: #fff; font: 900 2rem/1 'Exo 2', sans-serif; touch-action: none; -webkit-tap-highlight-color: transparent; }
     .tbtn.on { background: rgba(240,192,64,0.95); color: #1a0030; }
     .tbtn.jump { width: 100px; height: 100px; font-size: 1.1rem; }
     #touch .grp { display: flex; gap: 14px; }

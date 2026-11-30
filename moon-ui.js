@@ -149,7 +149,7 @@
     U.screen = name;
     show($('gate'), false); show($('menu'), name === 'menu'); show($('logview'), name === 'log'); show($('play'), name === 'play');
     document.body.classList.toggle('playing', name === 'play'); document.documentElement.classList.toggle('playing', name === 'play');
-    if (name !== 'play') window.scrollTo(0, 0);
+    if (name !== 'play') { window.scrollTo(0, 0); $('main').style.paddingTop = ''; }
   }
   function showMenu() {
     stopLoop(); closeOverlay(); U.sim = null; U.pet = null;
@@ -280,7 +280,8 @@
   function fit() {
     if (!renderer || U.screen !== 'play') return;
     var box = $('stage-box'), hud = $('hud'), vw = window.innerWidth, vh = window.innerHeight;
-    var portrait = vh > vw, w = 0, h = 0;
+    var portrait = vh > vw, w = 0, h = 0, nav = document.querySelector('.topnav');
+    $('main').style.paddingTop = (nav && window.getComputedStyle(nav).display !== 'none' ? nav.offsetHeight + 6 : 6) + 'px';
     var top = $('play').getBoundingClientRect().top + window.scrollY;
     var touchH = (window.getComputedStyle($('touch')).display !== 'none' && portrait) ? 120 : 0;
     var hintH = portrait ? 34 : 0;
