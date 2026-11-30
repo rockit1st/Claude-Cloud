@@ -108,7 +108,8 @@
 // own (their purchase document exists, or is created in the same batch). Any signed-in school
 // account can read them (cosmetic only: presets, no text, no personal data).
 // priceFor() below is the single price list; avatar.js carries a copy and a test fails if
-// they ever differ.
+// they ever differ. The five hijabs (hat-hijab, -hijabwhite, -hijabnavy, -hijabrose, -hijabteal)
+// are free (price 0) in the hat slot: every student may wear them, no Tech Bucks needed.
 // New rules, old pages: nothing changes for anyone (an old page's award has no "counted"
 // mark and is accepted as before; it is counted the next time its student opens a new page).
 // New pages, old rules: awards are written exactly as before (ledger only), the shop shows
@@ -568,6 +569,17 @@ service cloud.firestore {
               'hat-beanie': 8, 'hat-propeller': 12, 'hat-bow': 8, 'hat-flowers': 15, 'hat-tiara': 30, 'hat-hardhat': 15, 'hat-wizard': 25, 'hat-rocket': 30, 'hat-astronaut': 40, 'hat-crown': 60
             };
     }
+    // The five hijabs are free hats. They have a table of their own (not more entries in prices_hat) so an
+    // avatar write that holds a bought hat still fits the 1000-expression limit: validAvatar picks the table
+    // with mayWearHat() below, and a hijab id only ever builds this 5-entry map, any other hat the 10-entry one above.
+    function prices_hijab() {
+      return {
+              'hat-hijab': 0, 'hat-hijabwhite': 0, 'hat-hijabnavy': 0, 'hat-hijabrose': 0, 'hat-hijabteal': 0
+            };
+    }
+    function mayWearHat(uid, e) {
+      return !('hat' in e) || wearable(uid, 'hat', e.hat, e.hat is string && e.hat.matches('^hat-hijab[a-z]*$') ? prices_hijab() : prices_hat());
+    }
     function prices_gear() {
       return {
               'gear-earrings': 8, 'gear-glasses': 10, 'gear-sunglasses': 12, 'gear-goggles': 15, 'gear-antenna': 18, 'gear-headphones': 20
@@ -703,9 +715,11 @@ service cloud.firestore {
     // one item in one slot: the right slot, in the catalog, and free or bought. tbl = the price table of
     // that one slot (prices_<slot>, passed in by validAvatar: it must be the table of the slot named).
     function wearable(uid, slot, v, tbl) {
-      let p = v is string ? tbl.get(v, -1) : -1;
-      return v is string && v.matches('^' + slot + '-[a-z]+$') && p >= 0
-             && (p == 0 || existsAfter(/databases/$(database)/documents/techbucks/$(uid + '_buy_' + v)));
+      return v is string && v.matches('^' + slot + '-[a-z]+$') && paidOrFree(uid, v, tbl.get(v, -1));
+    }
+    // p = the item's price in its slot's table (-1 = not in the catalog): free, or bought (the purchase document exists, or is created in the same batch)
+    function paidOrFree(uid, v, p) {
+      return p == 0 || (p > 0 && existsAfter(/databases/$(database)/documents/techbucks/$(uid + '_buy_' + v)));
     }
     function mayWear(uid, e, slot, tbl) {
       return !(slot in e) || wearable(uid, slot, e[slot], tbl);
@@ -719,7 +733,7 @@ service cloud.firestore {
              && e is map
              && e.keys().hasOnly(['skin', 'hair', 'haircolor', 'face', 'outfit', 'hat', 'gear', 'pet', 'back', 'fx', 'bg'])
              && mayWear(uid, e, 'skin', prices_skin()) && mayWear(uid, e, 'hair', prices_hair()) && mayWear(uid, e, 'haircolor', prices_haircolor()) && mayWear(uid, e, 'face', prices_face())
-             && mayWear(uid, e, 'outfit', prices_outfit()) && mayWear(uid, e, 'hat', prices_hat()) && mayWear(uid, e, 'gear', prices_gear()) && mayWear(uid, e, 'pet', prices_pet())
+             && mayWear(uid, e, 'outfit', prices_outfit()) && mayWearHat(uid, e) && mayWear(uid, e, 'gear', prices_gear()) && mayWear(uid, e, 'pet', prices_pet())
              && mayWear(uid, e, 'back', prices_back()) && mayWear(uid, e, 'fx', prices_fx()) && mayWear(uid, e, 'bg', prices_bg());
     }
     match /avatars/{uid} {
