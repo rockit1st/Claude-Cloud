@@ -266,10 +266,18 @@
     $('code-big').textContent = currentCode || 'No code yet';
     $('code-copy').style.display = currentCode ? '' : 'none';
   }
+  // The club has no code until the owner first asks for one: Show code and Present make it if it is missing.
+  function ensureCode() {
+    return TC.getCode().then(function (c) {
+      if (c) return { code: c, made: false };
+      return TC.newCode().then(function (n) { return { code: n, made: true }; });
+    });
+  }
+  function madeMsg() { $('code-msg').className = 'msg ok'; $('code-msg').textContent = 'Your club code is ready. Students type it on this page to join.'; }
   $('code-show').addEventListener('click', function () {
     $('code-msg').textContent = '';
     if (codeShown) { codeShown = false; currentCode = ''; paintCode(); return; }
-    TC.getCode().then(function (c) { currentCode = c; codeShown = true; paintCode(); }, function (e) { handleOwnerError(e, $('code-msg')); });
+    ensureCode().then(function (c) { currentCode = c.code; codeShown = true; paintCode(); if (c.made) madeMsg(); }, function (e) { handleOwnerError(e, $('code-msg')); });
   });
   $('code-new').addEventListener('click', function () {
     if (!window.confirm('Make a new club code? The old code will stop working. Members stay in the club.')) return;
@@ -291,7 +299,7 @@
   $('code-present').addEventListener('click', function () {
     $('code-msg').textContent = '';
     if (currentCode) { openPresent(currentCode); return; }
-    TC.getCode().then(function (c) { if (c) openPresent(c); else { $('code-msg').className = 'msg'; $('code-msg').textContent = 'No code yet. Press New code first.'; } },
+    ensureCode().then(function (c) { currentCode = c.code; if (c.made) madeMsg(); openPresent(c.code); },
                       function (e) { handleOwnerError(e, $('code-msg')); });
   });
   $('code-copy').addEventListener('click', function () {
