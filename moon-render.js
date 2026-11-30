@@ -6,6 +6,10 @@
 //   var r = MoonRender.create(canvas, { reduced: boolean });
 //   r.resize(cssWidth, cssHeight, devicePixelRatio)    r.setLevel(sim)    r.setAvatar({ head: Image|null, pet: Image|null, suit: '#hex' })
 //   r.draw(sim, cam, clockSeconds)      r.burst(x, y, kind)      r.shake(seconds)
+//
+// HEAD COVERINGS (a hook for later): setAvatar({ cover: 'some-id' }) names a covering that is drawn INSIDE the helmet visor, on top of the
+// student's head picture. Add one with MoonRender.addCover('some-id', function (x, hx, hy, r) { ... }) (x = the 2D context of the sprite, hx, hy = the
+// middle of the visor, r = its radius; the context is already clipped to the visor circle). Nothing is registered yet, so nothing is drawn.
 (function (root) {
   'use strict';
   var G = root.MoonGame, T = G.T, TILE = G.TILE, VW = G.VIEW_W, VH = G.VIEW_H;
@@ -59,17 +63,28 @@
         x.beginPath(); x.moveTo(c[0] + c[2] / 2, TILE - c[1] - 12); x.lineTo(c[0] + c[2] * 0.62, TILE - 4); x.lineTo(c[0] + c[2] / 2 - 1, TILE - 4); x.closePath(); x.fillStyle = 'rgba(255,255,255,.35)'; x.fill();
       });
     });
+    // The fact crate: a teal supply crate with a white "i" (information) badge. It pulses softly until it is used, then goes dull.
+    function crateBody(x, body, edge, band, bolt) {
+      x.fillStyle = body; rr(x, 1, 1, TILE - 2, TILE - 2, 5); x.fill();
+      x.strokeStyle = edge; x.lineWidth = 2; x.stroke();
+      x.fillStyle = band; rr(x, 3, 3, TILE - 6, 5, 2); x.fill();                  // lid
+      x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(3, TILE - 8, TILE - 6, 4);     // lower strap
+      x.fillStyle = bolt; [[5, 5.5], [TILE - 5, 5.5], [5, TILE - 5], [TILE - 5, TILE - 5]].forEach(function (p) { x.beginPath(); x.arc(p[0], p[1], 1.2, 0, PI2); x.fill(); });
+    }
     S.crate = sprite(TILE, TILE, res, function (x) {
-      x.fillStyle = '#f2a81f'; rr(x, 1, 1, TILE - 2, TILE - 2, 4); x.fill();
-      x.strokeStyle = '#8a5a00'; x.lineWidth = 2; x.stroke();
-      x.fillStyle = '#ffd96a'; x.fillRect(4, 4, TILE - 8, 3);
-      x.fillStyle = '#7a4a00'; x.font = 'bold 20px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', TILE / 2, TILE / 2 + 2);
-      x.fillStyle = '#8a5a00'; [[4, 4], [TILE - 4, 4], [4, TILE - 4], [TILE - 4, TILE - 4]].forEach(function (p) { x.beginPath(); x.arc(p[0], p[1], 1.1, 0, PI2); x.fill(); });
+      crateBody(x, '#17a99c', '#07524e', '#5fe3d3', '#d9fffa');
+      x.fillStyle = '#fff'; x.beginPath(); x.arc(TILE / 2, TILE / 2 + 2, 9, 0, PI2); x.fill();          // the badge
+      x.strokeStyle = '#7ff0e2'; x.lineWidth = 1.4; x.stroke();
+      x.fillStyle = '#0b6f68'; x.font = 'bold 15px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('i', TILE / 2, TILE / 2 + 3);
+    });
+    S.crateGlow = sprite(48, 48, res, function (x) {
+      var g = x.createRadialGradient(24, 26, 4, 24, 26, 24); g.addColorStop(0, 'rgba(160,255,245,.85)'); g.addColorStop(0.5, 'rgba(90,230,215,.35)'); g.addColorStop(1, 'rgba(90,230,215,0)');
+      x.fillStyle = g; x.fillRect(0, 0, 48, 48);
     });
     S.used = sprite(TILE, TILE, res, function (x) {
-      x.fillStyle = '#6a6577'; rr(x, 1, 1, TILE - 2, TILE - 2, 4); x.fill();
-      x.strokeStyle = '#47435a'; x.lineWidth = 2; x.stroke();
-      x.fillStyle = '#857f97'; x.fillRect(4, 4, TILE - 8, 3);
+      crateBody(x, '#4d6670', '#2b3b42', '#6f8791', '#8aa1aa');
+      x.fillStyle = 'rgba(255,255,255,.22)'; x.beginPath(); x.arc(TILE / 2, TILE / 2 + 2, 9, 0, PI2); x.fill();
+      x.fillStyle = 'rgba(30,45,52,.7)'; x.font = 'bold 15px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('i', TILE / 2, TILE / 2 + 3);
     });
     S.spring = sprite(TILE, TILE, res, function (x) {
       x.fillStyle = '#5b5870'; rr(x, 4, TILE - 8, TILE - 8, 8, 2); x.fill();
@@ -87,6 +102,98 @@
       });
     }
     S.flag0 = flag(false); S.flag1 = flag(true);
+    // ── level 2: dust slick, sample case, bin, rock roller ──
+    S.dust = sprite(TILE, TILE, res, function (x) {
+      x.fillStyle = '#7f8099'; x.fillRect(0, 0, TILE, TILE);
+      x.fillStyle = '#c8cde6'; x.fillRect(0, 0, TILE, 8);
+      x.fillStyle = '#e6e9fb'; x.fillRect(0, 0, TILE, 3);
+      x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = 1.2;                                 // smooth ripples: it looks slippery
+      for (var i = 0; i < 3; i++) { x.beginPath(); x.moveTo(1, 5 + i * 0.1); x.quadraticCurveTo(8 + i * 3, 1.5 + i, 16, 5); x.quadraticCurveTo(24, 8.5 - i, 31, 5); x.stroke(); }
+      x.fillStyle = 'rgba(255,255,255,.9)'; [[6, 14], [20, 18], [27, 12], [12, 24]].forEach(function (p) { x.fillRect(p[0], p[1], 1.6, 1.6); });
+      x.fillStyle = 'rgba(0,0,0,.16)'; x.fillRect(0, TILE - 2, TILE, 2);
+    });
+    S.sample = sprite(22, 18, res, function (x) {
+      x.fillStyle = '#d99a1c'; rr(x, 1, 4, 20, 13, 3); x.fill(); x.strokeStyle = '#6b4a05'; x.lineWidth = 1.5; x.stroke();
+      x.fillStyle = '#2b2f3a'; x.fillRect(1.5, 9, 19, 2.6);
+      x.strokeStyle = '#6b4a05'; x.lineWidth = 2; x.beginPath(); x.moveTo(7, 4); x.lineTo(7, 1.5); x.lineTo(15, 1.5); x.lineTo(15, 4); x.stroke();
+      x.fillStyle = '#ffe9a8'; x.fillRect(9.5, 8.2, 3, 4.2);
+      x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(3, 5.5, 14, 1.6);
+    });
+    S.bin = sprite(TILE, TILE, res, function (x) {
+      x.fillStyle = '#1d6f86'; x.beginPath(); x.moveTo(3, 10); x.lineTo(29, 10); x.lineTo(26, 31); x.lineTo(6, 31); x.closePath(); x.fill();
+      x.strokeStyle = '#0d3f4f'; x.lineWidth = 1.6; x.stroke();
+      x.fillStyle = '#0d3f4f'; x.fillRect(5, 10, 22, 4);
+      x.fillStyle = '#7ee0ff'; x.fillRect(11, 17, 10, 8); x.fillStyle = '#0d3f4f'; x.fillRect(13, 19, 6, 4);
+      x.fillStyle = '#ffd25a'; x.beginPath(); x.moveTo(16, 1); x.lineTo(22, 8); x.lineTo(10, 8); x.closePath(); x.fill();         // arrow pointing in
+    });
+    S.roller = sprite(24, 24, res, function (x) {
+      x.beginPath(); x.arc(12, 12, 11, 0, PI2); x.fillStyle = '#a2704a'; x.fill(); x.strokeStyle = '#4e2f19'; x.lineWidth = 1.6; x.stroke();
+      x.strokeStyle = '#6a4326'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(4, 9); x.lineTo(10, 12); x.lineTo(8, 19); x.moveTo(14, 4); x.lineTo(15, 11); x.lineTo(21, 13); x.stroke();
+      x.fillStyle = '#d19467'; x.beginPath(); x.arc(8, 8, 3, 0, PI2); x.fill();
+      x.fillStyle = '#fff'; x.beginPath(); x.arc(15, 11, 2.2, 0, PI2); x.arc(9, 14, 2.2, 0, PI2); x.fill();
+      x.fillStyle = '#2a1a0e'; x.beginPath(); x.arc(15.4, 11.2, 1, 0, PI2); x.arc(9.4, 14.2, 1, 0, PI2); x.fill();
+    });
+    // ── level 3: gravity pads, weight plates and doors ──
+    function pad(col, glow) {
+      return sprite(TILE, TILE, res, function (x) {
+        x.fillStyle = '#39405a'; rr(x, 1, TILE - 7, TILE - 2, 7, 2); x.fill();
+        x.fillStyle = col; rr(x, 3, TILE - 6, TILE - 6, 4, 2); x.fill();
+        x.fillStyle = 'rgba(255,255,255,.55)'; x.fillRect(5, TILE - 5.5, TILE - 10, 1.4);
+        x.fillStyle = glow; for (var i = 0; i < 3; i++) { x.beginPath(); x.moveTo(6 + i * 8, TILE - 8); x.lineTo(10 + i * 8, TILE - 16); x.lineTo(14 + i * 8, TILE - 8); x.closePath(); x.fill(); }
+      });
+    }
+    S.padM = pad('#d6dcf5', 'rgba(214,220,245,.7)'); S.padA = pad('#ff7a45', 'rgba(255,122,69,.75)'); S.padE = pad('#3fa0ff', 'rgba(63,160,255,.75)');
+    function beam(col) {
+      return sprite(TILE, 72, res, function (x) {
+        var g = x.createLinearGradient(0, 72, 0, 0); g.addColorStop(0, col.replace('A', '0.55')); g.addColorStop(1, col.replace('A', '0'));
+        x.fillStyle = g; x.fillRect(3, 0, TILE - 6, 72);
+      });
+    }
+    S.beamM = beam('rgba(214,220,245,A)'); S.beamA = beam('rgba(255,122,69,A)'); S.beamE = beam('rgba(63,160,255,A)');
+    function plate(heavy, on) {
+      return sprite(TILE, TILE, res, function (x) {
+        var top = on ? 25 : 21;
+        x.fillStyle = '#3a3f55'; rr(x, 0, TILE - 7, TILE, 7, 2); x.fill();
+        x.fillStyle = on ? '#4fe08a' : (heavy ? '#ff9d2e' : '#f4d03f'); rr(x, 3, top, TILE - 6, TILE - 7 - top + 5, 2); x.fill();
+        x.strokeStyle = '#2a2030'; x.lineWidth = 1.2; x.stroke();
+        x.fillStyle = '#2a2030';                                                                     // down arrows: it is pressed by weight
+        for (var i = 0; i < (heavy ? 2 : 1); i++) { var ax = heavy ? 11 + i * 10 : 16; x.beginPath(); x.moveTo(ax - 3.5, top + 0.5); x.lineTo(ax + 3.5, top + 0.5); x.lineTo(ax, top + 5); x.closePath(); x.fill(); }
+      });
+    }
+    S.plate = [plate(false, false), plate(false, true), plate(true, false), plate(true, true)];
+    S.door = sprite(TILE, TILE, res, function (x) {
+      x.fillStyle = 'rgba(255,60,160,.22)'; x.fillRect(4, 0, TILE - 8, TILE);
+      x.strokeStyle = 'rgba(255,120,200,.95)'; x.lineWidth = 2; x.strokeRect(4, -1, TILE - 8, TILE + 2);
+      x.strokeStyle = 'rgba(255,200,235,.7)'; x.lineWidth = 1; for (var i = 0; i < 4; i++) { x.beginPath(); x.moveTo(7 + i * 6, 0); x.lineTo(7 + i * 6, TILE); x.stroke(); }
+    });
+    // ── level 4: console, cargo crate, rocket ──
+    S.console = sprite(TILE, TILE, res, function (x) {
+      x.fillStyle = '#39405a'; rr(x, 3, 12, 26, 20, 3); x.fill(); x.strokeStyle = '#1c2133'; x.lineWidth = 1.5; x.stroke();
+      x.fillStyle = '#0c2a24'; rr(x, 6, 14, 20, 9, 2); x.fill(); x.fillStyle = '#5affc0'; x.fillRect(8, 16, 10, 1.6); x.fillRect(8, 19, 14, 1.6);
+      x.fillStyle = '#ff5a5a'; x.beginPath(); x.arc(9, 27, 2.2, 0, PI2); x.fill(); x.fillStyle = '#ffd25a'; x.beginPath(); x.arc(16, 27, 2.2, 0, PI2); x.fill(); x.fillStyle = '#5ee08a'; x.beginPath(); x.arc(23, 27, 2.2, 0, PI2); x.fill();
+      x.strokeStyle = '#9aa3b4'; x.lineWidth = 2; x.beginPath(); x.moveTo(16, 12); x.lineTo(16, 4); x.stroke(); x.fillStyle = '#ff2d78'; x.beginPath(); x.arc(16, 3.5, 2.6, 0, PI2); x.fill();
+    });
+    S.cargo = sprite(22, 22, res, function (x) {
+      x.fillStyle = '#b97a3c'; rr(x, 1, 1, 20, 20, 2.5); x.fill(); x.strokeStyle = '#5a3515'; x.lineWidth = 1.5; x.stroke();
+      x.fillStyle = '#d99a58'; x.fillRect(3, 3, 16, 2.4);
+      x.strokeStyle = '#5a3515'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(1.5, 1.5); x.lineTo(20.5, 20.5); x.moveTo(20.5, 1.5); x.lineTo(1.5, 20.5); x.stroke();
+      x.fillStyle = '#f2e6c8'; x.fillRect(7.5, 9, 7, 4.2);
+    });
+    S.rocket = sprite(64, 96, res, function (x) {
+      x.fillStyle = '#6a7388'; x.fillRect(8, 90, 48, 6); x.fillStyle = '#9aa3b4'; x.fillRect(12, 86, 40, 4);               // launch pad
+      x.fillStyle = '#e04a4a'; x.beginPath(); x.moveTo(15, 70); x.lineTo(15, 52); x.lineTo(6, 82); x.lineTo(20, 82); x.closePath(); x.fill();   // fins
+      x.beginPath(); x.moveTo(49, 70); x.lineTo(49, 52); x.lineTo(58, 82); x.lineTo(44, 82); x.closePath(); x.fill();
+      x.fillStyle = '#f1f4fa'; rr(x, 19, 24, 26, 62, 8); x.fill(); x.strokeStyle = '#8c95a8'; x.lineWidth = 2; x.stroke();       // body
+      x.fillStyle = '#e04a4a'; x.beginPath(); x.moveTo(19, 30); x.quadraticCurveTo(32, -6, 45, 30); x.closePath(); x.fill(); x.stroke();   // nose cone
+      x.fillStyle = '#233b66'; x.beginPath(); x.arc(32, 46, 7.5, 0, PI2); x.fill(); x.strokeStyle = '#9aa3b4'; x.lineWidth = 2; x.stroke();
+      x.fillStyle = 'rgba(160,220,255,.7)'; x.beginPath(); x.arc(29.5, 43.5, 2.6, 0, PI2); x.fill();
+      x.fillStyle = '#e04a4a'; x.fillRect(19, 66, 26, 4);
+      x.fillStyle = '#6a7388'; x.fillRect(26, 86, 12, 4);
+    });
+    S.flame = sprite(24, 40, res, function (x) {
+      var g = x.createLinearGradient(0, 0, 0, 40); g.addColorStop(0, '#fff6c8'); g.addColorStop(0.4, '#ffb43a'); g.addColorStop(1, 'rgba(255,80,40,0)');
+      x.fillStyle = g; x.beginPath(); x.moveTo(3, 0); x.lineTo(21, 0); x.quadraticCurveTo(14, 18, 12, 40); x.quadraticCurveTo(10, 18, 3, 0); x.closePath(); x.fill();
+    });
     S.rock = sprite(20, 20, res, function (x) {
       x.beginPath(); x.moveTo(10, 1); x.lineTo(18, 8); x.lineTo(14, 18); x.lineTo(6, 18); x.lineTo(2, 8); x.closePath();
       x.fillStyle = '#9ee7ff'; x.fill(); x.strokeStyle = '#2b7a9a'; x.lineWidth = 1.4; x.stroke();
@@ -133,7 +240,8 @@
   // ── the astronaut: a few frames, painted once ──
   // frame names: stand, run0..run3, jump, fall. 34 x 40 logical pixels, feet at the bottom, facing right.
   var FW = 34, FH = 40;
-  function suitFrame(res, name, head, suit) {
+  var COVERS = {};                                   // head coverings, by id (see the note at the top): none yet
+  function suitFrame(res, name, head, suit, cover) {
     return sprite(FW, FH, res, function (x) {
       var run = /^run/.test(name) ? Number(name.slice(3)) : -1, air = name === 'jump' || name === 'fall';
       var ph = run >= 0 ? run * Math.PI / 2 : 0, swing = run >= 0 ? Math.sin(ph) : 0, swing2 = run >= 0 ? Math.cos(ph) : 0;
@@ -165,6 +273,7 @@
       x.save(); x.beginPath(); x.arc(hx + 1, hy + 0.5, 10.4, 0, PI2); x.clip();
       if (head) { var k = 0.37, hw = 72 * k, hh = 68 * k; x.drawImage(head, hx + 1 - (50 - 14) * k, hy + 0.5 - (50 - 12) * k, hw, hh); }
       else { x.fillStyle = '#f5c9a0'; x.beginPath(); x.arc(hx + 1, hy + 1, 8, 0, PI2); x.fill(); x.fillStyle = '#241a14'; x.beginPath(); x.arc(hx - 2, hy, 1.2, 0, PI2); x.arc(hx + 4, hy, 1.2, 0, PI2); x.fill(); }
+      if (cover && COVERS[cover]) COVERS[cover](x, hx + 1, hy + 0.5, 10.4);       // the hook for a head covering: it sits inside the visor, over the head
       x.restore();
       x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 1.6; x.beginPath(); x.arc(hx + 1, hy + 0.5, 8.6, Math.PI * 1.1, Math.PI * 1.45); x.stroke();     // glass shine
       x.fillStyle = 'rgba(160,210,255,.14)'; x.beginPath(); x.arc(hx + 1, hy + 0.5, 10.4, 0, PI2); x.fill();
@@ -226,12 +335,12 @@
     opts = opts || {};
     var ctx = canvas.getContext('2d', { alpha: false });
     var R = { reduced: !!opts.reduced, scale: 1, res: 2 };
-    var tiles = null, backdrop = null, frames = null, avatar = { head: null, pet: null, suit: '#3a8fe8' }, petSprite = null;
+    var tiles = null, backdrop = null, frames = null, avatar = { head: null, pet: null, suit: '#3a8fe8', cover: null }, petSprite = null;
     var shakeT = 0, flashT = 0;
     // particles: a fixed pool, nothing is created while playing
     var P = [], PN = 48, pi = 0;
     for (var i = 0; i < PN; i++) P.push({ x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, col: '#fff', size: 2, g: 200 });
-    var colors = { dust: '#c9c5d6', rock: '#9ee7ff', oxygen: '#7fd0ff', stomp: '#ffd25a', spark: '#ffe27a', hurt: '#ff6b6b' };
+    var colors = { smoke: '#d9dbe8', flame: '#ffb43a', dust: '#c9c5d6', rock: '#9ee7ff', oxygen: '#7fd0ff', stomp: '#ffd25a', spark: '#ffe27a', hurt: '#ff6b6b' };
 
     function ensure() {
       var want = R.scale * (R.dpr || 1) >= 2.6 ? 3 : 2;
@@ -241,7 +350,7 @@
     }
     function buildFrames() {
       frames = {};
-      ['stand', 'run0', 'run1', 'run2', 'run3', 'jump', 'fall'].forEach(function (n) { frames[n] = suitFrame(R.res, n, avatar.head, avatar.suit); });
+      ['stand', 'run0', 'run1', 'run2', 'run3', 'jump', 'fall'].forEach(function (n) { frames[n] = suitFrame(R.res, n, avatar.head, avatar.suit, avatar.cover); });
       petSprite = null;
       if (avatar.pet) petSprite = sprite(26, 26, R.res, function (x) { x.drawImage(avatar.pet, 0, 0, 26, 26); });
     }
@@ -254,7 +363,7 @@
       ctx.imageSmoothingEnabled = true;
       ensure();
     };
-    R.setAvatar = function (a) { avatar = { head: a.head || null, pet: a.pet || null, suit: a.suit || '#3a8fe8' }; frames = null; if (tiles) buildFrames(); };
+    R.setAvatar = function (a) { avatar = { head: a.head || null, pet: a.pet || null, suit: a.suit || '#3a8fe8', cover: a.cover || null }; frames = null; if (tiles) buildFrames(); };
     R.setLevel = function () { ensure(); };
     R.burst = function (x, y, kind, n) {
       var col = colors[kind] || '#fff';
@@ -291,22 +400,54 @@
 
       // tiles (only the ones on screen)
       var c0 = Math.max(0, Math.floor(cx / TILE)), c1 = Math.min(sim.w - 1, Math.floor((cx + VW) / TILE)), r0 = Math.max(0, Math.floor(cy / TILE)), r1 = Math.min(sim.h - 1, Math.floor((cy + VH) / TILE));
-      var r, c, kd, img;
+      var r, c, kd, img, pulse = R.reduced ? 0.4 : 0.35 + 0.3 * (0.5 + 0.5 * Math.sin(clock * 2.6));
       for (r = r0; r <= r1; r++) for (c = c0; c <= c1; c++) {
         kd = sim.grid[r * sim.w + c];
         if (kd === T.AIR || kd === T.FLAG) continue;
         if (kd === T.SOLID) img = (r > 0 && sim.grid[(r - 1) * sim.w + c] === T.SOLID ? tiles['g' + (hash(c, r) % 3)] : tiles['t' + (hash(c, r) % 3)]);
         else if (kd === T.ONEWAY) img = tiles.oneway;
         else if (kd === T.HAZARD) img = tiles.hazard;
-        else if (kd === T.CRATE) img = tiles.crate;
+        else if (kd === T.CRATE) { ctx.drawImage(tiles.crate, c * TILE, r * TILE, TILE, TILE); ctx.globalAlpha = pulse; ctx.drawImage(tiles.crateGlow, c * TILE - 8, r * TILE - 8, 48, 48); ctx.globalAlpha = 1; continue; }
         else if (kd === T.USED) img = tiles.used;
         else if (kd === T.SPRING) img = tiles.spring;
+        else if (kd === T.DUST) img = tiles.dust;
+        else if (kd === T.DOOR) { ctx.globalAlpha = 0.65 + 0.35 * pulse; ctx.drawImage(tiles.door, c * TILE, r * TILE, TILE, TILE); ctx.globalAlpha = 1; continue; }
+        else if (kd === T.PADM || kd === T.PADA || kd === T.PADE) {
+          ctx.globalAlpha = 0.35 + 0.65 * pulse; ctx.drawImage(kd === T.PADM ? tiles.beamM : kd === T.PADA ? tiles.beamA : tiles.beamE, c * TILE, (r - 1) * TILE - 8, TILE, 72); ctx.globalAlpha = 1;
+          img = kd === T.PADM ? tiles.padM : kd === T.PADA ? tiles.padA : tiles.padE;
+        }
+        else if (kd === T.PLATEM || kd === T.PLATEE) {
+          var pon = 0; for (var qi = 0; qi < sim.plates.length; qi++) if (sim.plates[qi].c === c && sim.plates[qi].r === r && sim.plates[qi].on) pon = 1;
+          img = tiles.plate[(kd === T.PLATEE ? 2 : 0) + pon];
+        }
+        else if (kd === T.BIN) img = tiles.bin;
+        else if (kd === T.CONSOLE) img = tiles.console;
         else continue;
         ctx.drawImage(img, c * TILE, r * TILE, TILE, TILE);
       }
       for (var fi = 0; fi < sim.flags.length; fi++) { var f = sim.flags[fi]; ctx.drawImage(f.on ? tiles.flag1 : tiles.flag0, f.c * TILE, f.r * TILE, TILE, TILE); }
       for (var mi = 0; mi < sim.movers.length; mi++) { var m = sim.movers[mi], n = Math.round(m.w / TILE); for (var q = 0; q < n; q++) ctx.drawImage(tiles.oneway, m.x + q * TILE, m.y - 2, TILE, TILE); }
-      if (sim.goalRect) ctx.drawImage(tiles.lander, sim.goalRect.x, sim.goalRect.y, 64, 96);
+      // seesaws: a plank that tips about its middle, on a post, with a marker at the balance point
+      for (var si = 0; si < sim.seesaws.length; si++) {
+        var ss = sim.seesaws[si], ang = Math.atan2(ss.tilt * sim.phys.SEESAW_DROP, ss.half);
+        ctx.fillStyle = '#4a5270'; ctx.beginPath(); ctx.moveTo(ss.cx - 9, ss.y + 7); ctx.lineTo(ss.cx + 9, ss.y + 7); ctx.lineTo(ss.cx + 22, sim.hpx); ctx.lineTo(ss.cx - 22, sim.hpx); ctx.closePath(); ctx.fill();
+        ctx.save(); ctx.translate(ss.cx, ss.y); ctx.rotate(ang);
+        ctx.fillStyle = '#7fb0e0'; ctx.fillRect(-ss.half, 0, ss.w, 4); ctx.fillStyle = '#4b6a8f'; ctx.fillRect(-ss.half, 4, ss.w, 5);
+        ctx.fillStyle = '#ffd25a'; ctx.beginPath(); ctx.moveTo(0, -1); ctx.lineTo(-6, -8); ctx.lineTo(6, -8); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#2c4260'; ctx.fillRect(-ss.half, 0, 3, 9); ctx.fillRect(ss.half - 3, 0, 3, 9);
+        ctx.restore();
+      }
+      if (sim.goalRect) {
+        if (sim.launchLevel) {
+          var lt = sim.mode === 'launch' || sim.mode === 'done' ? sim.launchT : 0, ry = sim.goalRect.y - 0.5 * 190 * lt * lt;
+          if (lt > 0 && ry > -140) { ctx.globalAlpha = R.reduced ? 0.9 : 0.75 + 0.25 * Math.sin(clock * 40); ctx.drawImage(tiles.flame, sim.goalRect.x + 20, ry + 84, 24, 40 + Math.min(30, lt * 20)); ctx.globalAlpha = 1; }
+          if (ry > -140) ctx.drawImage(tiles.rocket, sim.goalRect.x, ry, 64, 96);
+          if (lt > 0 && lt < 2.4 && ((clock * 30) | 0) % 2 === 0) R.burst(sim.goalRect.x + 32 + (Math.random() - 0.5) * 20, sim.goalRect.y + 92, 'smoke', 2);
+        } else ctx.drawImage(tiles.lander, sim.goalRect.x, sim.goalRect.y, 64, 96);
+      }
+      // the sample case lying on the ground
+      if (sim.sample && sim.sample.state === 'ground') { ctx.drawImage(tiles.sample, sim.sample.x - 11, sim.sample.y - 9 + (R.reduced ? 0 : Math.sin(clock * 3) * 0.8), 22, 18); }
+      if (sim.sample && sim.sample.state === 'bin' && sim.bins.length) { ctx.drawImage(tiles.sample, sim.bins[0].c * TILE + 5, sim.bins[0].r * TILE + 2, 22, 18); }
 
       // things to collect
       var bob = R.reduced ? 0 : Math.sin(clock * 3.2) * 2, i, it;
@@ -314,6 +455,11 @@
         it = sim.rocks[i];
         if (it.taken || it.x < cx - 20 || it.x > cx + VW + 20) continue;
         ctx.drawImage(tiles.rock, it.x - 10, it.y - 10 + bob * (i % 2 ? 1 : -1), 20, 20);
+      }
+      for (i = 0; i < sim.cargo.length; i++) {
+        it = sim.cargo[i];
+        if (it.taken || it.x < cx - 20 || it.x > cx + VW + 20) continue;
+        ctx.drawImage(tiles.cargo, it.x - 11, it.y - 11 + bob, 22, 22);
       }
       for (i = 0; i < sim.canisters.length; i++) {
         it = sim.canisters[i];
@@ -327,6 +473,9 @@
         if (e.type === 'bot') {
           if (e.alive) { ctx.save(); if (e.dir > 0) { ctx.translate(e.x + e.w, e.y); ctx.scale(-1, 1); } else ctx.translate(e.x, e.y); ctx.drawImage(tiles.bot[Math.floor(clock * 6) % 2], 0, 0, 24, 20); ctx.restore(); }
           else if (e.deadT > 0) ctx.drawImage(tiles.botFlat, e.x, e.y + 12, 24, 8);
+        } else if (e.type === 'roller') {
+          if (e.alive) { ctx.save(); ctx.translate(e.x + 12, e.y + 12); ctx.rotate(e.spin); ctx.drawImage(tiles.roller, -12, -12, 24, 24); ctx.restore(); }
+          else if (e.deadT > 0) ctx.drawImage(tiles.botFlat, e.x, e.y + 16, 24, 8);
         } else if (e.alive) {
           ctx.save(); ctx.translate(e.x + 12, e.y + 12); if (!R.reduced) ctx.rotate(Math.sin(clock * 5) * 0.12); ctx.drawImage(tiles.devil, -12, -12, 24, 24); ctx.restore();
         }
@@ -348,6 +497,7 @@
         if (p.facing < 0) ctx.scale(-1, 1);
         ctx.drawImage(fr, -FW / 2, -FH, FW, FH);
         ctx.restore();
+        if (sim.carrying) ctx.drawImage(tiles.sample, p.x + p.w / 2 - 11, p.y - 22 + (R.reduced ? 0 : Math.sin(R.stride * 2) * 0.6), 22, 18);   // the heavy case, held over the head
       }
       // particles
       for (i = 0; i < PN; i++) {
@@ -369,5 +519,5 @@
     return R;
   }
 
-  root.MoonRender = { create: create, FRAME_W: FW, FRAME_H: FH };
+  root.MoonRender = { create: create, FRAME_W: FW, FRAME_H: FH, addCover: function (id, fn) { COVERS[id] = fn; }, hasCover: function (id) { return !!COVERS[id]; } };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -100,6 +100,18 @@
     .hudbtn { min-height: 40px; min-width: 40px; padding: 4px 12px; border-radius: 10px; border: 2px solid #fff; background: #2a1c5e; color: #fff; font: 700 1rem 'Exo 2', sans-serif; cursor: pointer; }
     @media (max-width: 760px), (max-height: 520px) { #h-oxy-label { display: none; } #hud { gap: 2px 8px; padding: 3px 8px; font-size: .88rem; } #hud .h-name { font-size: .75rem; } #hud .h-bar { width: 72px; height: 14px; } .hudbtn { min-height: 34px; min-width: 34px; padding: 2px 9px; font-size: .9rem; } }
     @media (max-width: 560px) { #hud { flex-wrap: wrap; } #hud .h-name, #hud > .h-name { flex: 1 0 100%; } }
+    #hud2 { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; padding: 4px 10px; background: #120d2e; border: 1px solid rgba(180,79,255,0.5); border-bottom: 0; color: #fff; font-weight: 600; font-size: .92rem; width: 100%; }
+    #hud2 .mini { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    #hud2 .mbar { width: 70px; height: 10px; border-radius: 999px; background: rgba(255,255,255,0.18); border: 1px solid #fff; overflow: hidden; display: inline-block; }
+    #hud2 .mbar i { display: block; height: 100%; width: 100%; transform-origin: left; background: #ffd25a; }
+    #hud2 .mbar.w i { background: #ff9d4a; }
+    #hud2 .grav { color: #9fe8ff; }
+    #hud2 .mass { color: #ffd25a; }
+    @media (max-width: 760px), (max-height: 520px) { #hud2 { font-size: .8rem; padding: 2px 8px; gap: 2px 10px; } #hud2 .mbar { width: 48px; } }
+    #prompt, #msg { position: absolute; left: 50%; transform: translateX(-50%); max-width: 92%; text-align: center; line-height: 1.3; border-radius: 12px; pointer-events: none; font-weight: 700; }
+    #prompt { bottom: 8px; background: rgba(11,8,32,.86); border: 2px solid #f0c040; color: #fff; padding: 5px 12px; font-size: .95rem; }
+    #msg { top: 8px; background: rgba(11,8,32,.9); border: 2px solid #4fd0ff; color: #fff; padding: 6px 14px; font-size: 1rem; }
+    @media (max-width: 700px), (max-height: 520px) { #prompt { font-size: .8rem; padding: 3px 8px; } #msg { font-size: .85rem; padding: 4px 9px; } }
     #stage-box { position: relative; background: #05030f; line-height: 0; border: 1px solid rgba(180,79,255,0.5); border-top: 0; }
     #game { display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; background: #05030f; }
     #turn-hint { display: none; margin-top: 8px; text-align: center; color: #ffe08a; font-size: 1rem; }
@@ -112,13 +124,16 @@
     .tbtn { width: 84px; height: 84px; border-radius: 50%; border: 3px solid #fff; background: rgba(42,28,94,0.55); color: #fff; font: 900 2rem/1 'Exo 2', sans-serif; touch-action: none; -webkit-tap-highlight-color: transparent; }
     .tbtn.on { background: rgba(240,192,64,0.95); color: #1a0030; }
     .tbtn.jump { width: 100px; height: 100px; font-size: 1.1rem; }
+    .tbtn.act { width: 84px; height: 84px; font-size: .85rem; line-height: 1.1; padding: 4px; border-color: #f0c040; }
+    .tbtn.act[data-on="0"] { opacity: .55; }
     #touch .grp { display: flex; gap: 14px; }
     @media (orientation: landscape) {
       #touch { position: fixed; left: 0; right: 0; bottom: 8px; padding: 0 12px; justify-content: space-between; align-items: flex-end; pointer-events: none; z-index: 150; }
       #touch .tbtn { pointer-events: auto; }
     }
     @media (orientation: portrait) { #touch { justify-content: space-between; align-items: center; width: 100%; max-width: 440px; margin: 12px auto 0; padding: 0 8px; } }
-    @media (orientation: landscape) and (max-height: 520px) { .tbtn { width: 72px; height: 72px; } .tbtn.jump { width: 84px; height: 84px; } }
+    @media (max-width: 440px) { #touch .grp { gap: 8px; } .tbtn { width: 66px; height: 66px; font-size: 1.6rem; } .tbtn.jump { width: 80px; height: 80px; } .tbtn.act { width: 70px; height: 70px; font-size: .7rem; } }
+    @media (orientation: landscape) and (max-height: 520px) { .tbtn { width: 72px; height: 72px; } .tbtn.jump { width: 84px; height: 84px; } .tbtn.act { width: 72px; height: 72px; font-size: .75rem; } }
 
     /* in play: nothing else on the page, no scrolling */
     html.playing, body.playing { overflow: hidden; }
@@ -149,6 +164,25 @@
     .stats td { padding: 7px 4px; border-bottom: 1px solid rgba(255,255,255,0.15); }
     .stats td:last-child { text-align: right; font-weight: 700; color: #f0c040; }
     .newbest { color: #5ee08a; font-weight: 700; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
+    .chip { border: 2px solid rgba(240,192,64,0.6); border-radius: 999px; padding: 4px 12px; font-weight: 700; font-size: 1rem; background: rgba(240,192,64,0.1); }
+    .chip.full { border-color: #5ee08a; background: rgba(94,224,138,0.15); }
+    .card.wide { max-width: 680px; }
+    .cbar { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 10px; margin: 8px 0; }
+    .cbar .cl { font: 900 .95rem 'Orbitron', sans-serif; letter-spacing: 1px; }
+    .cbar .cb { height: 26px; border-radius: 999px; border: 2px solid #fff; background: rgba(255,255,255,0.12); overflow: hidden; }
+    .cbar .cb i { display: block; height: 100%; width: 100%; transform: scaleX(0); transform-origin: left; transition: transform .18s; }
+    @media (prefers-reduced-motion: reduce) { .cbar .cb i { transition: none; } }
+    #c-thrust-fill { background: #40e080; } #c-weight-fill { background: #ffa040; }
+    .cctl { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 1.15rem; font-weight: 700; }
+    .cctl .lbl { flex: 1 1 auto; }
+    .cctl b { min-width: 2.2em; text-align: center; font-size: 1.4rem; color: #f0c040; }
+    .step { width: 56px; height: 56px; border-radius: 14px; border: 2px solid #fff; background: #2a1c5e; color: #fff; font: 900 1.7rem/1 'Exo 2', sans-serif; cursor: pointer; }
+    .step:disabled { opacity: .4; cursor: default; }
+    .step:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 5px #7a3fff; }
+    .cstatus { min-height: 3.2em; font-size: 1.12rem; line-height: 1.45; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,0.07); margin: 8px 0; }
+    .cstatus.go { background: rgba(94,224,138,0.18); }
+    .small { font-size: .98rem; color: #c9b6ee; }
 
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
     footer { text-align: center; padding: 30px; color: rgba(144,128,176,0.4); font-size: 0.8rem; border-top: 1px solid rgba(180,79,255,0.1); }
@@ -163,6 +197,7 @@
     body.light-mode .lock-card p, body.light-mode .note, body.light-mode .lvl-blurb, body.light-mode .empty { color: #4a2a8a; }
     body.light-mode .meter-label, body.light-mode .lvl-name { color: #1a0030; }
     body.light-mode .note.preview, body.light-mode .lvl-best, body.light-mode .lvl-go, body.light-mode .log-item .log-a { color: #8a5a00; }
+    body.light-mode .chip { color: #1a0030; }
     body.light-mode .lvl, body.light-mode .how, body.light-mode .log-item { background: rgba(255,255,255,0.75); color: #1a0030; }
     body.light-mode .log-item .log-mark { color: #1d7a3a; }
     body.light-mode kbd { background: #fff; border-color: #6a5a9a; color: #1a0030; }
@@ -227,6 +262,7 @@
     <h2 class="section-label" style="margin-top:0">Pick a mission</h2>
     <div class="levels" id="levels"></div>
     <p class="soon" id="soon" hidden>More missions are coming soon.</p>
+    <div class="menu-row" id="done-row" hidden><button class="btn" id="btn-report" type="button">🏆 Mission report</button></div>
     <div class="menu-row">
       <button class="btn alt" id="btn-log" type="button">📒 My Mission Log</button>
       <button class="btn alt" id="btn-mute-menu" type="button" aria-pressed="false">🔊 Sound: on</button>
@@ -237,7 +273,8 @@
         <li><b>Move:</b> <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd></li>
         <li><b>Jump:</b> <kbd>Space</kbd>, <kbd>W</kbd> or <kbd>↑</kbd>. Hold it to jump higher. The Moon makes jumps floaty!</li>
         <li><b>Stomp</b> dust bots by landing on them. Stay away from dust devils.</li>
-        <li><b>Hit the ? crates from below</b> to get a fact and a question. A right answer fills your oxygen.</li>
+        <li><b>Hit the teal fact crates</b> (they have a white <b>i</b>) <b>from below</b> to get a fact and a question. A right answer fills your oxygen.</li>
+        <li><b>Action:</b> <kbd>E</kbd> or <kbd>↓</kbd>. It picks up and drops things, and uses the launch console. On a phone, tap the Action button.</li>
         <li><b>Oxygen</b> goes down slowly. Grab the blue tanks. If it runs out you just restart at your last flag.</li>
         <li><b>Pause:</b> <kbd>P</kbd> or <kbd>Esc</kbd>. On a phone or tablet use the buttons on the screen.</li>
       </ul>
@@ -249,6 +286,7 @@
     <button class="btn alt" id="log-back" type="button">← Back to missions</button>
     <h2 class="section-label">My Mission Log</h2>
     <div id="log-count" class="soon"></div>
+    <div class="chips" id="log-topics"></div>
     <div id="log-list"></div>
   </section>
 
@@ -263,11 +301,20 @@
       <button class="hudbtn" id="btn-mute" type="button" aria-pressed="false" aria-label="Sound on. Press to mute.">🔊</button>
       <button class="hudbtn" id="btn-pause" type="button">Pause</button>
     </div>
-    <div id="stage-box"><canvas id="game" tabindex="0" role="application" aria-label="Moon Mission game. Move with the arrow keys or A and D. Jump with Space, W or the up arrow. Press P to pause."></canvas></div>
+    <div id="hud2" hidden>
+      <span class="mini grav" id="h-grav" hidden><span id="h-grav-txt"></span></span>
+      <span class="mini" id="h-jump" hidden>Jump <span class="mbar" id="h-jump-bar" role="meter" aria-label="Jump height" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="h-jump-fill"></i></span></span>
+      <span class="mini" id="h-weight" hidden>Weight <span class="mbar w" id="h-weight-bar" role="meter" aria-label="Your weight" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="h-weight-fill"></i></span></span>
+      <span class="mini" id="h-massnote" hidden>Mass: same</span>
+      <span class="mini mass" id="h-mass" hidden>Mass +</span>
+      <span class="mini" id="h-case" hidden></span>
+      <span class="mini" id="h-cargo" hidden></span>
+    </div>
+    <div id="stage-box"><div id="msg" role="status" hidden></div><div id="prompt" hidden></div><canvas id="game" tabindex="0" role="application" aria-label="Moon Mission game. Move with the arrow keys or A and D. Jump with Space, W or the up arrow. Press P to pause."></canvas></div>
     <div id="turn-hint">Tip: turn your phone sideways for a bigger game.</div>
     <div id="touch" aria-label="Touch controls">
       <div class="grp"><button class="tbtn" id="t-left" type="button" aria-label="Move left">◀</button><button class="tbtn" id="t-right" type="button" aria-label="Move right">▶</button></div>
-      <div class="grp"><button class="tbtn jump" id="t-jump" type="button" aria-label="Jump">JUMP</button></div>
+      <div class="grp"><button class="tbtn act" id="t-act" type="button" aria-label="Action" data-on="0" hidden>ACTION</button><button class="tbtn jump" id="t-jump" type="button" aria-label="Jump">JUMP</button></div>
     </div>
   </section>
 </main>
@@ -294,6 +341,37 @@
     <div class="opts" id="q-opts"></div>
     <div class="result" id="q-result" role="status" aria-live="polite"></div>
     <div class="btns"><button class="btn" id="q-next" type="button" hidden>Keep going ▶</button></div>
+  </div>
+</div>
+
+<!-- the launch console (level 4) -->
+<div class="ov" id="ov-console" hidden>
+  <div class="card wide" role="dialog" aria-modal="true" aria-labelledby="c-h" aria-describedby="c-note">
+    <h2 id="c-h">Launch console</h2>
+    <p id="c-note">To lift off, THRUST has to be bigger than WEIGHT. Weight is the rocket plus your cargo.</p>
+    <div class="cbar"><span class="cl">THRUST ▲</span><div class="cb" id="c-thrust" role="meter" aria-label="Thrust" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0"><i id="c-thrust-fill"></i></div></div>
+    <div class="cbar"><span class="cl">WEIGHT ▼</span><div class="cb" id="c-weight" role="meter" aria-label="Weight" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="c-weight-fill"></i></div></div>
+    <div class="cstatus" id="c-status" role="status" aria-live="polite"></div>
+    <div class="cctl"><span class="lbl" id="c-crates-label">Cargo crates to load</span><button class="step" id="c-crates-minus" type="button" aria-label="Load one less crate">−</button><b id="c-crates-n">0</b><button class="step" id="c-crates-plus" type="button" aria-label="Load one more crate">+</button></div>
+    <div class="cctl"><span class="lbl" id="c-thr-label">Thrust setting</span><button class="step" id="c-thr-minus" type="button" aria-label="Less thrust">−</button><b id="c-thr-n">0</b><button class="step" id="c-thr-plus" type="button" aria-label="More thrust">+</button></div>
+    <p class="small" id="c-drag">In space there is no air, so there is no drag. Only thrust and weight matter.</p>
+    <div class="btns"><button class="btn" id="c-go" type="button">🚀 Launch!</button><button class="btn alt" id="c-back" type="button">← Back</button></div>
+  </div>
+</div>
+
+<!-- the mission report (after level 4) -->
+<div class="ov" id="ov-mission" hidden>
+  <div class="card wide" role="dialog" aria-modal="true" aria-labelledby="m-h">
+    <h2 id="m-h">Mission complete!</h2>
+    <p id="m-sub">You finished all four missions. Here is what you did.</p>
+    <h3 class="small" style="margin-top:10px">Facts by topic</h3>
+    <div class="chips" id="m-topics"></div>
+    <h3 class="small">Your personal bests</h3>
+    <table class="stats"><tbody id="m-rows"></tbody></table>
+    <div class="btns">
+      <button class="btn" id="m-again" type="button">↻ Play again</button>
+      <button class="btn alt" id="m-levels" type="button">☰ Levels</button>
+    </div>
   </div>
 </div>
 

@@ -57,21 +57,32 @@
     OXY_RESPAWN: 60,           // the tank you get back after running out
     OXY_LOW: 25,               // the "oxygen low" warning
     BOT_SPEED: 38,
+    ROLLER_SPEED: 66,          // the rock roller rolls faster than a dust bot
     DEVIL_AMP: 34,
+    DUST_GRIP: 0.2,            // level 2: how much grip a dust slick gives (1 = normal ground). Speeding up, turning and braking all use it.
+    CARGO_MASS: 0.7,           // level 2: the sample case adds this much to the astronaut's mass (1 = the astronaut alone)
+    SEESAW_DROP: 22,           // level 4: how far (pixels) the end of a seesaw goes down when you stand at the very end
+    SEESAW_RATE: 1.4,          // how fast a seesaw tips (a full tip per second would be 1)
+    SEESAW_DEAD: 0.12,         // standing this close to the middle (a fraction of half the plank) keeps it level
+    PLATE_MARS: 3.0, PLATE_EARTH: 8.0,   // level 3: a weight plate needs your mass x gravity (m/s^2) to be at least this. Moon 1.62 no, Mars 3.71 yes for the first, Earth 9.81 yes for both
+    ROCKET_WEIGHT: 30, CRATE_WEIGHT: 6, THRUST_STEP: 12, THRUST_SETTINGS: 6,   // level 4's launch console (weight units, thrust units: just numbers to compare)
+    LAUNCH_TIME: 3.0,          // seconds of launch animation
+    PTS_CARGO: 60, PTS_SAMPLE: 150,
     PTS_ROCK: 10, PTS_STOMP: 25, PTS_FACT_RIGHT: 100, PTS_FACT_WRONG: 25, PTS_FINISH: 200, PTS_OXY: 2   // finish bonus = PTS_FINISH + oxygen x PTS_OXY
   };
   var ENEMY_RANGE = 4;           // tiles a dust bot walks each side of where it starts
 
   // ── tiles ──
-  var T = { AIR: 0, SOLID: 1, ONEWAY: 2, HAZARD: 3, CRATE: 4, USED: 5, SPRING: 6, FLAG: 7 };
-  var CHAR_TILE = { '#': T.SOLID, '-': T.ONEWAY, '^': T.HAZARD, '?': T.CRATE, 'S': T.SPRING, 'C': T.FLAG };
-  var OTHER_CHARS = '.PG*obd';                   // spawn, goal, rock, canister, bot, devil (they become things, not tiles)
+  var T = { AIR: 0, SOLID: 1, ONEWAY: 2, HAZARD: 3, CRATE: 4, USED: 5, SPRING: 6, FLAG: 7, DUST: 8, DOOR: 9, PADM: 10, PADA: 11, PADE: 12, PLATEM: 13, PLATEE: 14, BIN: 15, CONSOLE: 16 };
+  var CHAR_TILE = { '#': T.SOLID, '-': T.ONEWAY, '^': T.HAZARD, '?': T.CRATE, 'S': T.SPRING, 'C': T.FLAG, '~': T.DUST, 'D': T.DOOR, '1': T.PADM, '2': T.PADA, '3': T.PADE, 'w': T.PLATEM, 'W': T.PLATEE, 'B': T.BIN, 'L': T.CONSOLE };
+  var PAD_BODY = {}; PAD_BODY[T.PADM] = 'moon'; PAD_BODY[T.PADA] = 'mars'; PAD_BODY[T.PADE] = 'earth';
+  var OTHER_CHARS = '.PG*obdrkx';                // spawn, goal, rock, canister, bot, devil, rock roller, sample case, cargo crate (they become things, not tiles)
   var EPS = 0.001;
   var MAXSTEP = 12;                              // the most a box moves in one go (stops fast things passing through walls)
 
   function parseLevel(level) {
     var rows = level.map, h = rows.length, w = h ? rows[0].length : 0;
-    var p = { w: w, h: h, grid: new Uint8Array(w * h), rocks: [], canisters: [], bots: [], devils: [], crates: [], flags: [], spawn: null, goal: null, springs: 0 };
+    var p = { w: w, h: h, grid: new Uint8Array(w * h), rocks: [], canisters: [], bots: [], devils: [], rollers: [], cargo: [], cases: [], plates: [], doorCells: [], bins: [], consoles: [], crates: [], flags: [], spawn: null, goal: null, springs: 0 };
     for (var r = 0; r < h; r++) {
       for (var c = 0; c < w; c++) {
         var ch = rows[r].charAt(c), k = CHAR_TILE[ch] || 0;
@@ -80,6 +91,13 @@
         else if (ch === 'o') p.canisters.push({ c: c, r: r });
         else if (ch === 'b') p.bots.push({ c: c, r: r });
         else if (ch === 'd') p.devils.push({ c: c, r: r });
+        else if (ch === 'r') p.rollers.push({ c: c, r: r });
+        else if (ch === 'k') p.cases.push({ c: c, r: r });
+        else if (ch === 'x') p.cargo.push({ c: c, r: r });
+        else if (ch === 'w' || ch === 'W') p.plates.push({ c: c, r: r, need: ch === 'W' ? 'earth' : 'mars' });
+        else if (ch === 'D') p.doorCells.push({ c: c, r: r });
+        else if (ch === 'B') p.bins.push({ c: c, r: r });
+        else if (ch === 'L') p.consoles.push({ c: c, r: r });
         else if (ch === 'P') p.spawn = { c: c, r: r };
         else if (ch === 'G') p.goal = { c: c, r: r };
         else if (ch === 'C') p.flags.push({ c: c, r: r });
@@ -90,7 +108,20 @@
     var cr = [];
     for (var c2 = 0; c2 < w; c2++) for (var r2 = 0; r2 < h; r2++) if (p.grid[r2 * w + c2] === T.CRATE) cr.push({ c: c2, r: r2 });
     var ids = level.crates || [];
-    p.crates = cr.map(function (x, i) { return { c: x.c, r: x.r, id: ids[i] || null, used: false }; });
+    p.crates = cr.map(function (x, i) { var e = ids[i], pool = Array.isArray(e) ? e.slice() : (e ? [e] : []); return { c: x.c, r: x.r, id: pool[0] || null, pool: pool, used: false }; });
+    // doors: groups of door squares that touch each other sideways; plates and door groups pair up left to right (the first plate opens the first door...)
+    var groups = [];
+    p.doorCells.sort(function (a, b) { return a.c - b.c || a.r - b.r; });
+    p.doorCells.forEach(function (d) {
+      var g = null;
+      for (var i = 0; i < groups.length && !g; i++) if (groups[i].cells.some(function (x) { return Math.abs(x.c - d.c) <= 1 && Math.abs(x.r - d.r) <= 1; })) g = groups[i];
+      if (!g) { g = { cells: [], open: false }; groups.push(g); }
+      g.cells.push(d);
+    });
+    groups.sort(function (a, b) { return a.cells[0].c - b.cells[0].c; });
+    p.doorGroups = groups;
+    p.plates.sort(function (a, b) { return a.c - b.c || a.r - b.r; });
+    p.plates.forEach(function (pl, i) { pl.group = i; });
     return p;
   }
 
@@ -102,8 +133,11 @@
     var phys = opts.phys || PHYS, pl = parseLevel(level), W = pl.w, H = pl.h;
     var sim = {
       level: level, phys: phys, w: W, h: H, wpx: W * TILE, hpx: H * TILE, grid: pl.grid,
-      gravity: gravityFor(level.body) * (phys.GRAVITY / MOON_GRAVITY),
-      time: 0, mode: 'play',                       // 'play' | 'question' | 'done'
+      body: level.body, gravity: gravityFor(level.body) * (phys.GRAVITY / MOON_GRAVITY),
+      known: opts.known || null,                   // known(id) -> true when the student has already found that fact (a crate then picks one they have not)
+      mass: 1, carrying: false, sample: null, delivered: false, doors: [], plates: [], seesaws: [], cargo: [], cargoGot: 0, cargoTotal: 0,
+      ctx: { kind: '', label: '' }, launchLevel: false, launchT: 0, loaded: 0, pads: 0, grip: 1,
+      time: 0, mode: 'play',                       // 'play' | 'question' | 'console' | 'launch' | 'done'
       events: [], oxygen: phys.OXY_MAX, score: 0, lowWarned: false,
       rocks: [], canisters: [], crates: pl.crates, flags: pl.flags.map(function (f) { return { c: f.c, r: f.r, on: false }; }),
       rocksTotal: pl.rocks.length, rocksGot: 0, factsFound: 0, factsRight: 0, cratesTotal: pl.crates.length,
@@ -118,6 +152,22 @@
     pl.devils.forEach(function (d) {
       sim.enemies.push({ type: 'devil', x: d.c * TILE + 4, y: d.r * TILE + 4, w: 24, h: 24, vx: 0, vy: 0, dir: 1, alive: true, deadT: 0, homeX: d.c * TILE + 16, homeY: d.r * TILE + 4, t: d.c * 0.7, stompable: false });
     });
+    pl.rollers.forEach(function (d) {
+      sim.enemies.push({ type: 'roller', x: d.c * TILE + 4, y: (d.r + 1) * TILE - 24, w: 24, h: 24, vx: 0, vy: 0, dir: -1, speed: phys.ROLLER_SPEED, alive: true, deadT: 0, homeX: d.c * TILE + 16, range: 6 * TILE, stompable: true, spin: 0 });
+    });
+    sim.enemies.forEach(function (e) { if (e.type === 'bot') e.speed = phys.BOT_SPEED; });
+    pl.cargo.forEach(function (x) { sim.cargo.push({ x: x.c * TILE + TILE / 2, y: x.r * TILE + TILE / 2, taken: false }); });
+    sim.cargoTotal = sim.cargo.length;
+    if (pl.cases.length) { var cs = pl.cases[0]; sim.sample = { x: cs.c * TILE + TILE / 2, y: (cs.r + 1) * TILE - 11, state: 'ground', homeX: cs.c * TILE + TILE / 2, homeY: (cs.r + 1) * TILE - 11 }; }
+    sim.hasBin = pl.bins.length > 0;
+    sim.bins = pl.bins; sim.consoles = pl.consoles;
+    sim.launchLevel = pl.consoles.length > 0;
+    sim.doors = pl.doorGroups.map(function (g) { return g; });
+    sim.plates = pl.plates.map(function (x) { return { c: x.c, r: x.r, need: x.need, group: x.group, on: false, hinted: false }; });
+    for (var gi = 0; gi < pl.grid.length; gi++) if (PAD_BODY[pl.grid[gi]]) sim.pads++;
+    (level.seesaws || []).forEach(function (s) {
+      sim.seesaws.push({ x: s.x * TILE, y: s.y * TILE, w: s.w * TILE, cx: (s.x + s.w / 2) * TILE, half: s.w * TILE / 2, tilt: 0, target: 0 });
+    });
     (level.movers || []).forEach(function (m) {
       sim.movers.push({ x: m.x * TILE, y: m.y * TILE, bx: m.x * TILE, by: m.y * TILE, w: m.w * TILE, h: 10, axis: m.axis === 'y' ? 'y' : 'x', range: m.range * TILE, speed: m.speed || 40, off: 0, dx: 0, dy: 0, t: 0 });
     });
@@ -125,10 +175,12 @@
     sim.spawnPos = { x: pl.spawn.c * TILE + (TILE - phys.PLAYER_W) / 2, y: (pl.spawn.r + 1) * TILE - phys.PLAYER_H };
     sim.checkpoint = { x: sim.spawnPos.x, y: sim.spawnPos.y };
     if (pl.goal) sim.goalRect = { x: pl.goal.c * TILE - 16, y: (pl.goal.r + 1) * TILE - 96, w: 64, h: 96 };
-    sim.p = { x: sim.spawnPos.x, y: sim.spawnPos.y, w: phys.PLAYER_W, h: phys.PLAYER_H, vx: 0, vy: 0, facing: 1, onGround: false, coyote: 0, buffer: 0, jumpPrev: false, invuln: 0, rider: null, jumping: false };
+    sim.p = { x: sim.spawnPos.x, y: sim.spawnPos.y, w: phys.PLAYER_W, h: phys.PLAYER_H, vx: 0, vy: 0, facing: 1, onGround: false, coyote: 0, buffer: 0, jumpPrev: false, actPrev: false, invuln: 0, rider: null, seesaw: null, jumping: false };
     sim.step = function (input) { stepSim(sim, input); };
     sim.answer = function (question, choice) { return answerQuestion(sim, question, choice); };
-    sim.resume = function () { sim.pending = null; if (sim.mode === 'question') sim.mode = 'play'; };
+    sim.resume = function () { sim.pending = null; if (sim.mode === 'question' || sim.mode === 'console') sim.mode = 'play'; };
+    sim.setBody = function (b) { setBody(sim, b); };
+    sim.launch = function (n, setting) { return launchNow(sim, n, setting); };
     sim.snapshot = function () { return snapshotOf(sim); };
     return sim;
   }
@@ -138,7 +190,7 @@
     if (r < 0 || r >= sim.h) return T.AIR;         // above the top and below the bottom are open
     return sim.grid[r * sim.w + c];
   }
-  function isSolidKind(k) { return k === T.SOLID || k === T.CRATE || k === T.USED; }
+  function isSolidKind(k) { return k === T.SOLID || k === T.CRATE || k === T.USED || k === T.DUST || k === T.DOOR; }
 
   // Move a box by dx (solid tiles stop it). Returns true if it hit something. Moves in small pieces: no tunnelling.
   function moveX(sim, b, dx) {
@@ -192,7 +244,8 @@
 
   function respawn(sim, why) {
     var p = sim.p, ph = sim.phys;
-    p.x = sim.checkpoint.x; p.y = sim.checkpoint.y; p.vx = 0; p.vy = 0; p.onGround = false; p.rider = null; p.invuln = ph.INVULN; p.buffer = 0; p.coyote = 0;
+    p.x = sim.checkpoint.x; p.y = sim.checkpoint.y; p.vx = 0; p.vy = 0; p.onGround = false; p.rider = null; p.seesaw = null;
+    if (sim.body !== sim.level.body) { setBody(sim, sim.level.body); ev(sim, 'gravity', { body: sim.body, reset: true }); }   // coming back to a flag always means the level's own gravity p.invuln = ph.INVULN; p.buffer = 0; p.coyote = 0;
     if (why === 'oxygen') sim.oxygen = ph.OXY_RESPAWN;
     sim.respawns++;
     ev(sim, 'respawn', { why: why });
@@ -222,8 +275,9 @@
     for (var i = 0; i < sim.enemies.length; i++) {
       var e = sim.enemies[i];
       if (!e.alive) { if (e.deadT > 0) e.deadT -= dt; continue; }
-      if (e.type === 'bot') {
-        e.vx = e.dir * ph.BOT_SPEED;
+      if (e.type === 'bot' || e.type === 'roller') {
+        e.vx = e.dir * e.speed;
+        if (e.type === 'roller') e.spin += e.vx * dt / 12;
         var hitW = moveX(sim, e, e.vx * dt);
         e.vy = Math.min(e.vy + sim.gravity * dt, ph.MAX_FALL);
         var landed = moveY(sim, e, e.vy * dt);
@@ -243,34 +297,94 @@
     }
   }
 
+  function setBody(sim, body) { sim.body = body; sim.gravity = gravityFor(body) * (sim.phys.GRAVITY / MOON_GRAVITY); }
+
+  // The surface height of a seesaw (pixels) at a sideways position: tilt > 0 means the right end is down.
+  function seesawY(sim, ss, px) { return ss.y + ss.tilt * sim.phys.SEESAW_DROP * Math.max(-1, Math.min(1, (px - ss.cx) / ss.half)); }
+  function updateSeesaws(sim, dt) {
+    var ph = sim.phys, p = sim.p;
+    for (var i = 0; i < sim.seesaws.length; i++) {
+      var ss = sim.seesaws[i], target = 0;
+      if (p.seesaw === ss) {                         // you tip it toward the end you stand near; the middle (the balance point) keeps it level
+        var off = ((p.x + p.w / 2) - ss.cx) / ss.half, a = Math.abs(off);
+        target = a < ph.SEESAW_DEAD ? 0 : (off < 0 ? -1 : 1) * Math.min(1, (a - ph.SEESAW_DEAD) / (1 - ph.SEESAW_DEAD));
+      }
+      ss.target = target;
+      var d = target - ss.tilt, mx = ph.SEESAW_RATE * dt;
+      ss.tilt = Math.abs(d) <= mx ? target : ss.tilt + (d < 0 ? -mx : mx);
+    }
+  }
+
+  // What the Action button would do right now (kept in sim.ctx; no new objects): '' | 'pickup' | 'drop' | 'bin' | 'console'
+  function updateContext(sim) {
+    var p = sim.p, c = sim.ctx, kind = '', label = '', cx = p.x + p.w / 2, cy = p.y + p.h / 2, i, b;
+    if (sim.carrying) {
+      kind = 'drop'; label = 'Drop case';
+      for (i = 0; i < sim.bins.length; i++) { b = sim.bins[i]; if (Math.abs(cx - (b.c * TILE + TILE / 2)) < 44 && Math.abs(cy - (b.r * TILE + TILE / 2)) < 40) { kind = 'bin'; label = 'Put in bin'; } }
+      if (kind === 'drop' && !p.onGround) { kind = ''; label = ''; }
+    } else if (sim.sample && sim.sample.state === 'ground' && Math.abs(cx - sim.sample.x) < 30 && Math.abs(cy - sim.sample.y) < 34) { kind = 'pickup'; label = 'Pick up case'; }
+    if (!kind) for (i = 0; i < sim.consoles.length; i++) { b = sim.consoles[i]; if (Math.abs(cx - (b.c * TILE + TILE / 2)) < 44 && Math.abs(cy - (b.r * TILE + TILE / 2)) < 40) { kind = 'console'; label = 'Launch console'; } }
+    c.kind = kind; c.label = label;
+  }
+  function doAction(sim) {
+    var p = sim.p, k = sim.ctx.kind;
+    if (k === 'pickup') { sim.sample.state = 'carried'; sim.carrying = true; sim.mass = 1 + sim.phys.CARGO_MASS; ev(sim, 'pickup'); }
+    else if (k === 'drop') { sim.sample.state = 'ground'; sim.sample.x = p.x + p.w / 2; sim.sample.y = p.y + p.h - 11; sim.carrying = false; sim.mass = 1; ev(sim, 'drop'); }
+    else if (k === 'bin') { sim.sample.state = 'bin'; sim.carrying = false; sim.mass = 1; sim.delivered = true; sim.score += sim.phys.PTS_SAMPLE; ev(sim, 'deliver'); }
+    else if (k === 'console') { sim.mode = 'console'; ev(sim, 'console'); }
+  }
+
+  // ── the launch console (level 4): thrust (up) must be bigger than weight (down) ──
+  // n crates loaded, setting = the thrust dial (1..THRUST_SETTINGS). Returns { thrust, weight, state: 'lift' | 'balanced' | 'heavy' }.
+  function launchCheck(n, setting, phys) {
+    phys = phys || PHYS;
+    var weight = phys.ROCKET_WEIGHT + n * phys.CRATE_WEIGHT, thrust = setting * phys.THRUST_STEP;
+    return { n: n, setting: setting, thrust: thrust, weight: weight, state: thrust > weight ? 'lift' : (thrust === weight ? 'balanced' : 'heavy') };
+  }
+  function launchNow(sim, n, setting) {
+    var ph = sim.phys;
+    n = Math.max(0, Math.min(sim.cargoGot, Math.floor(n) || 0)); setting = Math.max(1, Math.min(ph.THRUST_SETTINGS, Math.floor(setting) || 1));
+    var r = launchCheck(n, setting, ph);
+    if (sim.mode !== 'console') { r.started = false; return r; }
+    if (r.state === 'lift') { sim.mode = 'launch'; sim.launchT = 0; sim.loaded = n; sim.score += n * ph.PTS_CARGO; ev(sim, 'launch', { n: n }); r.started = true; }
+    else { r.started = false; ev(sim, 'launch-stay', { state: r.state }); }
+    return r;
+  }
+
   function stepSim(sim, input) {
-    if (sim.mode !== 'play') return;
     var ph = sim.phys, p = sim.p, dt = DT;
+    if (sim.mode === 'launch') { sim.launchT += dt; if (sim.launchT >= ph.LAUNCH_TIME) finish(sim); return; }
+    if (sim.mode !== 'play') return;
     sim.time += dt;
     updateMovers(sim, dt);
+    updateSeesaws(sim, dt);
     // ride a moving platform
     if (p.rider) { moveX(sim, p, p.rider.dx); if (p.rider.dy) moveY(sim, p, p.rider.dy); }
     p.rider = null;
+    if (p.seesaw) { var sw = p.seesaw; p.y = seesawY(sim, sw, p.x + p.w / 2) - p.h; }
 
     // ── input -> speed ──
     var dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     if (input.jump && !p.jumpPrev) p.buffer = ph.JUMP_BUFFER; else if (p.buffer > 0) p.buffer -= dt;
     p.jumpPrev = !!input.jump;
-    var grounded = p.onGround;
+    var grounded = p.onGround, grip = 1, mass = sim.mass;
+    if (grounded && p.seesaw === null) { var gk = kindAt(sim, Math.floor((p.x + p.w / 2) / TILE), Math.floor((p.y + p.h + 1) / TILE)); if (gk === T.DUST) grip = ph.DUST_GRIP; }
+    sim.grip = grip;
     if (dir !== 0) {
       var turning = p.vx !== 0 && (p.vx > 0) !== (dir > 0);
-      var acc = grounded ? (turning ? ph.TURN_ACCEL : ph.ACCEL) : (turning ? ph.AIR_TURN : ph.AIR_ACCEL);
+      // the same push on more mass gives less speed-up (acceleration = push / mass); a slick gives little grip, so little push too
+      var acc = grounded ? (turning ? ph.TURN_ACCEL : ph.ACCEL) * grip / mass : (turning ? ph.AIR_TURN : ph.AIR_ACCEL);
       p.vx += dir * acc * dt;
       if (p.vx > ph.MAX_RUN) p.vx = ph.MAX_RUN; else if (p.vx < -ph.MAX_RUN) p.vx = -ph.MAX_RUN;
       p.facing = dir;
     } else {
-      var fr = (grounded ? ph.FRICTION : ph.AIR_FRICTION) * dt;
+      var fr = (grounded ? ph.FRICTION * grip : ph.AIR_FRICTION) * dt;
       if (p.vx > fr) p.vx -= fr; else if (p.vx < -fr) p.vx += fr; else p.vx = 0;
     }
     // ── jump (with coyote time and a buffered press) ──
     if (grounded) p.coyote = ph.COYOTE; else if (p.coyote > 0) p.coyote -= dt;
     if (p.buffer > 0 && p.coyote > 0) {
-      p.vy = -ph.JUMP_V; p.onGround = false; p.coyote = 0; p.buffer = 0; p.jumping = true;
+      p.vy = -ph.JUMP_V / Math.sqrt(mass); p.onGround = false; p.coyote = 0; p.buffer = 0; p.jumping = true; p.seesaw = null;   // the same leg push lifts more mass less high
       ev(sim, 'jump');
     }
     var g = sim.gravity * ((p.jumping && p.vy < 0 && !input.jump) ? ph.JUMP_CUT : 1);   // letting go cuts a jump short (springs and stomp bounces are not cut)
@@ -290,6 +404,17 @@
         if (p.bump) bumpTile(sim, p.bump);
       }
     }
+    if (p.vy >= 0 && sim.seesaws.length) {          // land on (or keep standing on) a seesaw
+      var cxp = p.x + p.w / 2, was = p.seesaw;
+      p.seesaw = null;
+      for (var si = 0; si < sim.seesaws.length; si++) {
+        var s2 = sim.seesaws[si];
+        if (cxp > s2.x && cxp < s2.x + s2.w) {
+          var sy = seesawY(sim, s2, cxp);
+          if (p.y + p.h >= sy - 1 && (prevBottom <= sy + 8 || was === s2)) { p.y = sy - p.h; p.vy = 0; p.onGround = true; p.seesaw = s2; break; }
+        }
+      }
+    } else if (p.vy < 0) p.seesaw = null;
     if (p.vy >= 0) {                                // land on a moving platform
       for (var mi = 0; mi < sim.movers.length; mi++) {
         var m = sim.movers[mi];
@@ -304,7 +429,7 @@
     // ── springs, checkpoints, hazards, items ──
     var cx = Math.floor((p.x + p.w / 2) / TILE), by = Math.floor((p.y + p.h - 1) / TILE), tk = kindAt(sim, cx, by);
     if (tk === T.SPRING && p.vy >= 0 && p.y + p.h > by * TILE + TILE - 14) {
-      p.vy = -ph.SPRING_V; p.onGround = false; p.coyote = 0; p.jumping = false;
+      p.vy = -ph.SPRING_V / Math.sqrt(mass); p.onGround = false; p.coyote = 0; p.jumping = false;
       ev(sim, 'spring');
     } else if (tk === T.FLAG) {
       for (var fi = 0; fi < sim.flags.length; fi++) {
@@ -317,6 +442,28 @@
         }
       }
     }
+    // gravity pads (level 3), weight plates and doors
+    if (sim.pads && (tk === T.PADM || tk === T.PADA || tk === T.PADE)) {
+      var nb = PAD_BODY[tk];
+      if (nb !== sim.body) { var from = sim.body; setBody(sim, nb); ev(sim, 'gravity', { body: nb, from: from }); }
+    }
+    if (sim.plates.length && p.onGround && (tk === T.PLATEM || tk === T.PLATEE)) {
+      for (var qi = 0; qi < sim.plates.length; qi++) {
+        var pq = sim.plates[qi];
+        if (pq.c !== cx || pq.r !== by || pq.on) continue;
+        var weight = GRAVITY_MS2[sim.body] * sim.mass;                    // weight = mass x gravity: on the Moon you are too light to press it
+        if (weight >= (pq.need === 'earth' ? ph.PLATE_EARTH : ph.PLATE_MARS)) {
+          pq.on = true; var dg = sim.doors[pq.group];
+          if (dg) { dg.open = true; dg.cells.forEach(function (d) { sim.grid[d.r * sim.w + d.c] = T.AIR; }); }
+          ev(sim, 'door', { group: pq.group });
+        } else if (!pq.hinted) { pq.hinted = true; ev(sim, 'plate-light', { need: pq.need }); }
+      }
+    } else if (sim.plates.length) { for (var qj = 0; qj < sim.plates.length; qj++) sim.plates[qj].hinted = sim.plates[qj].hinted && (sim.plates[qj].c === cx && sim.plates[qj].r === by); }
+    // the Action button: pick up, drop, put in the bin, open the console
+    updateContext(sim);
+    if (input.act && !p.actPrev && sim.ctx.kind) doAction(sim);
+    p.actPrev = !!input.act;
+    if (sim.mode !== 'play') return;
     var hx0 = Math.floor((p.x + 2) / TILE), hx1 = Math.floor((p.x + p.w - 3) / TILE), hy0 = Math.floor((p.y + 4) / TILE), hy1 = Math.floor((p.y + p.h - 1) / TILE);
     for (var hy = hy0; hy <= hy1; hy++) for (var hx = hx0; hx <= hx1; hx++) {
       if (kindAt(sim, hx, hy) === T.HAZARD && p.y + p.h > hy * TILE + TILE - 18) hurt(sim, ph.OXY_HURT, hx * TILE + TILE / 2);
@@ -325,6 +472,10 @@
     for (i = 0; i < sim.rocks.length; i++) {
       it = sim.rocks[i];
       if (!it.taken && Math.abs(it.x - (p.x + p.w / 2)) < 16 && Math.abs(it.y - (p.y + p.h / 2)) < 20) { it.taken = true; sim.rocksGot++; sim.score += ph.PTS_ROCK; ev(sim, 'rock', { x: it.x, y: it.y }); }
+    }
+    for (i = 0; i < sim.cargo.length; i++) {
+      it = sim.cargo[i];
+      if (!it.taken && Math.abs(it.x - (p.x + p.w / 2)) < 18 && Math.abs(it.y - (p.y + p.h / 2)) < 22) { it.taken = true; sim.cargoGot++; sim.score += 20; ev(sim, 'cargo', { x: it.x, y: it.y }); }
     }
     for (i = 0; i < sim.canisters.length; i++) {
       it = sim.canisters[i];
@@ -351,7 +502,10 @@
     else if (!sim.lowWarned && sim.oxygen > 0) { sim.lowWarned = true; ev(sim, 'oxygen-low'); }
     if (p.y > sim.hpx + 48) { sim.falls++; sim.oxygen = Math.max(5, sim.oxygen - ph.OXY_FALL); ev(sim, 'fall'); respawn(sim, 'fall'); }
     else if (sim.oxygen <= 0) respawn(sim, 'oxygen');
-    if (sim.goalRect && overlap(p, sim.goalRect)) finish(sim);
+    if (sim.goalRect && !sim.launchLevel && overlap(p, sim.goalRect)) {
+      if (sim.hasBin && !sim.delivered) { if (!sim.needHint) { sim.needHint = true; ev(sim, 'need-sample'); } }
+      else finish(sim);
+    } else sim.needHint = false;
   }
 
   function bumpTile(sim, b) {
@@ -361,6 +515,11 @@
     var crate = null;
     for (var i = 0; i < sim.crates.length; i++) if (sim.crates[i].c === b.c && sim.crates[i].r === b.r) crate = sim.crates[i];
     if (crate) crate.used = true;
+    if (crate && crate.pool.length > 1) {          // a crate holds a few facts; it gives the first one this student has not found yet
+      var pick = crate.pool[0];
+      for (var pi = 0; pi < crate.pool.length; pi++) if (!(sim.known && sim.known(crate.pool[pi]))) { pick = crate.pool[pi]; break; }
+      crate.id = pick;
+    }
     sim.pending = crate ? crate.id : null;
     ev(sim, 'crate', { id: sim.pending, c: b.c, r: b.r });
     if (sim.pending) sim.mode = 'question';
@@ -382,7 +541,8 @@
     sim.result = {
       levelId: sim.level.id, time: Math.round(sim.time * 10) / 10, rocks: sim.rocksGot, rocksTotal: sim.rocksTotal,
       facts: sim.factsFound, factsTotal: sim.cratesTotal, factsRight: sim.factsRight, oxygen: oxy,
-      score: sim.score + ph.PTS_FINISH + oxy * ph.PTS_OXY
+      score: sim.score + ph.PTS_FINISH + oxy * ph.PTS_OXY,
+      cargo: sim.loaded, cargoTotal: sim.cargoTotal, sample: sim.hasBin ? sim.delivered : null
     };
     ev(sim, 'goal');
   }
@@ -404,11 +564,11 @@
   }
 
   // ── how far can the astronaut jump? (used by the level checker, the tests and any level builder) ──
-  function jumpStats(phys, body) {
+  function jumpStats(phys, body, mass) {
     phys = phys || PHYS;
-    var g = gravityFor(body || 'moon') * (phys.GRAVITY / MOON_GRAVITY);
-    return { gravity: g, height: phys.JUMP_V * phys.JUMP_V / (2 * g), airtime: 2 * phys.JUMP_V / g, distance: phys.MAX_RUN * 2 * phys.JUMP_V / g,
-             springHeight: phys.SPRING_V * phys.SPRING_V / (2 * g) };
+    var g = gravityFor(body || 'moon') * (phys.GRAVITY / MOON_GRAVITY), m = mass || 1, v = phys.JUMP_V / Math.sqrt(m), sv = phys.SPRING_V / Math.sqrt(m);
+    return { gravity: g, height: v * v / (2 * g), airtime: 2 * v / g, distance: phys.MAX_RUN * 2 * v / g,
+             springHeight: sv * sv / (2 * g), jumpV: v };
   }
 
   // ── personal bests, unlocking, the mission log: saved in localStorage under 'moongame-<uid>' ──
@@ -425,14 +585,14 @@
   function createStore(uid, storage) {
     var key = 'moongame-' + String(uid || 'guest'), mem = null;
     function ls() { try { return storage !== undefined ? storage : root.localStorage; } catch (e) { return null; } }
-    var data = { v: 1, best: {}, unlocked: [], facts: {}, mute: false };
+    var data = { v: 1, best: {}, unlocked: [], facts: {}, mute: false, done: false };
     try {
       var s = ls(), raw = s ? s.getItem(key) : null, got = raw ? JSON.parse(raw) : null;
       if (got && typeof got === 'object') {
         if (got.best && typeof got.best === 'object') data.best = got.best;
         if (Array.isArray(got.unlocked)) data.unlocked = got.unlocked.filter(function (x) { return typeof x === 'string'; });
         if (got.facts && typeof got.facts === 'object') data.facts = got.facts;
-        data.mute = got.mute === true;
+        data.mute = got.mute === true; data.done = got.done === true;
       }
     } catch (e) { /* unreadable or blocked: start fresh, in memory */ }
     function save() { try { var s2 = ls(); if (s2) s2.setItem(key, JSON.stringify(data)); } catch (e) { mem = data; } }
@@ -455,6 +615,8 @@
       },
       addFact: function (id, right) { if (typeof id !== 'string') return; var o = data.facts[id]; data.facts[id] = { right: !!(right || (o && o.right)), at: (o && o.at) || Date.now() }; save(); },
       facts: function () { return data.facts; },
+      markComplete: function () { data.done = true; save(); },          // all four missions finished
+      isComplete: function () { return data.done === true; },
       getMute: function () { return data.mute === true; },
       setMute: function (m) { data.mute = !!m; save(); }
     };
@@ -473,6 +635,13 @@
     if (typeof q.why !== 'string' || q.why.length < 5) bad.push('why missing');
     return bad;
   }
+  // how many facts of each topic this student has found: [{ topic, found, total }]
+  function topicCounts(list, topics, found) {
+    return topics.map(function (t) {
+      var all = list.filter(function (q) { return q.topic === t; });
+      return { topic: t, total: all.length, found: all.filter(function (q) { return found && Object.prototype.hasOwnProperty.call(found, q.id); }).length };
+    });
+  }
   function createQuestions(list) {
     var by = {};
     (list || []).forEach(function (q) { if (q && typeof q.id === 'string') by[q.id] = q; });
@@ -480,14 +649,16 @@
   }
 
   // ── the level checker ──
-  // Returns a list of problems (empty = fine). Checks the map is rectangular, has one start and one goal, uses only known
-  // characters, has a crate id for every '?', and that everything a student is meant to collect can be reached by the
-  // "maximum jump rule": the jump height and distance worked out from the physics numbers above, with a safety margin.
+  // Returns a list of problems (empty = fine). Checks: the map is rectangular, one start, one goal, only known characters, a fact for
+  // every crate, the pieces of each mechanic match up (case and bin, plates and doors, the launch console), and that everything a student
+  // is meant to reach CAN be reached by the "maximum jump rule" (the jump worked out from the physics numbers, with a safety margin)
+  // in every gravity the level can put you in. Then the no-softlock rules: from the start and from EVERY checkpoint flag (where you
+  // come back with the level's own gravity) the goal can be reached, and from every place you can get to the goal can still be reached.
   function validateLevel(level, questions, phys, debug) {
     var bad = [], rows = level.map;
     phys = phys || PHYS;
     if (!Array.isArray(rows) || !rows.length) return ['no map'];
-    var w = rows[0].length, allowed = '#-^?SC' + OTHER_CHARS;
+    var w = rows[0].length, allowed = '#-^?SC~D123wWBL' + OTHER_CHARS;
     rows.forEach(function (r, i) { if (r.length !== w) bad.push('row ' + i + ' has ' + r.length + ' characters, expected ' + w); });
     if (bad.length) return bad;
     var cnt = {};
@@ -496,73 +667,207 @@
     if (cnt.G !== 1) bad.push('needs exactly one goal G (has ' + (cnt.G || 0) + ')');
     var crates = level.crates || [];
     if ((cnt['?'] || 0) !== crates.length) bad.push('the map has ' + (cnt['?'] || 0) + ' crates but crates lists ' + crates.length);
-    crates.forEach(function (id) { if (questions && !questions.get(id)) bad.push('unknown question id ' + id); else if (questions) { var qb = validateQuestion(questions.get(id)); if (qb.length) bad.push('question ' + id + ': ' + qb.join(', ')); } });
+    crates.forEach(function (e) {
+      (Array.isArray(e) ? e : [e]).forEach(function (id) {
+        if (questions && !questions.get(id)) bad.push('unknown question id ' + id);
+        else if (questions) { var qb = validateQuestion(questions.get(id)); if (qb.length) bad.push('question ' + id + ': ' + qb.join(', ')); }
+      });
+      if (Array.isArray(e) && (e.length < 1 || e.length > 4)) bad.push('a crate pool needs 1 to 4 questions');
+    });
     if (!GRAVITY_MS2[level.body]) bad.push('unknown body ' + level.body);
+    if ((cnt.k || 0) > 1) bad.push('at most one sample case k');
+    if ((cnt.k || 0) !== (cnt.B || 0)) bad.push('the sample case k and the bin B must come as a pair (' + (cnt.k || 0) + ' k, ' + (cnt.B || 0) + ' B)');
+    if ((cnt.L || 0) > 1) bad.push('at most one launch console L');
+    if (cnt.L && !(cnt.x > 0)) bad.push('a launch console needs cargo crates x to load');
     if (bad.length) return bad;
 
-    var pl = parseLevel(level), H = pl.h, W = pl.w, grid = pl.grid;
-    var js = jumpStats(phys, level.body), up = Math.floor((js.height - 10) / TILE * 10) / 10;       // tiles one jump can rise, with a margin
-    function k(c, r) { if (c < 0 || c >= W) return T.SOLID; if (r < 0) return T.AIR; if (r >= H) return T.AIR; return grid[r * W + c]; }
-    function solid(c, r) { return isSolidKind(k(c, r)); }
-    function standable(c, r) { return r >= 0 && r < H && !solid(c, r) && (solid(c, r + 1) || k(c, r + 1) === T.ONEWAY) && k(c, r) !== T.HAZARD; }
-    // the farthest sideways (pixels, edge to edge) a jump from v can cover while rising `rise` pixels (negative = dropping)
-    function reachX(v, g, rise, speedKeep) {
-      var disc = v * v - 2 * g * rise;
-      if (disc < 0) return -1;
-      return phys.MAX_RUN * speedKeep * (v + Math.sqrt(disc)) / g;
+    var pl = parseLevel(level), H = pl.h, W = pl.w;
+    if (pl.plates.length !== pl.doorGroups.length) bad.push('weight plates (' + pl.plates.length + ') and doors (' + pl.doorGroups.length + ') must match');
+    if (bad.length) return bad;
+    var launchLevel = pl.consoles.length === 1;
+    var bodies = [level.body];
+    for (var gi = 0; gi < pl.grid.length; gi++) { var pb = PAD_BODY[pl.grid[gi]]; if (pb && bodies.indexOf(pb) < 0) bodies.push(pb); }
+    var STATS = {}; bodies.forEach(function (b) { STATS[b] = jumpStats(phys, b, 1); });
+
+    // the map as the checker sees it: moving platforms and seesaws count as one-way platforms where they can be (their ends)
+    function baseGrid(doorsOpen) {
+      var g = new Uint8Array(pl.grid);
+      pl.doorGroups.forEach(function (d, di) { if (doorsOpen === true || di < doorsOpen) d.cells.forEach(function (x) { g[x.r * W + x.c] = T.AIR; }); });   // true = all open; a number = that many doors (from the left) are open
+      function put(c, r) { if (c >= 0 && c < W && r >= 0 && r < H && g[r * W + c] === T.AIR) g[r * W + c] = T.ONEWAY; }
+      (level.movers || []).forEach(function (m) {
+        var n = Math.round(m.w), ax = m.axis === 'y';
+        for (var q = 0; q < n; q++) { put(m.x + q, m.y); if (ax) put(m.x + q, m.y + m.range); else put(m.x + m.range + q, m.y); }
+      });
+      (level.seesaws || []).forEach(function (s) { for (var q = 0; q < s.w; q++) put(s.x + q, s.y); });
+      return g;
     }
-    function canHop(a, b) {                          // can the astronaut get from standable cell a to standable cell b?
-      var launch = k(a.c, a.r) === T.SPRING, v = launch ? phys.SPRING_V : phys.JUMP_V, g = js.gravity;
-      var rise = (a.r - b.r) * TILE, gap = (Math.abs(a.c - b.c) - 1) * TILE;
-      if (rise > (launch ? js.springHeight : js.height) - 10) return false;
-      var rx = reachX(v, g, rise - 6, 0.8);
-      if (rx < 0 || gap > rx) return false;
-      // head room: nothing solid on the row above the higher of the two, between them
-      var top = Math.min(a.r, b.r) - 1, lo = Math.min(a.c, b.c), hi = Math.max(a.c, b.c);
-      for (var c = lo; c <= hi; c++) if (solid(c, top)) return false;
+    function model(doorsOpen, massFactor, bodyList) {
+      var grid = baseGrid(doorsOpen);
+      function k(c, r) { if (c < 0 || c >= W) return T.SOLID; if (r < 0 || r >= H) return T.AIR; return grid[r * W + c]; }
+      function solid(c, r) { return isSolidKind(k(c, r)); }
+      function standable(c, r) { return r >= 0 && r < H && !solid(c, r) && (solid(c, r + 1) || k(c, r + 1) === T.ONEWAY) && k(c, r) !== T.HAZARD; }
+      var cells = [], at = {};
+      for (var r = 0; r < H; r++) for (var c = 0; c < W; c++) if (standable(c, r)) { var cell = { c: c, r: r, i: cells.length }; cells.push(cell); at[c + ',' + r] = cell; }
+      var M = { grid: grid, k: k, solid: solid, cells: cells, at: at, bodies: bodyList, massFactor: massFactor, edges: {} };
+      function reachX(v, g, rise, keep) { var disc = v * v - 2 * g * rise; if (disc < 0) return -1; return phys.MAX_RUN * keep * (v + Math.sqrt(disc)) / g; }
+      function canHop(a, b, st) {
+        var launch = k(a.c, a.r) === T.SPRING, v = launch ? phys.SPRING_V / Math.sqrt(massFactor) : st.jumpV, g = st.gravity;
+        var rise = (a.r - b.r) * TILE, gap = (Math.abs(a.c - b.c) - 1) * TILE;
+        if (rise > (launch ? st.springHeight : st.height) - 10) return false;
+        var rx = reachX(v, g, rise - 6, 0.8);
+        if (rx < 0 || gap > rx) return false;
+        var top = Math.min(a.r, b.r) - 1, lo = Math.min(a.c, b.c), hi = Math.max(a.c, b.c);
+        for (var cc = lo; cc <= hi; cc++) if (solid(cc, top)) return false;
+        return true;
+      }
+      bodyList.forEach(function (bd) {
+        var st = jumpStats(phys, bd, massFactor), e = [];
+        for (var i = 0; i < cells.length; i++) {
+          var a = cells[i], list = [];
+          for (var j = 0; j < cells.length; j++) {
+            if (i === j) continue;
+            var b = cells[j];
+            if (Math.abs(a.c - b.c) > 12) continue;
+            if ((a.r === b.r && Math.abs(a.c - b.c) === 1) || canHop(a, b, st)) list.push(j);
+          }
+          e.push(list);
+        }
+        M.edges[bd] = e;
+      });
+      // a node is a cell number x a body number; arriving on a gravity pad sets the body
+      M.nb = bodyList.length;
+      M.padAt = function (cell) { return PAD_BODY[grid[cell.r * W + cell.c]] || null; };
+      M.next = function (node) {
+        var ci = Math.floor(node / M.nb), bi = node % M.nb, bd = bodyList[bi], out = [], list = M.edges[bd][ci];
+        for (var q = 0; q < list.length; q++) {
+          var to = cells[list[q]], pb = M.padAt(to), nbi = pb ? bodyList.indexOf(pb) : bi;
+          if (nbi >= 0) out.push(list[q] * M.nb + nbi);
+        }
+        return out;
+      };
+      M.nodeOf = function (c, r, bd) { var cell = at[c + ',' + r]; return cell ? cell.i * M.nb + bodyList.indexOf(bd) : -1; };
+      M.reach = function (starts) {
+        var seen = {}, q = [];
+        starts.forEach(function (s) { if (s >= 0 && !seen[s]) { seen[s] = true; q.push(s); } });
+        for (var h = 0; h < q.length; h++) M.next(q[h]).forEach(function (t) { if (!seen[t]) { seen[t] = true; q.push(t); } });
+        return seen;
+      };
+      return M;
+    }
+    function touches(M, a, c, r, st) {                 // standing on cell a, can the astronaut touch a thing in cell (c, r)?
+      var rise = (a.r - r) * TILE;
+      if (Math.abs(a.c - c) <= 1 && rise >= -TILE && rise <= (M.k(a.c, a.r) === T.SPRING ? st.springHeight : st.height) - 4) return true;
+      if (rise < 0 || rise > st.height - 4) return false;
+      var disc = st.jumpV * st.jumpV - 2 * st.gravity * rise;
+      if (disc < 0) return false;
+      var rx = phys.MAX_RUN * 0.8 * (st.jumpV + Math.sqrt(disc)) / st.gravity;
+      if ((Math.abs(a.c - c) - 1) * TILE > rx + 8) return false;
+      var lo = Math.min(a.c, c), hi = Math.max(a.c, c);
+      for (var x = lo; x <= hi; x++) if (M.solid(x, r)) return false;
       return true;
     }
-    var cells = [];
-    for (var r = 0; r < H; r++) for (var c = 0; c < W; c++) if (standable(c, r)) cells.push({ c: c, r: r, seen: false });
-    var at = {};
-    cells.forEach(function (x) { at[x.c + ',' + x.r] = x; });
-    var start = at[pl.spawn.c + ',' + pl.spawn.r];
-    if (!start) { bad.push('the start P is not standing on something'); return bad; }
-    start.seen = true;
-    var queue = [start], reach = [start];
-    while (queue.length) {
-      var a = queue.shift();
-      for (var j = 0; j < cells.length; j++) {
-        var b = cells[j];
-        if (b.seen) continue;
-        if ((a.r === b.r && Math.abs(a.c - b.c) === 1 && !solid(b.c, b.r)) || canHop(a, b)) { b.seen = true; queue.push(b); reach.push(b); }
-      }
+    function inSet(seen, M, cellsList) { return cellsList.some(function (a) { for (var q = 0; q < M.nb; q++) if (seen[a.i * M.nb + q]) return true; return false; }); }
+    function canFinish(M, startNode, goal) { var seen = M.reach([startNode]); for (var key in seen) if (goal[key]) return true; return false; }
+
+    var open = model(true, 1, bodies), shut = pl.plates.map(function (pq, i) { return model(i, 1, bodies); });   // shut[i]: doors 0..i-1 open, door i and the ones after it shut
+    var spawnCell = open.at[pl.spawn.c + ',' + pl.spawn.r];
+    if (!spawnCell) { bad.push('the start P is not standing on something'); return bad; }
+    var startOpen = open.nodeOf(pl.spawn.c, pl.spawn.r, level.body);
+    var fromSpawn = open.reach([startOpen]), fromShut = shut.map(function (M) { return M.reach([M.nodeOf(pl.spawn.c, pl.spawn.r, level.body)]); });
+    var reachCells = open.cells.filter(function (a) { return inSet(fromSpawn, open, [a]); });
+    if (debug) debug.reach = reachCells.map(function (a) { return [a.c, a.r]; });
+
+    function plateTargets(M, pq) {
+      var need = pq.need === 'earth' ? phys.PLATE_EARTH : phys.PLATE_MARS, t = {};
+      bodies.forEach(function (bd) { if (GRAVITY_MS2[bd] >= need) { var nd = M.nodeOf(pq.c, pq.r, bd); if (nd >= 0) t[nd] = true; } });
+      return t;
     }
-    if (debug) debug.reach = reach.map(function (a) { return [a.c, a.r]; });
-    function touchable(c, r) {                       // some reachable standing cell lets the player touch a thing in cell (c, r)
-      return reach.some(function (a) {
-        var rise = (a.r - r) * TILE;
-        if (Math.abs(a.c - c) <= 1 && rise >= -TILE && rise <= (k(a.c, a.r) === T.SPRING ? js.springHeight : js.height) - 4) return true;
-        if (rise < 0 || rise > js.height - 4) return false;
-        var rx = reachX(phys.JUMP_V, js.gravity, rise, 0.8);
-        return rx >= 0 && (Math.abs(a.c - c) - 1) * TILE <= rx + 8 && canSee(a, c, r);
-      });
+    pl.plates.forEach(function (pq, i) {
+      var t = plateTargets(shut[i], pq), ok = false;
+      for (var key in t) if (fromShut[i][key]) ok = true;
+      if (!ok) bad.push('weight plate ' + (i + 1) + ' at ' + pq.c + ',' + pq.r + ' cannot be pressed (not reachable in a heavy enough gravity)');
+      var dg = pl.doorGroups[i];
+      if (dg && dg.cells[0].c <= pq.c) bad.push('door ' + (i + 1) + ' must be to the right of its plate');
+    });
+    // things to collect (reachable in at least one gravity the player can be in, with every door open)
+    function touchable(c, r) {
+      return reachCells.some(function (a) { return bodies.some(function (bd) { return fromSpawn[a.i * open.nb + bodies.indexOf(bd)] && touches(open, a, c, r, STATS[bd]); }); });
     }
-    function canSee(a, c, r) { var lo = Math.min(a.c, c), hi = Math.max(a.c, c); for (var x = lo; x <= hi; x++) if (solid(x, r)) return false; return true; }
-    pl.rocks.forEach(function (x) { if (solid(x.c, x.r)) bad.push('rock inside the ground at ' + x.c + ',' + x.r); else if (!touchable(x.c, x.r)) bad.push('rock at ' + x.c + ',' + x.r + ' cannot be reached'); });
+    pl.rocks.forEach(function (x) { if (open.solid(x.c, x.r)) bad.push('rock inside the ground at ' + x.c + ',' + x.r); else if (!touchable(x.c, x.r)) bad.push('rock at ' + x.c + ',' + x.r + ' cannot be reached'); });
     pl.canisters.forEach(function (x) { if (!touchable(x.c, x.r)) bad.push('oxygen canister at ' + x.c + ',' + x.r + ' cannot be reached'); });
+    pl.cargo.forEach(function (x) { if (!touchable(x.c, x.r)) bad.push('cargo crate at ' + x.c + ',' + x.r + ' cannot be reached'); });
     pl.crates.forEach(function (x) {
-      // from below: some reachable cell in the crate's column (or the one next to it) with room to rise up to the crate
-      var ok = reach.some(function (a) {
+      var ok = reachCells.some(function (a) {
         if (Math.abs(a.c - x.c) > 1 || a.r <= x.r) return false;
-        var need = (a.r - x.r) * TILE - phys.PLAYER_H;                                // how far the head must rise
-        return need <= js.height - 6 && !solid(x.c, x.r + 1);
+        var need = (a.r - x.r) * TILE - phys.PLAYER_H;
+        return bodies.some(function (bd) { return fromSpawn[a.i * open.nb + bodies.indexOf(bd)] && need <= STATS[bd].height - 6; }) && !open.solid(x.c, x.r + 1);
       });
       if (!ok) bad.push('crate at ' + x.c + ',' + x.r + ' cannot be bumped from below');
     });
-    if (!touchable(pl.goal.c, pl.goal.r)) bad.push('the goal cannot be reached');
-    var enemyOk = pl.bots.every(function (b) { return solid(b.c, b.r + 1) || k(b.c, b.r + 1) === T.ONEWAY; });
-    if (!enemyOk) bad.push('a dust bot is not standing on the ground');
+    pl.bots.concat(pl.rollers).forEach(function (b) { if (!(open.solid(b.c, b.r + 1) || open.k(b.c, b.r + 1) === T.ONEWAY)) bad.push('an enemy at ' + b.c + ',' + b.r + ' is not standing on the ground'); });
+
+    // the goal: the lander (touch it) or, in a launch level, the console
+    var goalCells, goalSet = {};
+    if (launchLevel) { var cn = pl.consoles[0]; goalCells = open.cells.filter(function (a) { return Math.abs(a.c - cn.c) <= 1 && a.r === cn.r; }); }
+    else goalCells = open.cells.filter(function (a) { return bodies.some(function (bd) { return touches(open, a, pl.goal.c, pl.goal.r, STATS[bd]); }); });
+    goalCells.forEach(function (a) { for (var q = 0; q < open.nb; q++) goalSet[a.i * open.nb + q] = true; });
+    if (!inSet(fromSpawn, open, goalCells)) bad.push(launchLevel ? 'the launch console cannot be reached' : 'the goal cannot be reached');
+    if (bad.length) return bad;
+
+    // ── no softlocks: from every place you can get to, the goal can still be reached ──
+    var stuck = 0, firstStuck = null, key;
+    for (key in fromSpawn) { if (!canFinish(open, Number(key), goalSet)) { stuck++; if (!firstStuck) firstStuck = open.cells[Math.floor(Number(key) / open.nb)]; } }
+    if (stuck) bad.push('softlock: ' + stuck + ' places cannot reach the goal (for example ' + firstStuck.c + ',' + firstStuck.r + ')');
+    // while a door is still shut, every place before it must still be able to get back to its plate
+    pl.plates.forEach(function (pq, i) {
+      var dg = pl.doorGroups[i]; if (!dg) return;
+      var targets = plateTargets(shut[i], pq), lost = 0, ex = null;
+      for (var kk in fromShut[i]) {
+        var cl = shut[i].cells[Math.floor(Number(kk) / shut[i].nb)];
+        if (cl.c >= dg.cells[0].c) continue;
+        if (!canFinish(shut[i], Number(kk), targets)) { lost++; if (!ex) ex = cl; }
+      }
+      if (lost) bad.push('softlock: ' + lost + ' places before door ' + (i + 1) + ' cannot get to its plate (for example ' + ex.c + ',' + ex.r + ')');
+    });
+    // every checkpoint flag: coming back there (with the level's own gravity) must be enough to finish
+    pl.flags.forEach(function (f) {
+      var nd = open.nodeOf(f.c, f.r, level.body);
+      if (nd < 0) { bad.push('the checkpoint flag at ' + f.c + ',' + f.r + ' is not standing on something'); return; }
+      if (!fromSpawn[nd]) bad.push('the checkpoint flag at ' + f.c + ',' + f.r + ' cannot be reached');
+      if (!canFinish(open, nd, goalSet)) bad.push('softlock: from the checkpoint at ' + f.c + ',' + f.r + ' the goal cannot be reached');
+      pl.plates.forEach(function (pq, i) {
+        var dg = pl.doorGroups[i];
+        if (!dg || dg.cells[0].c <= f.c) return;
+        var nc = shut[i].nodeOf(f.c, f.r, level.body);
+        if (nc < 0 || !canFinish(shut[i], nc, plateTargets(shut[i], pq))) bad.push('softlock: from the checkpoint at ' + f.c + ',' + f.r + ' plate ' + (i + 1) + ' cannot be reached to open door ' + (i + 1));
+      });
+    });
+
+    // ── the sample case (level 2): it must be possible to carry it to the bin, and carrying it must never trap you ──
+    if (pl.cases.length && pl.bins.length) {
+      var cs = pl.cases[0], bn = pl.bins[0], single = [level.body];
+      var base = model(true, 1, single), carry = model(true, 1 + phys.CARGO_MASS, single);
+      var binCells = carry.cells.filter(function (a) { return Math.abs(a.c - bn.c) <= 1 && a.r === bn.r; });
+      if (!base.at[cs.c + ',' + cs.r]) bad.push('the sample case is not standing on something');
+      else if (!binCells.length) bad.push('the bin is not standing on something');
+      else {
+        var R = carry.reach([carry.nodeOf(cs.c, cs.r, level.body)]), okBin = false, key2;
+        binCells.forEach(function (a) { if (R[a.i]) okBin = true; });
+        if (!okBin) bad.push('carrying the sample case (heavier: lower jumps) you cannot get from the case to the bin');
+        var binSet = {}; binCells.forEach(function (a) { binSet[a.i] = true; });
+        var lostCarry = 0;
+        for (key2 in R) { if (!canFinish(carry, Number(key2), binSet)) lostCarry++; }
+        if (lostCarry) bad.push('softlock: carrying the case, ' + lostCarry + ' places cannot get to the bin');
+        // anywhere the case can be put down, you (not carrying) can come back for it from the start and from every flag
+        var starts = [base.nodeOf(pl.spawn.c, pl.spawn.r, level.body)];
+        pl.flags.forEach(function (f) { starts.push(base.nodeOf(f.c, f.r, level.body)); });
+        starts.forEach(function (st2) {
+          var rb = base.reach([st2]), missing = 0;
+          for (key2 in R) if (!rb[key2]) missing++;
+          if (st2 >= 0 && missing) bad.push('softlock: from ' + base.cells[Math.floor(st2 / base.nb)].c + ',' + base.cells[Math.floor(st2 / base.nb)].r + ' you cannot get back to ' + missing + ' places where the case can be put down');
+        });
+      }
+    }
     return bad;
   }
 
@@ -600,7 +905,7 @@
     PHYS: PHYS, ENEMY_RANGE: ENEMY_RANGE, T: T, parseLevel: parseLevel, createSim: createSim, moveX: moveX, moveY: moveY, boxHitsSolid: boxHitsSolid,
     createCamera: createCamera, updateCamera: updateCamera, jumpStats: jumpStats,
     mergeBest: mergeBest, createStore: createStore, validateQuestion: validateQuestion, createQuestions: createQuestions, validateLevel: validateLevel,
-    gateView: gateView, createPet: createPet, updatePet: updatePet, petHop: petHop, petSnap: petSnap, PET_DELAY: PET_DELAY
+    launchCheck: launchCheck, topicCounts: topicCounts, gateView: gateView, createPet: createPet, updatePet: updatePet, petHop: petHop, petSnap: petSnap, PET_DELAY: PET_DELAY
   };
 
   // What the lock screen should show. in: { preview, ok, failed, cached, earned, waited } -> 'preview' | 'counting' | 'error' | 'locked' | 'open'

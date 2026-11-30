@@ -18,9 +18,10 @@
     user: null, uid: null, preview: false, opened: false, store: null, screen: 'gate',     // gate | menu | log | play
     equipped: null, avatarLoaded: false, hasPet: false,
     levelIndex: -1, sim: null, cam: MG.createCamera(), pet: null, paused: false, overlay: null,           // overlay: null | pause | question | summary
-    gate: 'counting', waited: false, tb: null, muted: false, questionId: null, answered: false, lastResult: null
+    gate: 'counting', waited: false, actTap: false, tb: null, muted: false, questionId: null, answered: false, lastResult: null
   };
-  var keys = { left: false, right: false, jump: false }, touch = { left: 0, right: 0, jump: 0 }, input = { left: false, right: false, jump: false };
+  var keys = { left: false, right: false, jump: false, act: false }, touch = { left: 0, right: 0, jump: 0, act: 0 }, input = { left: false, right: false, jump: false, act: false };
+  function resetInput() { keys.left = keys.right = keys.jump = keys.act = false; touch.left = touch.right = touch.jump = touch.act = 0; clearTouchUi(); }
   var renderer = null, canvas = $('game'), raf = 0, last = 0, acc = 0, clock = 0, hudSeen = {};
 
   // ── live region: short sentences for screen readers ──
@@ -47,7 +48,8 @@
     stomp: function () { blip(240, 90, 0.16, 'sawtooth', 0.06); }, hurt: function () { blip(220, 70, 0.3, 'sawtooth', 0.07); },
     fact: function () { blip(520, 780, 0.12, 'triangle', 0.06); setTimeout(function () { blip(780, 1040, 0.16, 'triangle', 0.06); }, 110); },
     oxygen: function () { blip(500, 900, 0.18, 'sine', 0.07); }, spring: function () { blip(200, 900, 0.25, 'sine', 0.06); },
-    check: function () { blip(660, 880, 0.12, 'triangle', 0.05); }, win: function () { [523, 659, 784, 1046].forEach(function (f, i) { setTimeout(function () { blip(f, f, 0.18, 'triangle', 0.06); }, i * 130); }); }
+    check: function () { blip(660, 880, 0.12, 'triangle', 0.05); }, grav: function () { blip(180, 520, 0.28, 'sine', 0.06); }, pick: function () { blip(420, 640, 0.1, 'triangle', 0.05); }, door: function () { blip(300, 900, 0.3, 'sawtooth', 0.04); },
+    launch: function () { blip(120, 700, 1.6, 'sawtooth', 0.05); }, win: function () { [523, 659, 784, 1046].forEach(function (f, i) { setTimeout(function () { blip(f, f, 0.18, 'triangle', 0.06); }, i * 130); }); }
   };
   function applyMuteUi() {
     var m = U.muted;
@@ -111,6 +113,9 @@
 
   // ── the student's avatar: the same read the shop uses (avatars/{uid}); none = the default one; a failed read = the default one ──
   var SUIT = { 'outfit-shirt': '#3a8fe8', 'outfit-hoodie': '#7a5bd8', 'outfit-jersey': '#e8402a', 'outfit-labcoat': '#9fd0ff', 'outfit-overalls': '#2a6fd0', 'outfit-party': '#a64bd6', 'outfit-spacesuit': '#f2a81f', 'outfit-hero': '#d7263d', 'outfit-armor': '#f2c230' };
+  // A head covering drawn INSIDE the helmet visor (a hijab, for example). Today nothing is drawn. Later: return the id of the equipped
+  // covering here (for example n.hat when it names a covering) and register how to paint it with MoonRender.addCover(id, fn).
+  function coverFor(n) { var id = n && n.hat; return id && window.MoonRender && window.MoonRender.hasCover(id) ? id : null; }
   function svgImage(svg, cb) {
     var img = new Image();
     img.onload = function () { cb(img); };
@@ -125,7 +130,7 @@
       var got = { head: null, pet: null }, left = n.pet ? 2 : 1;
       function done() {
         if (--left > 0) return;
-        renderer.setAvatar({ head: got.head, pet: got.pet, suit: SUIT[n.outfit] || '#3a8fe8' });
+        renderer.setAvatar({ head: got.head, pet: got.pet, suit: SUIT[n.outfit] || '#3a8fe8', cover: coverFor(n) });
         U.spritesReady = true;
       }
       svgImage(AV.headSvg(n), function (img) { got.head = img; done(); });
@@ -173,8 +178,17 @@
       b.addEventListener('click', function () { if (open) { unlockAudio(); startLevel(i); } else say('This mission is locked. Finish the one before it first.'); });
       box.appendChild(b);
     });
-    show($('soon'), LEVELS.length < 4);
+    show($('soon'), LEVELS.length < 4); show($('done-row'), U.store.isComplete());
     var f = box.querySelector('.lvl:not([aria-disabled])'); if (f) safe(function () { f.focus({ preventScroll: true }); });
+  }
+  // 'Forces 3 of 6': the facts found so far, by topic
+  function renderChips(box) {
+    box.textContent = '';
+    MG.topicCounts(Q.all(), TOPICS, U.store.facts()).forEach(function (t) {
+      var c = mk('span', 'chip' + (t.found === t.total && t.total ? ' full' : ''), t.topic + ' ' + t.found + ' of ' + t.total);
+      c.setAttribute('data-topic', t.topic);
+      box.appendChild(c);
+    });
   }
   function showLog() {
     setScreen('log');
@@ -194,7 +208,8 @@
       });
     });
     txt($('log-count'), 'Facts found: ' + found + ' of ' + Q.all().length);
-    if (!found) list.appendChild(mk('div', 'empty', 'No facts yet. Hit the ? crates from below to find facts.'));
+    renderChips($('log-topics'));
+    if (!found) list.appendChild(mk('div', 'empty', 'No facts yet. Hit the teal fact crates (with the white i) from below to find facts.'));
     safe(function () { $('log-back').focus({ preventScroll: true }); });
   }
 
@@ -202,23 +217,67 @@
   function startLevel(i) {
     var lv = LEVELS[i]; if (!lv) return;
     closeOverlay();
-    U.levelIndex = i; U.sim = MG.createSim(lv); U.paused = false; U.answered = false;
+    U.levelIndex = i; U.sim = MG.createSim(lv, { known: function (id) { return !!(U.store && U.store.facts()[id]); } }); U.paused = false; U.answered = false;
     U.pet = U.hasPet ? MG.createPet(U.sim) : null;
     MG.updateCamera(U.sim, U.cam, DT, true);
     hudSeen = {};
     setScreen('play');
-    txt($('h-name'), 'Mission ' + (i + 1) + ': ' + lv.name);
-    fit(); renderer.setLevel(U.sim);
+    txt($('h-name'), (i + 1) + ': ' + lv.name); $('h-name').setAttribute('aria-label', 'Mission ' + (i + 1) + ': ' + lv.name); $('h-name').setAttribute('title', 'Mission ' + (i + 1) + ': ' + lv.name);
+    setupHud2(); fit(); renderer.setLevel(U.sim);
     updateHud(true);
-    keys.left = keys.right = keys.jump = false; touch.left = touch.right = touch.jump = 0; clearTouchUi();
+    resetInput();
     acc = 0; last = 0;
     startLoop(); focusGame();
     say('Mission ' + (i + 1) + ', ' + lv.name + '. Go!');
   }
+  // the second HUD row: only the things this level has (gravity, mass, case, cargo)
+  var hud2 = { sim: null, body: '', mass: 0, carry: null, cargo: -1, kind: '', label: '', msgT: 0 };
+  function setupHud2() {
+    var s = U.sim, any = false;
+    function on(id, v) { show($(id), v); if (v) any = true; }
+    hud2 = { sim: s, body: '', mass: 0, carry: null, cargo: -1, kind: '#', label: '', msgT: 0 };
+    on('h-grav', s.pads > 0); on('h-jump', s.pads > 0); on('h-weight', s.pads > 0); on('h-massnote', s.pads > 0);
+    on('h-mass', false); on('h-case', !!s.sample); on('h-cargo', s.cargoTotal > 0);
+    show($('hud2'), any || !!s.sample);
+    show($('t-act'), !!s.sample || s.launchLevel);
+    show($('msg'), false); show($('prompt'), false);
+    clearTimeout(msgTimer);
+  }
+  var msgTimer = 0;
+  function flash(text, ms) {
+    var m = $('msg'); txt(m, text); show(m, true); say(text);
+    clearTimeout(msgTimer); msgTimer = setTimeout(function () { show(m, false); }, ms || 2600);
+  }
+  function touchy() { return document.body.classList.contains('has-touch') || !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); }
+  var BODY_NAME = { moon: 'Moon', mars: 'Mars', earth: 'Earth' };
+  function updateHud2() {
+    var s = U.sim, ph = s.phys;
+    if (s.pads > 0 && hud2.body !== s.body) {
+      hud2.body = s.body;
+      txt($('h-grav-txt'), 'Gravity: ' + BODY_NAME[s.body] + ' ' + MG.GRAVITY_MS2[s.body] + ' m/s²');
+      var jf = MG.jumpStats(ph, s.body, 1).height / MG.jumpStats(ph, 'moon', 1).height, wf = MG.GRAVITY_MS2[s.body] / MG.GRAVITY_MS2.earth;
+      $('h-jump-fill').style.transform = 'scaleX(' + Math.min(1, jf).toFixed(3) + ')'; $('h-jump-bar').setAttribute('aria-valuenow', String(Math.round(jf * 100)));
+      $('h-weight-fill').style.transform = 'scaleX(' + wf.toFixed(3) + ')'; $('h-weight-bar').setAttribute('aria-valuenow', String(Math.round(wf * 100)));
+    }
+    if (s.sample && hud2.carry !== s.carrying) { hud2.carry = s.carrying; show($('h-mass'), s.carrying); $('h-mass').setAttribute('aria-label', 'Mass plus. You are carrying the case.'); txt($('h-mass'), 'Mass +'); }
+    if (s.sample) {
+      var ct = s.delivered ? 'Sample case: in the bin ✓' : (s.carrying ? 'Sample case: carrying it' : 'Sample case: find it');
+      if (hud2.cs !== ct) { hud2.cs = ct; txt($('h-case'), ct); }
+    }
+    if (s.cargoTotal > 0 && hud2.cargo !== s.cargoGot) { hud2.cargo = s.cargoGot; txt($('h-cargo'), 'Cargo ' + s.cargoGot + ' of ' + s.cargoTotal); }
+    // what the Action button would do
+    var k = s.mode === 'play' ? s.ctx.kind : '';
+    if (hud2.kind !== k) {
+      hud2.kind = k;
+      var pr = $('prompt');
+      if (k) { txt(pr, (touchy() ? 'Tap ACTION: ' : 'Press E: ') + s.ctx.label); show(pr, true); } else show(pr, false);
+      var tb = $('t-act'); tb.setAttribute('data-on', k ? '1' : '0'); txt(tb, k ? s.ctx.label.toUpperCase() : 'ACTION'); tb.setAttribute('aria-label', k ? s.ctx.label : 'Action');
+    }
+  }
   function focusGame() { safe(function () { if (document.activeElement && document.activeElement !== canvas) document.activeElement.blur(); canvas.focus({ preventScroll: true }); }); }
   function startLoop() { if (!raf) raf = requestAnimationFrame(frame); }
   function stopLoop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
-  function running() { return U.screen === 'play' && !U.paused && !U.overlay && U.sim && U.sim.mode === 'play' && document.visibilityState !== 'hidden'; }
+  function running() { return U.screen === 'play' && !U.paused && !U.overlay && U.sim && (U.sim.mode === 'play' || U.sim.mode === 'launch') && document.visibilityState !== 'hidden'; }
 
   function frame(ts) {
     raf = requestAnimationFrame(frame);
@@ -237,7 +296,7 @@
   }
   function tick() {
     var sim = U.sim;
-    input.left = keys.left || touch.left > 0; input.right = keys.right || touch.right > 0; input.jump = keys.jump || touch.jump > 0;
+    input.left = keys.left || touch.left > 0; input.right = keys.right || touch.right > 0; input.jump = keys.jump || touch.jump > 0; input.act = keys.act || touch.act > 0 || U.actTap; U.actTap = false;      // a quick tap of the Action key still counts for one step
     sim.step(input);
     var p = sim.p;
     renderer.stride += Math.abs(p.vx) * DT / 11;
@@ -256,12 +315,25 @@
       else if (e.type === 'respawn') { snap = true; say(e.why === 'oxygen' ? 'You ran out of oxygen. Back at the last flag with a new tank.' : 'Back at the last flag.'); }
       else if (e.type === 'crate') SFX.rock();
       else if (e.type === 'goal') SFX.win();
+      else if (e.type === 'gravity') {
+        SFX.grav(); if (!reduced) renderer.flash(0.15); renderer.burst(p.x + p.w / 2, p.y + p.h, 'spark', 10);
+        flash(e.reset ? 'Back to Moon gravity.' : 'Gravity: ' + BODY_NAME[e.body] + '. Your jump is ' + (e.body === 'moon' ? 'big' : e.body === 'mars' ? 'smaller' : 'tiny') + '.', 2400);
+      }
+      else if (e.type === 'plate-light') flash(e.need === 'earth' ? 'Too light! This plate needs Earth gravity. Weight is mass times gravity.' : 'Too light! This plate needs Mars or Earth gravity.', 3600);
+      else if (e.type === 'door') { SFX.door(); renderer.shake(0.15); flash('The plate clicked. A door is open!', 2600); }
+      else if (e.type === 'pickup') { SFX.pick(); flash('You picked up the sample case. Your mass is bigger now.', 2800); }
+      else if (e.type === 'drop') { SFX.pick(); flash('You put the case down. Your mass is back to normal.', 2400); }
+      else if (e.type === 'deliver') { SFX.fact(); renderer.burst(p.x + 10, p.y, 'spark', 14); flash('Sample delivered! +' + sim.phys.PTS_SAMPLE + ' points.', 2800); }
+      else if (e.type === 'need-sample') flash('The lander needs the sample case first. Put it in the bin.', 3200);
+      else if (e.type === 'cargo') { SFX.rock(); renderer.burst(e.x, e.y, 'stomp', 6); say('Cargo crate ' + sim.cargoGot + ' of ' + sim.cargoTotal + '.'); }
+      else if (e.type === 'launch') { SFX.launch(); renderer.shake(2.4); say('Three, two, one. Lift off!'); }
     }
     sim.events.length = 0;
     MG.updateCamera(sim, U.cam, DT, snap);
     if (snap && U.pet) MG.petSnap(U.pet, sim);
     updateHud(false);
     if (sim.mode === 'question') openQuestion(sim.pending);
+    else if (sim.mode === 'console') openConsole();
     else if (sim.mode === 'done') openSummary();
   }
   function updateHud(force) {
@@ -274,6 +346,8 @@
     v = 'Rocks ' + s.rocksGot + ' of ' + s.rocksTotal; if (force || hudSeen.r !== v) { hudSeen.r = v; txt($('h-rocks'), v); }
     v = 'Facts ' + s.factsFound + ' of ' + s.cratesTotal; if (force || hudSeen.f !== v) { hudSeen.f = v; txt($('h-facts'), v); }
     v = 'Score ' + s.score; if (force || hudSeen.s !== v) { hudSeen.s = v; txt($('h-score'), v); }
+    if (force) { hud2.body = ''; hud2.cargo = -1; hud2.carry = null; hud2.cs = ''; hud2.kind = '#'; }
+    updateHud2();
   }
 
   // ── fitting the stage to the window: 16:9, a whole-ish scale, device pixel ratio capped at 2 ──
@@ -287,12 +361,12 @@
     var hintH = portrait ? 34 : 0;
     var availW = Math.min(vw - 16, 1400);
     for (var pass = 0; pass < 2; pass++) {                  // the HUD bar wraps when it is narrow, so measure it again after sizing it
-      var availH = vh - top - hud.offsetHeight - touchH - hintH - 12;
+      var h2 = $('hud2'), h2h = h2.hidden ? 0 : h2.offsetHeight, availH = vh - top - hud.offsetHeight - h2h - touchH - hintH - 12;
       var s = Math.min(availW / VW, availH / VH);
       if (!(s > 0.3)) s = 0.3;
       if (s >= 2) s = Math.floor(s * 2) / 2;
       w = Math.floor(VW * s); h = Math.floor(VH * s);
-      hud.style.width = w + 2 + 'px';
+      hud.style.width = w + 2 + 'px'; h2.style.width = w + 2 + 'px';
     }
     renderer.resize(w, h, window.devicePixelRatio || 1);
     box.style.width = w + 'px';
@@ -304,12 +378,12 @@
   var lastFocus = null;
   function openOverlay(name, firstBtn) {
     U.overlay = name; lastFocus = document.activeElement;
-    keys.left = keys.right = keys.jump = false; touch.left = touch.right = touch.jump = 0; clearTouchUi();
+    resetInput();
     var el = $('ov-' + name); show(el, true);
     if (firstBtn) safe(function () { firstBtn.focus(); });
   }
   function closeOverlay() {
-    ['pause', 'question', 'summary'].forEach(function (n) { show($('ov-' + n), false); });
+    ['pause', 'question', 'summary', 'console', 'mission'].forEach(function (n) { show($('ov-' + n), false); });
     U.overlay = null;
     acc = 0; last = 0;
     if (U.screen === 'play') focusGame();
@@ -379,27 +453,105 @@
     var m = U.store.recordResult(lv.id, r, next ? next.id : null);
     U.lastResult = { result: r, best: m.best, isNew: m.isNew };
     var rows = $('s-rows'); rows.textContent = '';
-    [['Time', fmtTime(r.time)], ['Moon rocks', r.rocks + ' of ' + r.rocksTotal], ['Facts found', r.facts + ' of ' + r.factsTotal], ['Oxygen left', r.oxygen + '%'], ['Score', String(r.score)]].forEach(function (row) {
+    var lines = [['Time', fmtTime(r.time)], ['Moon rocks', r.rocks + ' of ' + r.rocksTotal], ['Facts found', r.facts + ' of ' + r.factsTotal]];
+    if (r.sample !== null && r.sample !== undefined) lines.push(['Sample case', r.sample ? 'In the bin' : 'Not delivered']);
+    if (r.cargoTotal) lines.push(['Cargo launched', r.cargo + ' of ' + r.cargoTotal]);
+    lines.push(['Oxygen left', r.oxygen + '%'], ['Score', String(r.score)]);
+    lines.forEach(function (row) {
       var tr = document.createElement('tr'); tr.appendChild(mk('td', null, row[0])); tr.appendChild(mk('td', null, row[1])); rows.appendChild(tr);
     });
-    txt($('s-sub'), lv.name + ' is done. The lander is ready!');
+    txt($('s-sub'), lv.id === 'l4' ? 'Lift off! The rocket is on its way.' : lv.name + ' is done. The lander is ready!');
     var nb = [];
     if (m.isNew.first) nb.push('First time done! This is your personal best.'); else {
       if (m.isNew.score) nb.push('New best score!'); if (m.isNew.time) nb.push('New best time!'); if (m.isNew.facts) nb.push('More facts than ever!');
     }
     txt($('s-best'), nb.join(' '));
-    show($('s-next'), !!next);
-    openOverlay('summary', next ? $('s-next') : $('s-again'));
+    var last = !next;
+    if (last && U.store) U.store.markComplete();
+    txt($('s-next'), last ? 'Mission report ▶' : 'Next mission ▶');
+    show($('s-next'), !!next || (last && LEVELS.length > 1));
+    openOverlay('summary', (next || (last && LEVELS.length > 1)) ? $('s-next') : $('s-again'));
     say('Mission complete. Score ' + r.score + '. ' + nb.join(' '));
   }
 
+  // ── the launch console ──
+  var CON = { n: 0, setting: 3, scale: 1 };
+  function openConsole() {
+    var s = U.sim, ph = s.phys;
+    CON.n = s.cargoGot; CON.setting = Math.min(3, ph.THRUST_SETTINGS);
+    CON.scale = Math.max(ph.THRUST_STEP * ph.THRUST_SETTINGS, ph.ROCKET_WEIGHT + s.cargoTotal * ph.CRATE_WEIGHT) * 1.04;
+    txt($('c-status'), ''); $('c-status').classList.remove('go');
+    txt($('c-crates-label'), 'Cargo crates to load (you have ' + s.cargoGot + ')');
+    updateConsole(); consoleSay(consoleResult(), false);
+    openOverlay('console', $('c-go'));
+    say('Launch console. Thrust has to be bigger than weight to lift off.');
+  }
+  function consoleResult() { return MG.launchCheck(CON.n, CON.setting, U.sim.phys); }
+  function updateConsole() {
+    var s = U.sim, ph = s.phys, r = consoleResult();
+    txt($('c-crates-n'), String(CON.n)); txt($('c-thr-n'), String(CON.setting));
+    $('c-thrust-fill').style.transform = 'scaleX(' + Math.min(1, r.thrust / CON.scale).toFixed(3) + ')'; $('c-weight-fill').style.transform = 'scaleX(' + Math.min(1, r.weight / CON.scale).toFixed(3) + ')';
+    $('c-thrust').setAttribute('aria-valuenow', String(CON.setting)); $('c-thrust').setAttribute('aria-valuemax', String(ph.THRUST_SETTINGS)); $('c-thrust').setAttribute('aria-valuetext', 'Thrust setting ' + CON.setting + ' of ' + ph.THRUST_SETTINGS);
+    $('c-weight').setAttribute('aria-valuenow', String(CON.n)); $('c-weight').setAttribute('aria-valuemax', String(s.cargoTotal)); $('c-weight').setAttribute('aria-valuetext', 'Weight: the rocket and ' + CON.n + ' crates. ' + (r.state === 'lift' ? 'Thrust is bigger.' : 'Weight is as big or bigger.'));
+    $('c-crates-minus').disabled = CON.n <= 0; $('c-crates-plus').disabled = CON.n >= s.cargoGot;
+    $('c-thr-minus').disabled = CON.setting <= 1; $('c-thr-plus').disabled = CON.setting >= ph.THRUST_SETTINGS;
+  }
+  function consoleSay(r, tried) {
+    var el = $('c-status'), msg;
+    if (r.state === 'lift') msg = 'Thrust is bigger than weight. Ready for lift off!';
+    else if (r.state === 'balanced') msg = 'Thrust and weight are the same size. The forces are balanced, so nothing changes and the rocket stays on the pad. Take out a crate or add thrust.';
+    else msg = 'Weight is bigger than thrust. The rocket stays on the pad. Take out a crate, or add thrust.';
+    txt(el, (tried && r.state !== 'lift' ? 'Not yet. ' : '') + msg); el.classList.toggle('go', r.state === 'lift');
+  }
+  function consoleChange(what, d) {
+    var ph = U.sim.phys;
+    if (what === 'n') CON.n = Math.max(0, Math.min(U.sim.cargoGot, CON.n + d)); else CON.setting = Math.max(1, Math.min(ph.THRUST_SETTINGS, CON.setting + d));
+    updateConsole(); consoleSay(consoleResult(), false);
+  }
+  function consoleLaunch() {
+    var r = U.sim.launch(CON.n, CON.setting);
+    U.sim.events.length = 0;
+    consoleSay(r, true);
+    if (r.started) { SFX.launch(); closeOverlay(); say('Three, two, one. Lift off!'); }
+  }
+  function consoleBack() { U.sim.resume(); closeOverlay(); }
+  $('c-crates-minus').addEventListener('click', function () { consoleChange('n', -1); });
+  $('c-crates-plus').addEventListener('click', function () { consoleChange('n', 1); });
+  $('c-thr-minus').addEventListener('click', function () { consoleChange('t', -1); });
+  $('c-thr-plus').addEventListener('click', function () { consoleChange('t', 1); });
+  $('c-go').addEventListener('click', consoleLaunch);
+  $('c-back').addEventListener('click', consoleBack);
+
+  // ── the mission report: all four missions done ──
+  function openMission() {
+    closeOverlay();
+    renderChips($('m-topics'));
+    var rows = $('m-rows'); rows.textContent = '';
+    var total = 0;
+    LEVELS.forEach(function (lv, i) {
+      var b = U.store.getBest(lv.id), tr = document.createElement('tr');
+      tr.appendChild(mk('td', null, 'Mission ' + (i + 1) + ': ' + lv.name));
+      tr.appendChild(mk('td', null, b ? 'Score ' + b.score + ' · ' + fmtTime(b.time) + ' · Facts ' + b.facts + ' of ' + countCrates(lv) : 'Not played'));
+      if (b) total += b.score;
+      rows.appendChild(tr);
+    });
+    var tr2 = document.createElement('tr'); tr2.appendChild(mk('td', null, 'All missions')); tr2.appendChild(mk('td', null, 'Score ' + total)); rows.appendChild(tr2);
+    openOverlay('mission', $('m-again'));
+    say('Mission complete. You finished all four missions.');
+  }
+  function countCrates(lv) { return (lv.crates || []).length; }
+  $('m-again').addEventListener('click', function () { closeOverlay(); startLevel(0); });
+  $('m-levels').addEventListener('click', function () { closeOverlay(); showMenu(); });
+  $('btn-report').addEventListener('click', function () { openMission(); });
+
   // ═══════════════ controls ═══════════════
-  var KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'jump', KeyW: 'jump', ArrowUp: 'jump' };
+  var KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'jump', KeyW: 'jump', ArrowUp: 'jump', KeyE: 'act', ArrowDown: 'act', KeyS: 'act' };
   var SCROLLERS = { ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1, Space: 1 };
   window.addEventListener('keydown', function (e) {
     unlockAudio();
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     var code = e.code;
+    if (U.overlay === 'mission') { if (code === 'Escape') { e.preventDefault(); closeOverlay(); if (U.screen === 'play') showMenu(); } else if (code === 'Tab') trapTab(e, $('ov-mission')); return; }
     if (U.screen === 'play') {
       if (U.overlay === 'question') { questionKey(e); return; }
       if (U.overlay === 'pause') {
@@ -407,9 +559,11 @@
         return;
       }
       if (U.overlay === 'summary') { if (code === 'Tab') trapTab(e, $('ov-summary')); return; }
+      if (U.overlay === 'mission') { if (code === 'Tab') trapTab(e, $('ov-mission')); return; }
+      if (U.overlay === 'console') { if (code === 'Escape') { e.preventDefault(); consoleBack(); } else if (code === 'Tab') trapTab(e, $('ov-console')); return; }
       if (SCROLLERS[code]) e.preventDefault();
       var k = KEYMAP[code];
-      if (k) { keys[k] = true; if (document.activeElement !== canvas && document.activeElement && document.activeElement.tagName === 'BUTTON') focusGame(); }
+      if (k) { keys[k] = true; if (k === 'act') U.actTap = true; if (document.activeElement !== canvas && document.activeElement && document.activeElement.tagName === 'BUTTON') focusGame(); }
       else if ((code === 'KeyP' || code === 'Escape') && !e.repeat) { e.preventDefault(); pauseGame(); }
     }
   }, { passive: false });
@@ -430,21 +584,21 @@
     } else if (code === 'Escape') { e.preventDefault(); endQuestion(); }
   }
   // leaving the tab or window pauses the game (the page keeps nothing running)
-  function autoPause() { keys.left = keys.right = keys.jump = false; touch.left = touch.right = touch.jump = 0; clearTouchUi(); if (U.screen === 'play' && !U.overlay) pauseGame(); }
+  function autoPause() { resetInput(); if (U.screen === 'play' && !U.overlay) pauseGame(); }
   window.addEventListener('blur', autoPause);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') autoPause(); });
 
   // touch buttons: pointer events, so two fingers work at once (hold right and jump)
-  function clearTouchUi() { ['t-left', 't-right', 't-jump'].forEach(function (id) { $(id).classList.remove('on'); }); }
+  function clearTouchUi() { ['t-left', 't-right', 't-jump', 't-act'].forEach(function (id) { $(id).classList.remove('on'); }); }
   function bindTouch(id, name) {
     var b = $(id), ids = {};
-    function down(e) { unlockAudio(); document.body.classList.add('has-touch'); e.preventDefault(); if (!ids[e.pointerId]) { ids[e.pointerId] = 1; touch[name]++; b.classList.add('on'); } safe(function () { b.setPointerCapture(e.pointerId); }); }
+    function down(e) { unlockAudio(); document.body.classList.add('has-touch'); e.preventDefault(); if (!ids[e.pointerId]) { ids[e.pointerId] = 1; touch[name]++; b.classList.add('on'); if (name === 'act') U.actTap = true; } safe(function () { b.setPointerCapture(e.pointerId); }); }
     function up(e) { if (ids[e.pointerId]) { delete ids[e.pointerId]; touch[name] = Math.max(0, touch[name] - 1); if (!touch[name]) b.classList.remove('on'); } }
     b.addEventListener('pointerdown', down); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
     b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     b.addEventListener('keydown', function (e) { if (e.code === 'Space' || e.code === 'Enter') e.preventDefault(); });   // never "click" the jump button with Space
   }
-  bindTouch('t-left', 'left'); bindTouch('t-right', 'right'); bindTouch('t-jump', 'jump');
+  bindTouch('t-left', 'left'); bindTouch('t-right', 'right'); bindTouch('t-jump', 'jump'); bindTouch('t-act', 'act');
   canvas.addEventListener('touchstart', function (e) { document.body.classList.add('has-touch'); e.preventDefault(); }, { passive: false });
   canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   canvas.addEventListener('pointerdown', function () { unlockAudio(); focusGame(); });
@@ -456,7 +610,7 @@
   $('p-restart').addEventListener('click', function () { U.paused = false; startLevel(U.levelIndex); });
   $('p-quit').addEventListener('click', function () { U.paused = false; showMenu(); });
   $('q-next').addEventListener('click', endQuestion);
-  $('s-next').addEventListener('click', function () { startLevel(U.levelIndex + 1); });
+  $('s-next').addEventListener('click', function () { if (LEVELS[U.levelIndex + 1]) startLevel(U.levelIndex + 1); else openMission(); });
   $('s-again').addEventListener('click', function () { startLevel(U.levelIndex); });
   $('s-levels').addEventListener('click', function () { showMenu(); });
   $('btn-log').addEventListener('click', showLog);
@@ -478,6 +632,8 @@
                equipped: U.equipped, reduced: reduced, levelIndex: U.levelIndex, muted: U.muted, questionId: U.questionId, last: U.lastResult,
                sim: s ? { mode: s.mode, x: s.p.x, y: s.p.y, vx: s.p.vx, vy: s.p.vy, onGround: s.p.onGround, oxygen: s.oxygen, score: s.score, time: s.time, rocks: s.rocksGot, facts: s.factsFound, goalX: s.goalRect && s.goalRect.x, respawns: s.respawns } : null };
     },
-    sim: function () { return U.sim; }
+    sim: function () { return U.sim; },
+    cam: function () { return U.cam; },
+    hud2: function () { return hud2; }
   };
 })();
