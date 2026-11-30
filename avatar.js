@@ -690,9 +690,31 @@
   }
   function remember(uid, equipped) { if (validUid(uid)) cache[uid] = { at: Date.now(), eq: equipped ? normalize(equipped, true) : null }; }
 
+  // ── small pictures for other pages (the Moon Mission game): the head alone, and one pet alone ──
+  // Additive: nothing above changes. Both return a complete <svg> text (fixed catalog text, never database text)
+  // that can be turned into an Image. The head leaves out the hat, scene, torso and effects.
+  function finishMarkup(s) {
+    var seen = {}, defs = '';
+    s.replace(/url\(#([gr])-([0-9a-f]{6})@\)/g, function (m, k, h) { if (!seen[k + h]) { seen[k + h] = 1; defs += k === 'g' ? lin('#' + h) : rad('#' + h); } return m; });
+    Object.keys(DEFS).forEach(function (k) { if (s.indexOf('url(#' + k + '@)') >= 0) defs += DEFS[k]; });
+    return ((defs ? '<defs>' + defs + '</defs>' : '') + s).replace(/@/g, String(++uidCounter));
+  }
+  function headSvg(equipped, size) {
+    var n = normalize(equipped), robotish = n.skin === 'skin-robot' || n.skin === 'skin-gold', w = Math.max(16, Number(size) || 72);
+    var inner = '<g stroke-linejoin="round" stroke-linecap="round">' + bodySvg(n.skin, n.hair, null, n.outfit, n.haircolor) + faceSvg(n.face, robotish) + '</g>';
+    return '<svg xmlns="' + NS + '" viewBox="14 12 72 68" width="' + w + '" height="' + Math.round(w * 68 / 72) + '">' + finishMarkup(inner) + '</svg>';
+  }
+  function petSvg(petId, size) {
+    if (typeof petId !== 'string' || !has(PET, petId)) return '';
+    var w = Math.max(16, Number(size) || 42);
+    var raw = PET[petId].replace(/translate\(3 [0-9.]+\) scale\(([0-9.]+)\)/, function (m, k) { return 'translate(0 ' + (30 * (1 - Number(k))).toFixed(1) + ') scale(' + k + ')'; });
+    return '<svg xmlns="' + NS + '" viewBox="-4 -5 42 42" width="' + w + '" height="' + w + '"><g stroke-linejoin="round" stroke-linecap="round">' + finishMarkup(raw) + '</g></svg>';
+  }
+
   window.Avatar = {
     SLOTS: SLOTS, SLOT_LABEL: SLOT_LABEL, SLOT_ICON: SLOT_ICON, NONE_LABEL: NONE_LABEL,
     ITEMS: ITEMS, PRICES: PRICES, DEFAULTS: DEFAULTS, itemOf: itemOf, priceOf: priceOf,
-    normalize: normalize, forSave: forSave, describe: describe, render: render, attach: attach, load: load, remember: remember
+    normalize: normalize, forSave: forSave, describe: describe, render: render, attach: attach, load: load, remember: remember,
+    headSvg: headSvg, petSvg: petSvg
   };
 })();

@@ -12,10 +12,11 @@
 //                                'altitude_launch' (the first free slot for today is used).
 //   awardFirstThenSlots(firstKey, slotName, reason, opts)  the first time pays `firstKey`, then day slots.
 //   balance()                 -> the student's total, or null while it is not known (or not readable).
-//   subscribe(cb)             -> calls cb({ ready, ok, balance, entries, shop, owned }) now and on every change; returns a function that stops it.
+//   subscribe(cb)             -> calls cb({ ready, ok, failed, balance, earned, entries, shop, owned }) now and on every change; returns a function that stops it.
 //                                shop: 'on' (spending works), 'wait' (the totals are being brought up to date),
 //                                'off' (the database rules for the shop are not published yet) or 'unknown'.
 //                                owned: { itemId: true } for everything the student has bought.
+//                                earned: the LIFETIME total earned (null while unknown); failed: the ledger could not be read.
 //   spend(itemId, opts)       -> Promise. Never rejects. Resolves { ok: true } or { ok: false, why, need? } with why one of
 //                                'owned', 'poor' (need = how many more), 'unknown', 'off', 'wait', 'offline', 'error', 'skipped'.
 //                                Price comes from window.Avatar.PRICES (avatar.js), the same list as priceFor() in firestore.rules.
@@ -133,7 +134,15 @@
     S.entries.forEach(function (e) { if (e.kind === 'spend' && /^buy_[a-z]+-[a-z]+$/.test(e.key)) o[e.key.slice(4)] = true; });
     return o;
   }
-  function state() { return { ready: S.role !== 'unknown', ok: S.ledgerOk === true, balance: balanceNow(), entries: S.entries.slice(), shop: shopState(), owned: ownedMap() }; }
+  // LIFETIME earned (everything ever earned or given as a bonus, never reduced by spending): the totals' earned when they
+  // exist and include every award, otherwise the sum of the ledger's earn + bonus documents. null while it is not known.
+  // (The Moon Mission game opens at a lifetime total, so buying things in the shop never locks a student out again.)
+  function earnedNow() {
+    if (S.ledgerOk !== true) return null;
+    if (S.stageB === true && S.totals && !uncounted().length) return S.totals.earned;
+    return S.entries.reduce(function (n, e) { return n + ((e.kind === 'earn' || e.kind === 'bonus') && e.amount > 0 ? e.amount : 0); }, 0);
+  }
+  function state() { return { ready: S.role !== 'unknown', ok: S.ledgerOk === true, failed: S.ledgerOk === false, balance: balanceNow(), earned: earnedNow(), entries: S.entries.slice(), shop: shopState(), owned: ownedMap() }; }
   function notifyNow() {
     S.notifyTimer = null;
     var st = state();
