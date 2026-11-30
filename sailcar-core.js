@@ -1089,6 +1089,70 @@
     return prev && (prev.noQuiz ? true : progress.passed(prev.id)) && unlocked(i - 1);
   }
 
+  // ── QUIZ DRAFT (saved on this device, so Back, a reload or a closed tab never loses the answers) ──
+  // localStorage 'sailcar-quiz-<uid>-<moduleId>' = { v, t (last saved), qs: [{ i: index in the module's quiz array, h: hash of that
+  // question, o: option order, p: picked option or null }], hints: { <question number>: true } }.  Dropped when the answers are
+  // checked, when the module is passed, when it is older than 12 hours or when the module's questions changed.
+  // Every storage call is wrapped: private mode or a full disk just leaves the in-memory draft (state.quizDraft) in charge.
+  const DRAFT_MAX_AGE = 12 * 60 * 60 * 1000;
+  function draftKey(id) { return 'sailcar-quiz-' + (progress.user && progress.user.uid ? progress.user.uid : 'anon') + '-' + id; }
+  function qHash(q) {
+    const str = [q.q].concat(q.options || [], [q.answer]).join('\u0001');
+    let x = 5381;
+    for (let k = 0; k < str.length; k++) x = ((x * 33) ^ str.charCodeAt(k)) >>> 0;
+    return x.toString(36);
+  }
+  function saveDraft(m, d) {
+    try {
+      localStorage.setItem(draftKey(m.id), JSON.stringify({ v: 1, t: Date.now(), hints: d.hints,
+        qs: d.qs.map(function (x) { return { i: x.idx, h: x.hash, o: x.order, p: x.picked }; }) }));
+    } catch (e) {}
+  }
+  function clearDraft(id) { try { localStorage.removeItem(draftKey(id)); } catch (e) {} }
+  // the saved draft of module m as { id, qs: [{ q, order, picked, idx, hash }], hints }, or null (and a bad one is thrown away)
+  function readDraft(m) {
+    if (m.noQuiz || !m.quiz || !m.quiz.length) return null;
+    let raw = null;
+    try { raw = localStorage.getItem(draftKey(m.id)); } catch (e) { return null; }
+    if (raw == null) return null;
+    let out = null;
+    try {
+      const d = JSON.parse(raw), pool = m.quiz;
+      if (d && d.v === 1 && Array.isArray(d.qs) && d.qs.length >= 1 && d.qs.length <= QUIZ_SIZE && typeof d.t === 'number' && Date.now() - d.t <= DRAFT_MAX_AGE && Date.now() - d.t > -60000 && !progress.passed(m.id)) {
+        const seen = {};
+        const qs = d.qs.map(function (x) {
+          const q = pool[x.i];
+          if (!q || seen[x.i] || x.h !== qHash(q) || !Array.isArray(x.o) || x.o.length !== q.options.length) throw 0;
+          seen[x.i] = true;
+          const sorted = x.o.slice().sort(function (a, b) { return a - b; });
+          for (let k = 0; k < sorted.length; k++) if (sorted[k] !== k) throw 0;
+          if (x.p != null && !(x.p >= 0 && x.p < q.options.length && x.p === Math.floor(x.p))) throw 0;
+          return { q: q, order: x.o.slice(), picked: x.p == null ? null : x.p, idx: x.i, hash: x.h };
+        });
+        const hints = {};
+        if (d.hints && typeof d.hints === 'object') Object.keys(d.hints).forEach(function (k) { if (d.hints[k] && +k >= 0 && +k < qs.length) hints[+k] = true; });
+        out = { id: m.id, qs: qs, hints: hints };
+      }
+    } catch (e) { out = null; }
+    if (!out) clearDraft(m.id);
+    return out;
+  }
+  // the draft a student could carry on with: this page's own, else the saved one
+  function draftOf(m) { return state.quizDraft && state.quizDraft.id === m.id ? state.quizDraft : readDraft(m); }
+  function answeredIn(d) { return d.qs.filter(function (x) { return x.picked != null; }).length; }
+
+  // a short friendly line that fades by itself
+  function toast(text) {
+    try {
+      const old = document.getElementById('sl-toast');
+      if (old) old.remove();
+      const t = h('div', { id: 'sl-toast', role: 'status', 'aria-live': 'polite', text: text,
+        style: 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);max-width:calc(100vw - 32px);z-index:200;padding:12px 18px;border-radius:12px;background:#1a0035;color:#f0e6ff;border:1px solid #40e080;box-shadow:0 8px 28px rgba(0,0,0,0.55);font-size:0.95rem;font-weight:600;text-align:center' });
+      document.body.appendChild(t);
+      setTimeout(function () { try { t.remove(); } catch (e) {} }, 5000);
+    } catch (e) {}
+  }
+
   function renderHub() {
     const hub = $('sl-hub');
     hub.textContent = '';
@@ -1099,6 +1163,19 @@
       h('div', { class: 'sl-progress-bar' }, [h('div', { class: 'sl-progress-fill', style: 'width:' + (graded.length ? doneN / graded.length * 100 : 0) + '%' })])
     ]));
     if (progress.mode === 'local' && !state.isTeacher) ui.note(hub, 'warn', '⚠️ We can’t reach the class database right now. Your progress is saved on <strong>this device only</strong> for now. It will upload to your class account by itself later. Until then, keep using this device.');
+    // a quiz that was started and not checked yet: one tap to carry on
+    const resumes = [];
+    modules.forEach(function (m, i) {
+      if (!unlocked(i) || progress.passed(m.id)) return;
+      const d = draftOf(m);
+      if (d && answeredIn(d) > 0) resumes.push({ i: i, m: m, n: answeredIn(d), of: d.qs.length });
+    });
+    resumes.forEach(function (r) {
+      const b = h('button', { type: 'button', class: 'sl-btn sl-btn-go sl-resume', text: 'Continue your quiz →', style: 'white-space:normal' });
+      b.addEventListener('click', function () { navigate(r.i, 'quiz', { push: true }); });
+      hub.appendChild(h('div', { class: 'sl-note sl-note-good sl-resume-box', style: 'display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;justify-content:space-between' }, [
+        h('span', { text: '📝 Module ' + r.m.num + ' quiz: ' + r.n + ' of ' + r.of + ' answered' }), b]));
+    });
     const grid = h('div', { class: 'sl-grid' });
     modules.forEach(function (m, i) {
       const open = unlocked(i), rec = progress.get(m.id), passed = progress.passed(m.id);
@@ -1108,7 +1185,7 @@
       card.appendChild(h('div', { class: 'sl-card-title', text: m.title }));
       card.appendChild(h('div', { class: 'sl-card-blurb', text: m.blurb || '' }));
       card.appendChild(h('div', { class: 'sl-card-status', text: passed ? '✓ Passed (' + rec.best + '/' + (rec.total || QUIZ_SIZE) + ')' : open ? (rec && rec.attempts ? 'Best score ' + rec.best + '/' + (rec.total || QUIZ_SIZE) + '. Try again!' : (m.minutes ? 'About ' + m.minutes + ' min' : 'Start')) : 'Pass module ' + (m.num - 1) + ' to open this' }));
-      if (open) card.addEventListener('click', function () { openModule(i); });
+      if (open) card.addEventListener('click', function () { navigate(i, 0, { push: true }); });
       grid.appendChild(card);
     });
     hub.appendChild(grid);
@@ -1126,7 +1203,41 @@
     } catch (e) {}
     window.scrollTo({ top: top, behavior: 'smooth' });
   }
-  function openModule(i, stepIdx) {
+  // ── NAVIGATION: one function moves between screens and keeps the browser history in step ──
+  // Every screen has its own history entry: the hub (no hash), '#<module>/<step number>' and '#<module>/quiz'.
+  // navigate(i, step, { push | replace }): i = module index or null for the hub; step = a number or 'quiz'.
+  // Without push/replace nothing is written to the history (that is what the Back/Forward buttons use).
+  function stepOf(m, step) {
+    const n = (m.steps || []).length;
+    if (step === 'quiz' || step === n) return m.noQuiz ? Math.max(0, n - 1) : n;
+    step = Math.floor(+step);
+    return step >= 0 && step < n ? step : 0;
+  }
+  function baseUrl() { return location.pathname + location.search; }
+  function urlFor(i, step) {
+    if (i == null) return baseUrl();
+    const m = modules[i];
+    return baseUrl() + '#' + m.id + '/' + (!m.noQuiz && step >= (m.steps || []).length ? 'quiz' : step);
+  }
+  function writeHistory(how, i, step) {
+    try {
+      const url = urlFor(i, step), now = baseUrl() + (location.hash || '');
+      if (how === 'push' && url !== now) history.pushState({ sl: true, mod: i == null ? null : modules[i].id, step: i == null ? null : (!modules[i].noQuiz && step >= (modules[i].steps || []).length ? 'quiz' : step) }, '', url);
+      else if (how === 'replace' || (how === 'push' && url === now)) history.replaceState({ sl: true, mod: i == null ? null : modules[i].id, step: i == null ? null : step }, '', url);
+    } catch (e) {}
+  }
+  function navigate(i, step, o) {
+    o = o || {};
+    if (i == null) {
+      writeHistory(o.push ? 'push' : o.replace ? 'replace' : '', null, 0);
+      showHub();
+      return;
+    }
+    const s = stepOf(modules[i], step);
+    writeHistory(o.push ? 'push' : o.replace ? 'replace' : '', i, s);
+    showModule(i, s);
+  }
+  function showModule(i, stepIdx) {
     cleanup();
     state.current = i; state.step = stepIdx || 0;
     $('sl-hub-wrap').style.display = 'none';
@@ -1135,13 +1246,30 @@
     renderStep();
     scrollToStep();
   }
-  function closeModule() {
+  function showHub() {
     cleanup();
     state.current = null;
     $('sl-module').style.display = 'none';
     $('sl-hub-wrap').style.display = 'block';
     if (state.isTeacher) $('sl-teacher').style.display = 'block';
     renderHub();
+  }
+  // a new screen the student asked for (a button): this makes a history entry
+  function openModule(i, stepIdx) { navigate(i, stepIdx || 0, { push: true }); }
+  function closeModule() { navigate(null, 0, { push: true }); }
+  // the address bar (or Back/Forward) says where we should be: show it, writing nothing to the history
+  function follow() {
+    const want = (location.hash || '').slice(1), cut = want.indexOf('/');
+    const id = cut < 0 ? want : want.slice(0, cut), part = cut < 0 ? '0' : want.slice(cut + 1);
+    const i = id ? modules.findIndex(function (m) { return m.id === id; }) : -1;
+    if (i < 0 || !unlocked(i)) {
+      if (want) { try { history.replaceState({ sl: true, mod: null, step: null }, '', baseUrl()); } catch (e) {} }
+      if (state.current != null) showHub();
+      return;
+    }
+    const s = stepOf(modules[i], part === 'quiz' ? 'quiz' : /^\d+$/.test(part) ? +part : 0);
+    if (state.current === i && state.step === s) return;
+    showModule(i, s);
   }
 
   function renderStep() {
@@ -1150,7 +1278,7 @@
     const steps = m.steps || [], onQuiz = !m.noQuiz && state.step >= steps.length;
     box.textContent = '';
     const head = h('div', { class: 'sl-mod-head' }, [
-      h('button', { type: 'button', class: 'sl-btn sl-back', text: '← All modules', onclick: closeModule }),
+      h('button', { type: 'button', class: 'sl-btn sl-back', text: '← All modules', onclick: function () { closeModule(); } }),
       h('div', { class: 'sl-mod-title' }, [h('span', { class: 'sl-mod-icon', text: m.icon }), (m.noQuiz ? '' : 'Module ' + m.num + ': ') + m.title])
     ]);
     box.appendChild(head);
@@ -1208,11 +1336,11 @@
     if (st.challenge && state.doneSteps[key]) { doneMsg.textContent = '✅ Challenge complete!'; doneMsg.classList.add('show'); jobBox.classList.add('done'); }
     body.appendChild(doneMsg);
     body.appendChild(nextHint);
-    if (state.step > 0) nav.appendChild(h('button', { type: 'button', class: 'sl-btn', text: '← Back', onclick: function () { state.step--; renderStep(); scrollToStep(); } }));
+    if (state.step > 0) nav.appendChild(h('button', { type: 'button', class: 'sl-btn', text: '← Back', onclick: function () { navigate(state.current, state.step - 1, { push: true }); } }));
     nav.appendChild(nextBtn);
     nextBtn.addEventListener('click', function () {
       if (nextBtn.disabled) return;
-      if (state.step < steps.length - 1 || !m.noQuiz) { state.step++; renderStep(); scrollToStep(); } else { closeModule(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      if (state.step < steps.length - 1 || !m.noQuiz) { navigate(state.current, state.step + 1, { push: true }); } else { closeModule(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
     });
     refreshNext();
   }
@@ -1221,13 +1349,20 @@
     const pool = m.quiz || [];
     // Going back to read the lesson must not lose the answers already picked: this try's questions, the choices and the
     // hints that were opened stay in memory (state.quizDraft) until "Check my answers" is pressed.
-    const draft = state.quizDraft && state.quizDraft.id === m.id ? state.quizDraft : null;
-    const qs = draft ? draft.qs : shuffle(pool).slice(0, Math.min(QUIZ_SIZE, pool.length)).map(function (q) {
-      const order = shuffle(q.options.map(function (_, i) { return i; }));
-      return { q: q, order: order, picked: null };
-    });
-    if (!draft) state.quizDraft = { id: m.id, qs: qs, hints: {} };
-    const hintsShown = state.quizDraft.hints;
+    // A copy is also kept on this device (saveDraft), so the Back button, a reload or a closed tab do not lose them either.
+    let draft = state.quizDraft && state.quizDraft.id === m.id ? state.quizDraft : null;
+    let restored = false;
+    if (!draft) { draft = readDraft(m); restored = !!draft; }
+    if (!draft) {
+      draft = { id: m.id, hints: {}, qs: shuffle(pool.map(function (_, i) { return i; })).slice(0, Math.min(QUIZ_SIZE, pool.length)).map(function (idx) {
+        const q = pool[idx];
+        return { q: q, order: shuffle(q.options.map(function (_, i) { return i; })), picked: null, idx: idx, hash: qHash(q) };
+      }) };
+    }
+    state.quizDraft = draft;
+    saveDraft(m, draft);
+    if (restored && answeredIn(draft) > 0) toast('Welcome back. Your answers are saved.');
+    const qs = draft.qs, hintsShown = draft.hints;
     const need = Math.ceil(qs.length * PASS_COUNT / QUIZ_SIZE);
     // after two tries that did not pass, the third try (and every one after) offers a hint button on each question
     const prevRec = progress.get(m.id);
@@ -1244,7 +1379,7 @@
         const id = 'sl-q' + qi + '-' + oi;
         const input = h('input', { type: 'radio', name: 'sl-q' + qi, id: id, value: oi });
         if (item.picked === oi) input.checked = true;
-        input.addEventListener('change', function () { item.picked = oi; submit.disabled = qs.some(function (x) { return x.picked == null; }); });
+        input.addEventListener('change', function () { item.picked = oi; saveDraft(m, state.quizDraft); submit.disabled = qs.some(function (x) { return x.picked == null; }); });
         opts.appendChild(h('label', { class: 'sl-q-opt', for: id }, [input, h('span', { text: item.q.options[oi] })]));
       });
       li.appendChild(opts);
@@ -1252,7 +1387,7 @@
         const hintText = item.q.hint || 'Go back and read the lesson. Then cross out the choices that cannot be true. Pick from the ones left.';
         const hintBox = h('div', { class: 'sl-q-hint', 'aria-live': 'polite' });
         const hintBtn = h('button', { type: 'button', class: 'sl-btn sl-q-hintbtn', text: '💡 Need a hint?' });
-        function showHint() { hintBox.textContent = '💡 Hint: ' + hintText; hintBtn.style.display = 'none'; hintsShown[qi] = true; }
+        function showHint() { hintBox.textContent = '💡 Hint: ' + hintText; hintBtn.style.display = 'none'; hintsShown[qi] = true; saveDraft(m, state.quizDraft); }
         hintBtn.addEventListener('click', showHint);
         if (hintsShown[qi]) showHint();
         li.appendChild(hintBtn);
@@ -1266,10 +1401,11 @@
     body.appendChild(result);
     const submit = h('button', { type: 'button', class: 'sl-btn sl-btn-go', text: 'Check my answers', disabled: true });
     submit.disabled = qs.some(function (x) { return x.picked == null; });
-    nav.appendChild(h('button', { type: 'button', class: 'sl-btn', text: '📖 Read the lesson again (your answers stay)', onclick: function () { state.step = (m.steps || []).length - 1; renderStep(); } }));
+    nav.appendChild(h('button', { type: 'button', class: 'sl-btn', text: '📖 Read the lesson again (your answers stay)', onclick: function () { navigate(state.current, (m.steps || []).length - 1, { push: true }); } }));
     nav.appendChild(submit);
     submit.addEventListener('click', function () {
       state.quizDraft = null;                         // this try is over; the next try draws new questions
+      clearDraft(m.id);
       let score = 0;
       qs.forEach(function (item, qi) {
         const li = list.children[qi], right = item.picked === item.q.answer;
@@ -1295,13 +1431,13 @@
         if (passedNow) {
           result.className = 'sl-quiz-result pass';
           result.appendChild(h('div', { class: 'sl-quiz-score', text: '🎉 ' + score + ' / ' + qs.length + ' — passed!' }));
-          if (hasNext) result.appendChild(h('button', { type: 'button', class: 'sl-btn sl-btn-go', text: 'Start module ' + (modules[nextIdx].noQuiz ? '“' + modules[nextIdx].title + '”' : modules[nextIdx].num) + ' →', onclick: function () { openModule(nextIdx); } }));
+          if (hasNext) result.appendChild(h('button', { type: 'button', class: 'sl-btn sl-btn-go', text: 'Start module ' + (modules[nextIdx].noQuiz ? '“' + modules[nextIdx].title + '”' : modules[nextIdx].num) + ' →', onclick: function () { navigate(nextIdx, 0, { push: true }); } }));
           confetti();
         } else {
           result.className = 'sl-quiz-result fail';
           result.appendChild(h('div', { class: 'sl-quiz-score', text: score + ' / ' + qs.length + ' — you need ' + need + ' to pass. Read why each answer is right, then try new questions.' }));
           result.appendChild(h('button', { type: 'button', class: 'sl-btn sl-btn-go', text: '↻ Try again', onclick: function () { renderStep(); } }));
-          result.appendChild(h('button', { type: 'button', class: 'sl-btn', text: 'Read the lesson again', onclick: function () { state.step = 0; renderStep(); } }));
+          result.appendChild(h('button', { type: 'button', class: 'sl-btn', text: 'Read the lesson again', onclick: function () { navigate(state.current, 0, { push: true }); } }));
         }
         const saved = h('div', { class: 'sl-save-note', text: '☁️ Saving to your class account…' });
         result.appendChild(saved);
@@ -1453,14 +1589,18 @@
       $('sl-hub-wrap').style.display = 'block';
       renderHub();
       if (state.isTeacher) renderTeacher();
-      // deep link: sail-car-lab.html#studio opens that module if it is unlocked
-      function follow() {
-        const want = (location.hash || '').slice(1);
-        const i = modules.findIndex(function (m) { return m.id === want; });
-        if (i >= 0 && unlocked(i) && state.current !== i) openModule(i);
-      }
-      follow();
+      // deep links: #<module> opens a module, #<module>/<n> a step, #<module>/quiz its check (only when the module is open to this student).
+      // Back/Forward and the address bar both end in follow(), so there is one place that decides what is on screen.
+      window.addEventListener('popstate', follow);
       window.addEventListener('hashchange', follow);
+      const want = (location.hash || '').slice(1), id = want.split('/')[0];
+      const i = id ? modules.findIndex(function (m) { return m.id === id; }) : -1;
+      if (i >= 0 && unlocked(i)) {
+        const part = want.slice(id.length + 1), s = stepOf(modules[i], part === 'quiz' ? 'quiz' : /^\d+$/.test(part) ? +part : 0);
+        const mine = !!(history.state && history.state.sl);          // a reload keeps its history entries; a fresh link does not
+        if (!mine) { try { history.replaceState({ sl: true, mod: null, step: null }, '', baseUrl()); } catch (e) {} }   // the hub sits behind it, so Back has somewhere to go
+        navigate(i, s, mine ? { replace: true } : { push: true });
+      } else if (want) { try { history.replaceState({ sl: true, mod: null, step: null }, '', baseUrl()); } catch (e) {} }
     });
   }
 
