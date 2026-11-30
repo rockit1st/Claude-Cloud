@@ -10,6 +10,10 @@
 //   TechClub.leave(user)           Promise. Deletes the student's own member entry.
 //   TechClub.requireMember(onOk)   Content pages: shows nothing until the account is a member (or the owner),
 //                                  then calls onOk(user, status). Anyone else goes to techclub.html.
+//   TechClub.requireOwner(onOk)    The teacher guide page: shows nothing until the account is the owner. Everyone else (members
+//                                  too) goes to techclub.html. A failed read counts as "not the owner".
+//   TechClub.mbProgress(uid)       { done, total, core } from the saved micro:bit mission ticks in this browser. core = M0 to M5 all done.
+//   TechClub.mbBanner(user, st)    The soft "Do the micro:bit missions first" banner on the robot pages (never for the owner).
 //   TechClub.friendly(e)           The text to show a student for a failed club action.
 // Owner only (the database refuses everyone else):
 //   getCode(), newCode(), listMembers(), removeMember(uid), listPosts(), addPost(user, p), deletePost(id)
@@ -82,11 +86,62 @@
           var c = document.getElementById('tc-content'); if (c) c.style.display = 'block';
           var w = document.getElementById('tc-wait'); if (w) w.style.display = 'none';
           if (onOk) onOk(user, st);
+          if (c && c.getAttribute('data-mb-banner') === '1') mbBanner(user, st);   // after the tutorial has drawn itself, so its scroll keeps the banner in view
         } else {
           window.location.replace('techclub.html');
         }
       });
     });
+  }
+
+  // The teacher guide page. Only the owner stays. A signed-in member or anyone else goes back to techclub.html.
+  function requireOwner(onOk) {
+    var done = false;
+    firebase.auth().onAuthStateChanged(function (user) {
+      if (!user || done) return;
+      done = true;
+      var go = function (st) {
+        if (st && st.isOwner) {
+          var c = document.getElementById('tc-content'); if (c) c.style.display = 'block';
+          var w = document.getElementById('tc-wait'); if (w) w.style.display = 'none';
+          if (onOk) onOk(user, st);
+        } else window.location.replace('techclub.html');
+      };
+      status(user).then(go, function () { go(null); });
+    });
+  }
+
+  // ── the "Meet the micro:bit" missions: what this browser has saved (techclub-progress-<uid>, key "microbit") ──
+  var MB_TOTAL = 9, MB_CORE = 6;
+  function mbProgress(uid) {
+    var d = {};
+    try {
+      var all = JSON.parse(localStorage.getItem('techclub-progress-' + uid) || '{}');
+      d = (all && all.microbit && all.microbit.done) || {};
+    } catch (e) { d = {}; }
+    var n = 0, core = true, i;
+    for (i = 0; i < MB_TOTAL; i++) { if (d['m' + i] === true) n++; else if (i < MB_CORE) core = false; }
+    return { done: n, total: MB_TOTAL, core: core };
+  }
+  function skipKey(uid) { return 'techclub-mb-skip-' + uid; }
+  function mbSkipped(uid) { try { return localStorage.getItem(skipKey(uid)) === '1'; } catch (e) { return false; } }
+
+  // A friendly banner, never a lock. "Continue anyway" hides it in this browser for this account. The owner never sees it.
+  function mbBanner(user, st) {
+    var host = document.getElementById('tut') || document.getElementById('tc-content');
+    if (!host || !user || (st && st.isOwner) || document.getElementById('mb-banner')) return;
+    if (mbProgress(user.uid).core || mbSkipped(user.uid)) return;
+    var b = document.createElement('div'); b.className = 'mb-banner'; b.id = 'mb-banner'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'micro:bit missions first');
+    var t = document.createElement('p'); t.className = 'mb-banner-text'; t.textContent = 'Do the micro:bit missions first. They teach you what the robot needs.';
+    var row = document.createElement('div'); row.className = 'mb-banner-row';
+    var a = document.createElement('a'); a.className = 'btn'; a.href = 'techclub-microbit.html#mb-missions'; a.textContent = 'Go to the micro:bit missions';
+    var c = document.createElement('button'); c.type = 'button'; c.className = 'btn alt'; c.id = 'mb-banner-skip'; c.textContent = 'Continue anyway';
+    c.addEventListener('click', function () {
+      try { localStorage.setItem(skipKey(user.uid), '1'); } catch (e) { /* the banner just hides for now */ }
+      if (b.parentNode) b.parentNode.removeChild(b);
+    });
+    row.appendChild(a); row.appendChild(c); b.appendChild(t); b.appendChild(row);
+    host.insertBefore(b, host.firstChild);
   }
 
   // ── owner only ──
@@ -149,7 +204,8 @@
   window.TechClub = {
     OWNER: OWNER, BAD_CODE: BAD_CODE, NOT_READY: NOT_READY, NEEDS_RULES: NEEDS_RULES,
     cleanCode: cleanCode, isDenied: isDenied, friendly: friendly,
-    status: status, join: join, leave: leave, requireMember: requireMember,
+    status: status, join: join, leave: leave, requireMember: requireMember, requireOwner: requireOwner,
+    mbProgress: mbProgress, mbBanner: mbBanner,
     getCode: getCode, newCode: newCode, listMembers: listMembers, removeMember: removeMember,
     listPosts: listPosts, addPost: addPost, deletePost: deletePost
   };

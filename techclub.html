@@ -59,6 +59,11 @@
     <h2 class="section-label">Announcements</h2>
     <div id="news-list"></div>
 
+    <h2 class="section-label" id="mb-head">Meet the micro:bit</h2>
+    <div id="mb-cards">
+      <a class="start-card" id="mb-card" href="techclub-microbit.html"><div class="ic">🧩</div><div class="tx"><div class="tt">Start here: Meet the micro:bit</div><div class="ds">Play with it. Code it. Work in a pair.</div><div class="pr" id="mb-progress">Missions done: 0 of 9</div></div></a>
+    </div>
+
     <h2 class="section-label">The robot</h2>
     <div class="big-cards">
       <a class="big-card" href="techclub-build.html"><div class="ic">🔧</div><div class="tt">Build the robot</div><div class="ds">Check your parts. Build step by step.</div></a>
@@ -149,6 +154,21 @@
     n.textContent = on ? TC.NEEDS_RULES : '';
   }
 
+  // ── Meet the micro:bit card: the progress line comes from this browser's saved ticks; the teacher guide card is for the owner only ──
+  function paintMissions() {
+    var p = TC.mbProgress(me.uid);
+    $('mb-progress').textContent = 'Missions done: ' + p.done + ' of ' + p.total;
+    var old = $('guide-card'); if (old && old.parentNode) old.parentNode.removeChild(old);
+    if (st && st.isOwner) {
+      var a = el('a', 'start-card guide'); a.id = 'guide-card'; a.href = 'techclub-facilitator.html';
+      a.appendChild(el('div', 'ic', '📘'));
+      var tx = el('div', 'tx');
+      tx.appendChild(el('div', 'tt', 'Teacher guide'));
+      tx.appendChild(el('div', 'ds', 'Quick start, session plans, answer key and fixes. Only you can see this.'));
+      a.appendChild(tx); $('mb-cards').appendChild(a);
+    }
+  }
+
   // ── what the page shows ──
   function showJoin() {
     $('loading').style.display = 'none';
@@ -160,6 +180,7 @@
     $('join-view').style.display = 'none';
     $('member-view').style.display = 'block';
     $('admin').style.display = st.isOwner ? 'block' : 'none';
+    paintMissions();
     $('leave-row').style.display = st.isOwner ? 'none' : 'block';
     $('banner-sub').textContent = st.isOwner ? 'Club admin view' : 'Welcome, member!';
     loadPosts();

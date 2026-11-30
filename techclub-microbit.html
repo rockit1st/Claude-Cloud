@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meet the micro:bit | Tech Class Hub</title>
+  <meta name="description" content="Meet the micro:bit: missions for Tech Club pairs, in MakeCode." />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="techclub.css" />
+</head>
+<body style="visibility:hidden">
+
+<nav class="topnav">
+  <a href="index.html" class="nav-brand">&#9889; TECH CLASS</a>
+  <div class="nav-links">
+    <a href="rockets.html" class="nav-link">&#128640; Rockets</a>
+    <a href="measuring.html" class="nav-link">&#128208; Measuring</a>
+    <a href="sailboat.html" class="nav-link">&#9973; Sail Cars</a>
+    <a href="dashboard.html" class="nav-link">📊 Dashboard</a>
+    <a href="scoreboard.html" class="nav-link">🏆 Scoreboard</a>
+    <a href="classes.html" class="nav-link">👥 Classes</a>
+    <a href="tech-bucks.html" class="nav-link">🪙 Tech Bucks</a>
+    <a href="avatar.html" class="nav-link">🧑‍🚀 Avatar</a>
+    <a href="techclub.html" class="nav-link active">🤖 Tech Club</a>
+  </div>
+  <div class="nav-user" id="nav-user-area" style="display:none">
+    <span class="nav-user-name" id="nav-user-name"></span>
+    <button class="signout-btn" onclick="signOut()">Sign Out</button>
+  </div>
+</nav>
+<div class="banner">
+  <div class="banner-icon">🧩</div>
+  <div class="banner-title">MEET THE MICRO:BIT</div>
+  <div class="banner-sub">Play it. Code it. Work in a pair.</div>
+</div>
+
+<div class="content">
+  <div class="breadcrumb"><a href="index.html">← Hub</a> / <a href="techclub.html">Tech Club</a> / Meet the micro:bit</div>
+  <p class="lead" id="tc-wait">Checking…</p>
+
+  <div id="tc-content" style="display:none">
+    <div id="tut"></div>
+  </div>
+</div>
+
+<footer>Tech Class Hub</footer>
+
+<button class="theme-toggle" id="theme-toggle" title="Toggle light / dark mode">☀️</button>
+<script>
+(function(){const btn=document.getElementById('theme-toggle'),body=document.body;function apply(light){body.classList.toggle('light-mode',light);btn.textContent=light?'🌙':'☀️';btn.title=light?'Switch to dark mode':'Switch to light mode';}let l=false;try{l=localStorage.getItem('theme')==='light';}catch(e){}apply(l);btn.addEventListener('click',()=>{const light=!body.classList.contains('light-mode');apply(light);try{localStorage.setItem('theme',light?'light':'dark');}catch(e){}});})();
+</script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="auth.js"></script>
+<script src="teacher-role.js"></script>
+<script src="techclub.js"></script>
+<script src="techclub-helper.js"></script>
+<script src="techclub-tutorial.js"></script>
+<script src="techclub-microbit-data.js"></script>
+<script>
+// Meet the micro:bit, as a tutorial: a mission map, then one screen at a time (see techclub-tutorial.js).
+// The missions themselves (steps, block pictures, JavaScript, checks) live in techclub-microbit-data.js, so the teacher guide
+// shows exactly the same answers.
+(function () {
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function para(body, text, cls) { var p = el('p', cls || 'tut-text', text); body.appendChild(p); return p; }
+  var MISSIONS = MB.MISSIONS, LAST = MISSIONS.length - 1;
+  var owner = false;
+
+  function isDone(st, n) { return MB.isDone(st, n); }
+  function unlocked(st, n) { return owner || n === 0 || isDone(st, n - 1); }
+  function doneCount(st) { var c = 0; MISSIONS.forEach(function (M) { if (isDone(st, M.n)) c++; }); return c; }
+  function firstOpen(st) { for (var i = 0; i < MISSIONS.length; i++) if (!isDone(st, i) && unlocked(st, i)) return i; return -1; }
+  function guardFor(n) { return function (st) { return unlocked(st, n) ? null : { to: 'mb-missions', msg: 'Mission ' + n + ' is locked. Finish Mission ' + (n - 1) + ' first.' }; }; }
+
+  // ── the Driver and Coach strip: on every mission screen ──
+  function strip() {
+    var d = el('div', 'pair-strip'); d.setAttribute('role', 'note'); d.setAttribute('data-pair-strip', '1');
+    var a = el('span', 'pr'); a.appendChild(el('b', null, '🧑‍💻 Driver')); a.appendChild(document.createTextNode('keyboard and board'));
+    var b = el('span', 'pr'); b.appendChild(el('b', null, '🧑‍🏫 Coach')); b.appendChild(document.createTextNode('reads the step out loud, checks the picture'));
+    d.appendChild(a); d.appendChild(b);
+    return d;
+  }
+
+  // ── the plan (Mission 8): saved in this browser only ──
+  var PLAN_FIELDS = [['goal', 'My goal (what should it do?)'], ['input', 'One input (what starts it?)'], ['output', 'One output (what shows or happens?)'], ['name', 'A name for my program']];
+  function planKey() { return 'techclub-mb-plan-' + MB.uid; }
+  function readPlan() { try { var p = JSON.parse(localStorage.getItem(planKey()) || '{}'); return p && typeof p === 'object' ? p : {}; } catch (e) { return {}; } }
+  function savePlan(p) { try { localStorage.setItem(planKey(), JSON.stringify(p)); } catch (e) { /* works while the page is open */ } }
+  function planBox() {
+    var box = el('div', 'plan-box'); var plan = readPlan();
+    PLAN_FIELDS.forEach(function (f) {
+      var lab = el('label', null, f[1]); var inp = el('input'); inp.type = 'text'; inp.maxLength = 60; inp.setAttribute('data-plan', f[0]); inp.autocomplete = 'off';
+      inp.value = typeof plan[f[0]] === 'string' ? plan[f[0]].slice(0, 60) : '';
+      inp.addEventListener('input', function () { var p = readPlan(); p[f[0]] = inp.value.slice(0, 60); savePlan(p); });
+      lab.appendChild(inp); box.appendChild(lab);
+    });
+    return box;
+  }
+
+  // ── the extra content some steps have ──
+  var EXTRA = {
+    board: function (body) {
+      body.appendChild(MB.boardFigure('front'));
+      body.appendChild(MB.boardFigure('back'));
+      para(body, '🔎 ' + MB.INSIDE, 'tut-tip');
+    },
+    which: function (body, ctx) {
+      var st = ctx.st;
+      var res = el('p', 'which-result'); res.id = 'which-result'; res.setAttribute('role', 'status'); res.setAttribute('aria-live', 'polite');
+      function update() {
+        var n = 0; MB.V2_CLUES.forEach(function (c, i) { if (st.ticks['m0v' + i]) n++; });
+        var unsure = !!st.ticks['m0unsure'];
+        res.textContent = unsure ? 'Not sure yet? That is fine. Show a club member. You can still do the missions.'
+          : n === 3 ? 'You have a V2.'
+          : n === 0 ? 'Tick what you see. If you see none of them, you have a V1.'
+          : 'Look again. A V2 has all three. Ask a club member to look too.';
+        res.setAttribute('data-board', unsure ? 'unsure' : n === 3 ? 'v2' : n === 0 ? 'v1' : 'check');
+      }
+      var ul = el('ul', 'checklist');
+      MB.V2_CLUES.forEach(function (c, i) { ctx.tickBox(ul, 'm0v' + i, c).addEventListener('change', update); });
+      ctx.tickBox(ul, 'm0unsure', 'I am not sure.').addEventListener('change', update);
+      body.appendChild(ul); body.appendChild(res); update();
+      para(body, 'A V1 is the older board. A V2 is the newer one. Both can do most of the missions.', 'tut-tip');
+    },
+    features: function (body, ctx) {
+      var st = ctx.st;
+      body.appendChild(el('h3', 'tut-sub', 'Every micro:bit has:'));
+      var u1 = el('ul', 'feat-list');
+      ['25 lights (the LED grid)', 'Buttons A and B', 'Pins on the gold edge', 'An accelerometer: it feels shaking and tilting', 'A compass', 'A temperature sensor', 'Light sensing: the lights are the sensor', 'A radio: it talks to other micro:bits'].forEach(function (t) { u1.appendChild(el('li', null, t)); });
+      body.appendChild(u1);
+      body.appendChild(el('h3', 'tut-sub', 'Only a V2 has:'));
+      var u2 = el('ul', 'feat-list');
+      [['A touch logo', 'blocks: "on logo pressed", "logo is pressed"'], ['A speaker', 'for sound, like "play sound giggle until done"'], ['A microphone', 'blocks: "on loud sound", "sound level"']].forEach(function (f) {
+        var li = el('li', 'v2'); li.appendChild(el('b', null, f[0] + ': ')); li.appendChild(document.createTextNode(f[1])); u2.appendChild(li);
+      });
+      body.appendChild(u2);
+      para(body, 'Using a V2 block on a V1 board? The board shows a sad face and then the number 927. It is not broken. Use a different block.', 'tut-tip');
+      var v = st.ticks['m0v0'] && st.ticks['m0v1'] && st.ticks['m0v2'];
+      para(body, v ? 'Your pair ticked V2: you can use every block.' : 'You did not tick V2: stay with the blocks that every micro:bit has.', 'tut-good').setAttribute('data-features', v ? 'v2' : 'v1');
+    },
+    pairing: function (body) {
+      var ol = el('ol', 'do-list'); ol.setAttribute('data-pairing', '1');
+      [
+        'Plug the small end of the USB cable into your micro:bit. Plug the other end into the Chromebook.',
+        'Click Download at the bottom of the MakeCode screen.',
+        'A box says "1. Connect your micro:bit to your computer". Click Next.',
+        'A box says "2. Pair your micro:bit to your browser". Click Pair.',
+        'A list opens at the top of the browser. Click the name BBC micro:bit CMSIS-DAP (or DAPLink CMSIS-DAP). Click Connect.',
+        'A box says "Connected to micro:bit". Click Download. Your program goes to the board.'
+      ].forEach(function (t) { ol.appendChild(el('li', null, t)); });
+      body.appendChild(ol);
+      para(body, '👀 How you know it worked: your heart shows on the lights. The yellow light on the back flashes when something happens. If you do not see the heart, press the reset button on the back.', 'tut-tip');
+      para(body, '🔁 You do the pairing boxes only the first time on a Chromebook. After that, Download sends your program straight to the board.', 'tut-tip');
+    },
+    nodownload: function (body, ctx) {
+      MB.TROUBLE.slice(0, 4).forEach(function (it) { body.appendChild(el('h3', 'tut-sub', it[0])); body.appendChild(el('p', 'tut-text', it[1])); });
+      body.appendChild(ctx.link('🔧 More help: when something goes wrong', 'trouble', 'btn alt tut-small'));
+    },
+    plan: function (body) { body.appendChild(planBox()); para(body, 'Your plan is kept in this browser. You will see it again.', 'tut-tip'); },
+    ideas: function (body) {
+      body.appendChild(el('h3', 'tut-sub', 'Pick one input'));
+      var u1 = el('ul', 'feat-list');
+      ['Press button A, B or A+B', 'Shake it', 'Tilt it (tilt left, tilt right)', 'Cover it with your hand (light level)', 'A radio message from another micro:bit', 'V2 only: touch the logo', 'V2 only: a loud sound'].forEach(function (t) { var li = el('li', /^V2/.test(t) ? 'v2' : null, t); u1.appendChild(li); });
+      body.appendChild(u1);
+      body.appendChild(el('h3', 'tut-sub', 'Pick one output'));
+      var u2 = el('ul', 'feat-list');
+      ['Show an icon', 'Show a word', 'Show a number', 'Send a radio message', 'V2 only: play a sound'].forEach(function (t) { u2.appendChild(el('li', /^V2/.test(t) ? 'v2' : null, t)); });
+      body.appendChild(u2);
+      var p = readPlan();
+      if (p.goal || p.input || p.output) para(body, 'Your plan: ' + [p.goal, p.input, p.output].filter(Boolean).join(' / '), 'tut-tip');
+    }
+  };
+
+  var screens = [];
+
+  // ── welcome: the roles in 3 short lines ──
+  screens.push({ id: 'mb-welcome', icon: '🧩', title: 'Meet the micro:bit',
+    ind: function () { return 'Start here'; }, pct: function () { return 0; },
+    prev: function () { return null; }, next: function () { return 'mb-missions'; }, nextLabel: 'See the missions →',
+    render: function (body, ctx) {
+      para(body, 'You will learn what a micro:bit can do. You work in a pair.');
+      var ul = el('ul', 'pair-roles'); ul.setAttribute('data-roles', '1');
+      [['🧑‍💻 Driver', 'has the keyboard and the board.'], ['🧑‍🏫 Coach', 'reads each step out loud and checks the picture.'], ['🔄 Switch roles', 'at the check screen. The Driver becomes the Coach.']].forEach(function (r) {
+        var li = el('li'); li.appendChild(el('b', null, r[0] + ' ')); li.appendChild(document.createTextNode(r[1])); ul.appendChild(li);
+      });
+      body.appendChild(ul);
+      para(body, 'Next mission, the partner who did not drive last time drives first.', 'tut-tip');
+      body.appendChild(ctx.stuck(['Read the three lines again. Who has the keyboard?', 'Not sure what to do? Press Next and look at the missions.', 'Ask a club member to explain Driver and Coach.']));
+    } });
+
+  // ── the mission map ──
+  screens.push({ id: 'mb-missions', aliases: ['mb-map'], icon: '🗺️', title: 'The missions',
+    ind: function (st) { return 'Missions done: ' + doneCount(st) + ' of ' + MISSIONS.length; },
+    pct: function (st) { return doneCount(st) / MISSIONS.length * 100; },
+    prev: function () { return 'mb-welcome'; },
+    next: function (st) { var o = firstOpen(st); return o < 0 ? 'mb-done' : 'm' + o; },
+    nextLabel: function (st) { var o = firstOpen(st); return o < 0 ? 'The robot →' : 'Mission ' + o + ' →'; },
+    render: function (body, ctx) {
+      var st = ctx.st;
+      var note = el('div', 'note');
+      note.appendChild(document.createTextNode('You code in '));
+      note.appendChild(el('b', null, 'MakeCode'));
+      note.appendChild(document.createTextNode(': makecode.microbit.org. If a block looks different on your screen, trust your screen.'));
+      body.appendChild(note);
+      para(body, 'Do the missions in order. Finish a mission to open the next one. You work in a pair: one Driver and one Coach.');
+      var ol = el('ol', 'tut-tiles'); ol.setAttribute('start', '0');
+      MISSIONS.forEach(function (M) {
+        var state = isDone(st, M.n) ? 'done' : (unlocked(st, M.n) ? 'open' : 'locked');
+        var li = el('li');
+        var t = state === 'locked' ? el('div', 'tile locked') : el('a', 'tile ' + state);
+        if (state !== 'locked') t.href = '#m' + M.n; else t.setAttribute('aria-disabled', 'true');
+        t.setAttribute('data-mission', String(M.n)); t.setAttribute('data-state', state);
+        t.appendChild(el('span', 'tn', 'Mission ' + M.n));
+        t.appendChild(el('span', 'tt', M.icon + ' ' + M.title));
+        t.appendChild(el('span', 'ts', state === 'done' ? '✅ Done' : state === 'open' ? '▶ Open' : '🔒 Locked'));
+        li.appendChild(t); ol.appendChild(li);
+      });
+      body.appendChild(ol);
+      var o = firstOpen(st);
+      if (o >= 0) {
+        var go = ctx.link('▶ ' + (o === 0 && !doneCount(st) ? 'Start Mission 0' : 'Next: Mission ' + o), 'm' + o, 'btn tut-big-link');
+        go.style.justifyContent = 'center'; go.style.alignItems = 'center'; go.setAttribute('data-continue', String(o));
+        body.appendChild(go);
+      } else {
+        para(body, '🎉 You finished all the missions! You can open any mission again.', 'tut-good');
+        body.appendChild(ctx.link('Next: build the robot', 'mb-done', 'btn tut-big-link'));
+      }
+      body.appendChild(ctx.stuck(['Not sure where to start? Open the mission that says "Open".', 'A mission is locked? Finish the mission before it. Tick every box on its "Check it works" screen.', 'Computer problems? Read "When something goes wrong".']));
+    } });
+
+  // ── the screens of each mission ──
+  MISSIONS.forEach(function (M) {
+    var idl = MB.ids(M), total = idl.length;
+    function common(idx, label, extra) {
+      var s = { id: idl[idx], guard: guardFor(M.n),
+        ind: function () { return 'Mission ' + M.n + ', ' + label; },
+        pct: function () { return (idx + 1) / total * 100; },
+        prev: function () { return idx === 0 ? 'mb-missions' : idl[idx - 1]; },
+        next: function () { return idx === total - 1 ? (M.n < LAST ? 'm' + (M.n + 1) : 'mb-done') : idl[idx + 1]; } };
+      Object.keys(extra).forEach(function (k) { s[k] = extra[k]; });
+      screens.push(s);
+    }
+    // goal
+    common(0, 'goal', { icon: M.icon, title: 'Mission ' + M.n + ': ' + M.title,
+      render: function (body, ctx) {
+        body.appendChild(strip());
+        para(body, 'In this mission you will learn:');
+        var u = el('ul', 'dots'); M.learn.forEach(function (t) { u.appendChild(el('li', null, t)); }); body.appendChild(u);
+        para(body, '🧰 ' + (M.need || (M.n === 0 ? 'You need your micro:bit.' : 'You need your micro:bit and the USB cable.')), 'tut-tip');
+        if (M.n === 0) para(body, '🤝 Set up your pair. Pick who is Driver first. The Driver holds the board. The Coach reads aloud.', 'tut-tip');
+        else para(body, '🤝 Driver first: the partner who did NOT drive last time.', 'tut-tip');
+        para(body, 'There are ' + M.steps.length + ' steps. Press Next to start.', 'tut-tip');
+        body.appendChild(ctx.stuck(M.stuck));
+      } });
+    // steps
+    M.steps.forEach(function (S, k) {
+      common(k + 1, 'step ' + (k + 1) + ' of ' + M.steps.length, { icon: S.i, title: S.h,
+        render: function (body, ctx) {
+          var pic = null, menu = null, js = null, j;
+          for (j = 0; j <= k; j++) { if (M.steps[j].pic) pic = M.steps[j].pic; if (M.steps[j].menu) menu = M.steps[j].menu; if (M.steps[j].js) js = M.steps[j].js; }
+          body.appendChild(strip());
+          para(body, S.t, 'tut-text step-text');
+          if (S.tip) para(body, '💡 ' + S.tip, 'tut-tip');
+          if (S.x && EXTRA[S.x]) EXTRA[S.x](body, ctx);
+          if (menu) { var mw = el('div', 'tut-pic'); mw.appendChild(el('div', 'tag pic', 'The menu')); mw.appendChild(MB.renderMenu(menu)); body.appendChild(mw); }
+          if (pic) body.appendChild(MB.renderBlocks(pic));
+          if (js) body.appendChild(MB.renderJs(js));
+          body.appendChild(ctx.stuck(M.stuck));
+        } });
+    });
+    // check
+    common(M.steps.length + 1, 'check it works', { icon: '✅', title: 'Check it works',
+      gate: function (st) { return isDone(st, M.n); }, gateMsg: 'Tick every box to finish this mission.',
+      onTick: function (st) {
+        var all = M.check.every(function (c, i) { return !!st.ticks['m' + M.n + 'c' + i]; });
+        if (all) st.done['m' + M.n] = true; else delete st.done['m' + M.n];
+      },
+      render: function (body, ctx) {
+        body.appendChild(strip());
+        var sw = el('p', 'pair-switch', '🔄 Switch roles now. The Driver and the Coach swap places.'); sw.setAttribute('data-switch', '1'); body.appendChild(sw);
+        para(body, 'Tick each box when it is true for you. Look at the real board together.');
+        var ul = el('ul', 'checklist');
+        M.check.forEach(function (c, i) { ctx.tickBox(ul, 'm' + M.n + 'c' + i, c); });
+        body.appendChild(ul);
+        body.appendChild(ctx.gateHint());
+        var ok = el('p', 'tut-good', '✅ Mission ' + M.n + ' is done!' + (M.n < LAST ? ' Mission ' + (M.n + 1) + ' is open now.' : ' You finished all the missions!')); ok.setAttribute('data-gate-ok', '1'); body.appendChild(ok);
+        body.appendChild(ctx.stuck(M.stuck, { open: true }));
+      } });
+    // try
+    common(M.steps.length + 2, 'try this', { icon: '🏆', title: 'Try this',
+      nextLabel: M.n < LAST ? 'Mission ' + (M.n + 1) + ' →' : 'Finish →',
+      render: function (body, ctx) {
+        body.appendChild(strip());
+        para(body, M.tryit);
+        var ch = el('div', 'tut-check'); ch.setAttribute('data-challenge', '1');
+        ch.appendChild(el('div', 'tut-sub', '🚀 Challenge'));
+        ch.appendChild(el('p', 'tut-text', M.challenge));
+        body.appendChild(ch);
+        para(body, 'This part is for fun. You do not have to finish it to go on.', 'tut-tip');
+        var tp = el('div', 'tut-buddy');
+        tp.appendChild(el('div', 'tut-sub', '🤝 Teach a partner'));
+        tp.appendChild(el('p', 'tut-text', 'Show a club member how your micro:bit does this. Explain one thing you learned.'));
+        var tl = el('ul', 'checklist buddy'); ctx.tickBox(tl, 'm' + M.n + 'teach', 'I showed a club member and explained one thing.');
+        tp.appendChild(tl); body.appendChild(tp);
+        body.appendChild(ctx.link('All missions', 'mb-missions', 'btn alt tut-small'));
+        body.appendChild(ctx.stuck(M.stuck));
+      } });
+  });
+
+  // ── the last screen ──
+  screens.push({ id: 'mb-done', icon: '🤖', title: 'Next: build the robot',
+    guard: function (st) { return owner || isDone(st, LAST) ? null : { to: 'mb-missions', msg: 'Finish Mission ' + LAST + ' to open this screen.' }; },
+    ind: function () { return 'All missions done'; }, pct: function () { return 100; },
+    prev: function () { return 'm' + LAST + '-try'; }, nextHref: 'techclub-build.html', nextLabel: 'Build the robot →',
+    render: function (body, ctx) {
+      para(body, 'You know the micro:bit now. You can use buttons, shake, sensors, radio and variables. The robot needs those ideas.', 'tut-good');
+      para(body, 'Next, build the robot with your pair. Then code it.');
+      var row = el('div', 'tut-stuck-row');
+      var a = el('a', 'btn tut-small', '🔧 Build the robot'); a.href = 'techclub-build.html'; row.appendChild(a);
+      var b = el('a', 'btn alt tut-small', '💻 Code the robot'); b.href = 'techclub-code.html'; row.appendChild(b);
+      var c = el('a', 'btn alt tut-small', '🗺️ All missions'); c.href = '#mb-missions'; row.appendChild(c);
+      body.appendChild(row);
+    } });
+
+  // ── side screen ──
+  screens.push({ id: 'trouble', aside: true, icon: '🔧', title: 'When something goes wrong', ind: function () { return 'Help'; },
+    render: function (body, ctx) {
+      MB.TROUBLE.forEach(function (it) { body.appendChild(el('h3', 'tut-sub', it[0])); body.appendChild(el('p', 'tut-text', it[1])); });
+      body.appendChild(el('h3', 'tut-sub', 'Still stuck?'));
+      para(body, 'Go Back and do the step again. Or start a new project and build the mission again, one screen at a time. Then ask a club member nearby. Tell them what you tried and what happened. Or open the Club Helper.');
+      var row = el('div', 'tut-stuck-row');
+      var b = el('button', 'btn alt tut-small', '💬 Open the Club Helper'); b.type = 'button'; b.addEventListener('click', ctx.openHelper); row.appendChild(b);
+      body.appendChild(row);
+    } });
+
+  var started = false;
+  TechClub.requireMember(function (user, status) {
+    if (started) return; started = true;
+    owner = !!(status && status.isOwner);
+    MB.uid = user.uid;
+    window.__tut = TCTutorial.start({ page: 'microbit', uid: user.uid, root: document.getElementById('tut'), screens: screens, first: 'mb-welcome',
+      allLink: { text: '☰ All missions', id: 'mb-missions' },
+      confirmText: 'Start over? Your ticks and finished missions on this computer will be cleared.' });
+  });
+})();
+</script>
+</body>
+</html>

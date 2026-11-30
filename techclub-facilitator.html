@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Teacher guide | Tech Class Hub</title>
+  <meta name="description" content="Teacher guide for the micro:bit missions. Owner only." />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="techclub.css" />
+</head>
+<body style="visibility:hidden">
+
+<nav class="topnav">
+  <a href="index.html" class="nav-brand">&#9889; TECH CLASS</a>
+  <div class="nav-links">
+    <a href="rockets.html" class="nav-link">&#128640; Rockets</a>
+    <a href="measuring.html" class="nav-link">&#128208; Measuring</a>
+    <a href="sailboat.html" class="nav-link">&#9973; Sail Cars</a>
+    <a href="dashboard.html" class="nav-link">📊 Dashboard</a>
+    <a href="scoreboard.html" class="nav-link">🏆 Scoreboard</a>
+    <a href="classes.html" class="nav-link">👥 Classes</a>
+    <a href="tech-bucks.html" class="nav-link">🪙 Tech Bucks</a>
+    <a href="avatar.html" class="nav-link">🧑‍🚀 Avatar</a>
+    <a href="techclub.html" class="nav-link active">🤖 Tech Club</a>
+  </div>
+  <div class="nav-user" id="nav-user-area" style="display:none">
+    <span class="nav-user-name" id="nav-user-name"></span>
+    <button class="signout-btn" onclick="signOut()">Sign Out</button>
+  </div>
+</nav>
+<div class="banner">
+  <div class="banner-icon">📘</div>
+  <div class="banner-title">TEACHER GUIDE</div>
+  <div class="banner-sub">Meet the micro:bit: for the club owner</div>
+</div>
+
+<div class="content">
+  <div class="breadcrumb"><a href="index.html">← Hub</a> / <a href="techclub.html">Tech Club</a> / Teacher guide</div>
+  <p class="lead" id="tc-wait">Checking…</p>
+
+  <div id="tc-content" style="display:none">
+    <p class="lead">You do not need to know the micro:bit. The student pages teach it. Your job is to run the room, ask good questions, and use this guide when you want an answer. Only the club owner can open this page.</p>
+    <div class="fac-top no-print">
+      <button class="btn" id="fac-print" type="button">🖨️ Print this guide</button>
+      <a class="btn alt" href="techclub-microbit.html">🧩 Open the student missions</a>
+    </div>
+    <ul class="fac-toc no-print" id="fac-toc">
+      <li><a href="#quick">1. Quick start</a></li>
+      <li><a href="#before">2. Before session 1</a></li>
+      <li><a href="#sessions">3. Session plan</a></li>
+      <li><a href="#key">4. Answer key</a></li>
+      <li><a href="#wrong">5. When something goes wrong</a></li>
+      <li><a href="#tips">6. Tips for class</a></li>
+      <li><a href="#sources">7. Sources</a></li>
+    </ul>
+
+    <!-- (a) -->
+    <section class="fac-sec" id="quick" aria-labelledby="quick-h">
+      <h2 id="quick-h">Quick start: micro:bit in 10 minutes</h2>
+      <h3>What it is</h3>
+      <p>The BBC micro:bit is a small computer on a board. It has 25 red lights, two buttons (A and B), sensors (it feels shaking and tilting, and senses temperature, light and direction), a radio, and gold pins on the edge. Students write a program on a computer in MakeCode (free, in Chrome), then send it to the board with a USB cable. The board runs the program by itself.</p>
+      <h3>What students do</h3>
+      <p>Nine short missions, in pairs, on a Chromebook:</p>
+      <ol id="quick-missions"></ol>
+      <h3>How the track works</h3>
+      <ul>
+        <li>A map shows each mission as locked, open or done. A mission opens when the one before it is done.</li>
+        <li>Each mission has a goal, then one step per screen with a block picture and the same program in JavaScript.</li>
+        <li>"Check it works" has tick boxes. When all are ticked the next mission opens. That is the only gate.</li>
+        <li>Every screen has "Stuck? Try these", and every mission ends with a Challenge and "Teach a partner".</li>
+        <li>Progress is saved in the browser on that Chromebook. A pair should use the same Chromebook each time. You, as owner, see every mission open.</li>
+      </ul>
+      <h3>What "Driver and Coach" means</h3>
+      <div class="fac-box">
+        <p><b>Driver:</b> has the keyboard and the board. <b>Coach:</b> reads each step out loud and checks the picture. They swap at the check screen. Next mission, the partner who did not drive last time drives first.</p>
+        <p>There is one board per pair, so this keeps both students working and talking. When they are stuck they ask a club member nearby, not you.</p>
+      </div>
+      <h3>What to know about the board</h3>
+      <ul>
+        <li>There are two versions, V1 (older) and V2 (newer). V2 adds a touch logo, a speaker and a microphone. Everything in missions 1 to 7 works on both.</li>
+        <li>MakeCode has a pretend micro:bit (the simulator) on the left. It is a guide. The real board is the truth.</li>
+        <li>After every change the students click Download again. This is the most common reason "nothing happened".</li>
+        <li>Radio (mission 6) needs two boards. Two pairs can work together, or you can bring a second board.</li>
+      </ul>
+    </section>
+
+    <!-- (b) -->
+    <section class="fac-sec" id="before" aria-labelledby="before-h">
+      <h2 id="before-h">Before session 1</h2>
+      <p>Do these once. Tick them off on the printout.</p>
+      <ul class="fac-check" style="list-style:none;padding-left:0">
+        <li>☐ <b>Count the boards.</b> One per pair, plus one spare for radio. Write down how many are V1 and how many are V2. To tell them apart: a V2 has notches in the gold edge, a gold logo, and a big black speaker on the back with a tiny microphone hole near the top right of the lights. A V1 has none of these.</li>
+        <li>☐ <b>Count the USB cables.</b> They are micro-USB. Some cables only give power and do not carry data. Test each cable with a board. Plan one cable per pair, and spares.</li>
+        <li>☐ <b>Battery packs.</b> A board away from the computer needs 2 AAA batteries in a battery pack. Not needed for the missions, but useful for dice and radio.</li>
+        <li>☐ <b>Test ONE Chromebook from start to end:</b>
+          <ol>
+            <li>Open Chrome and go to makecode.microbit.org. Does it load?</li>
+            <li>Click New Project. Make a program: show icon heart in "on start".</li>
+            <li>Plug in a board. Click Download. Follow the boxes: Next, Pair, pick BBC micro:bit CMSIS-DAP (or DAPLink CMSIS-DAP), Connect, Download.</li>
+            <li>Does the heart show on the board? Press the reset button on the back to run it again.</li>
+            <li>Click Download a second time. It should now go straight to the board with no boxes.</li>
+          </ol></li>
+        <li>☐ <b>Test the school network and policy.</b> MakeCode must load. The Chrome pairing list must show the board. Chromebook admin policy can block WebUSB devices. If the list stays empty on a Chromebook that has a working board and cable, ask your school's Chromebook admin whether WebUSB is allowed.</li>
+        <li>☐ <b>If WebUSB is blocked, use the file way.</b> In MakeCode click the three dots next to Download, then Download as File. Open the Files app and drag the .hex file onto the drive called MICROBIT. Try this once yourself. The official MakeCode pages describe the file way for Windows and Mac; for a Chromebook, check on your screen that MICROBIT shows in the Files app.</li>
+        <li>☐ <b>V1 boards: check the firmware.</b> WebUSB needs firmware 0249 or newer on a V1. Plug the board in, open the MICROBIT drive, open DETAILS.TXT and look for Version. 0234, 0241 and 0243 need an update. See "When something goes wrong".</li>
+        <li>☐ <b>Radio group numbers.</b> Give each table its own number from 0 to 255 (Table 1 uses 1, Table 2 uses 2). Boards on the same number hear each other.</li>
+        <li>☐ <b>Decide about share links.</b> Mission 8 mentions MakeCode's Share button as an optional challenge. A share link can be opened and copied by anyone who has it. Skip it if you prefer. The mission works without it.</li>
+        <li>☐ <b>Open the student missions yourself</b> on the projector and click through Mission 0 and 1. You will see every mission open.</li>
+      </ul>
+    </section>
+
+    <!-- (c) -->
+    <section class="fac-sec" id="sessions" aria-labelledby="sessions-h">
+      <h2 id="sessions-h">Session plan: about 6 sessions</h2>
+      <p>Times are for a 45 minute session. Stretch or cut as you need. Each session has the same three parts: launch, work, share.</p>
+      <div id="sessions-list"></div>
+      <h3>Questions you can ask without knowing the answer</h3>
+      <div class="fac-box">
+        <ul>
+          <li>What did you expect?</li>
+          <li>What happened?</li>
+          <li>Which block does that?</li>
+          <li>Show your coach.</li>
+          <li>What will you change first? Why?</li>
+          <li>How will you know it worked?</li>
+          <li>Who has done this already? Can they show you?</li>
+        </ul>
+      </div>
+      <h3>Robot sessions</h3>
+      <p>After the micro:bit sessions, pairs build the robot (the Build page) and code it (the Code page). Students who have not finished Missions 0 to 5 see a friendly banner on those pages with a link back, and a "Continue anyway" button. It never locks anyone out. You never see the banner.</p>
+    </section>
+
+    <!-- (d) -->
+    <section class="fac-sec fac-key" id="key" aria-labelledby="key-h">
+      <h2 id="key-h">Answer key</h2>
+      <p>The finished blocks and JavaScript for each mission, with the common mistakes. This comes from the same data as the student screens. In MakeCode your own JavaScript may look a little different, for example the order of the lines.</p>
+      <div id="key-list"></div>
+    </section>
+
+    <!-- (e) -->
+    <section class="fac-sec" id="wrong" aria-labelledby="wrong-h">
+      <h2 id="wrong-h">When something goes wrong</h2>
+      <h3>Students see these first</h3>
+      <div id="wrong-student"></div>
+      <h3>Pairing and downloading on a Chromebook</h3>
+      <ul>
+        <li>The pairing boxes only appear the first time on a Chromebook. The words are: "1. Connect your micro:bit to your computer" (Next), "2. Pair your micro:bit to your browser" (Pair), then pick the micro:bit in the list at the top of the browser and click Connect, then "Connected to micro:bit" (Download).</li>
+        <li>If the pairing fails you see "Failed to connect" with three buttons: Help, Try Again and Download as File.</li>
+        <li>WebUSB works in Chrome and Edge version 79 and newer (including Chrome OS). A V1 board needs firmware 0249 or newer.</li>
+        <li>To start over with pairing: click the lock icon in the address bar, untick the BBC micro:bit CMSIS-DAP or DAPLink CMSIS-DAP device, then reload the MakeCode page.</li>
+        <li>No device in the list on a V2, or on a V1 with the right firmware? Try another cable and another USB port first. The Micro:bit Foundation takes support tickets for this.</li>
+      </ul>
+      <h3>Firmware (V1 boards)</h3>
+      <ol>
+        <li>Plug the board in. Open the MICROBIT drive. Open DETAILS.TXT. Find the line that starts with Version or Interface Version.</li>
+        <li>0249, 0250 or higher is fine. 0234, 0241 and 0243 need an update.</li>
+        <li>To update: unplug the USB cable. Hold the reset button. Plug the cable back in, then let go of the button. A drive called MAINTENANCE shows and a yellow light stays on.</li>
+        <li>Download the firmware .hex file from the official firmware page at microbit.org, and drag it onto the MAINTENANCE drive. The yellow light flashes while it copies. When it stops, the board restarts and the drive is called MICROBIT again.</li>
+      </ol>
+      <h3>The program downloads but does nothing</h3>
+      <ul>
+        <li>Press the reset button on the back. It restarts the program from the beginning.</li>
+        <li>Did they click Download after the last change?</li>
+        <li>Is the block inside the right event block? A "show icon" outside any block runs only once at the start.</li>
+        <li>Is there more than one "on button A pressed" block? MakeCode wants one for each button.</li>
+      </ul>
+      <h3>Radio: the boards do not talk</h3>
+      <ul>
+        <li>The group number must be the same on both boards. If none is set, a board uses group 0.</li>
+        <li>Both boards need a radio program. Only one board with the program is a very common mistake.</li>
+        <li>Two tables with the same number hear each other. Give each table its own number.</li>
+        <li>MakeCode's own help says "radio set group" works on the micro:bit, not in the browser. Test radio on real boards.</li>
+      </ul>
+      <h3>The simulator and the real board are different</h3>
+      <ul>
+        <li>The pretend micro:bit has controls for things like shake and temperature, so you can test without a board.</li>
+        <li>Some things only work on a real board, such as radio. V2-only blocks make a V1 board show a sad face and the number 927.</li>
+      </ul>
+      <h3>The board shows a sad face and a number</h3>
+      <ul>
+        <li>This means the program could not run. The number says why.</li>
+        <li>927 is a V2-only block on a V1 board. 020 is out of memory. 043 means the radio could not start. 050 and 051 are problems with the accelerometer or the compass. The full list is in the micro:bit error codes guide.</li>
+        <li>First try: press reset, fix the blocks, and Download again.</li>
+      </ul>
+      <h3>Lost work</h3>
+      <p>MakeCode keeps projects in the browser on that Chromebook. Clearing the browser data removes them. Another Chromebook does not have them. Have pairs give each project a name.</p>
+    </section>
+
+    <!-- (f) -->
+    <section class="fac-sec" id="tips" aria-labelledby="tips-h">
+      <h2 id="tips-h">Tips for running it in class</h2>
+      <div class="fac-box">
+        <ul>
+          <li><b>Zoom for the projector:</b> in Chrome press Ctrl and + to make the page bigger. Ctrl and - makes it smaller. Ctrl and 0 sets it back.</li>
+          <li><b>Club code:</b> on the Tech Club home page, in Club admin, press "📺 Present" to show the join code full screen. Tap anywhere to close it.</li>
+          <li>Put the student missions on the projector for the launch. Show the pretend micro:bit and one block picture. Then let pairs work.</li>
+          <li>Walk the room with the three questions: What did you expect? What happened? Show your coach.</li>
+          <li>Pairs who finish early do the Challenge, then teach a pair nearby.</li>
+          <li>Use this page's Print button for a paper copy. Each section starts on a new page, in black and white.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- (g) -->
+    <section class="fac-sec" id="sources" aria-labelledby="sources-h">
+      <h2 id="sources-h">Sources</h2>
+      <p>These are the official MakeCode micro:bit documents and the MakeCode editor source, which I opened while building the missions. The documents are published on makecode.microbit.org at the same paths.</p>
+      <ul id="sources-list"></ul>
+    </section>
+  </div>
+</div>
+
+<footer>Tech Class Hub</footer>
+
+<button class="theme-toggle" id="theme-toggle" title="Toggle light / dark mode">☀️</button>
+<script>
+(function(){const btn=document.getElementById('theme-toggle'),body=document.body;function apply(light){body.classList.toggle('light-mode',light);btn.textContent=light?'🌙':'☀️';btn.title=light?'Switch to dark mode':'Switch to light mode';}let l=false;try{l=localStorage.getItem('theme')==='light';}catch(e){}apply(l);btn.addEventListener('click',()=>{const light=!body.classList.contains('light-mode');apply(light);try{localStorage.setItem('theme',light?'light':'dark');}catch(e){}});})();
+</script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="auth.js"></script>
+<script src="teacher-role.js"></script>
+<script src="techclub.js"></script>
+<script src="techclub-microbit-data.js"></script>
+<script>
+// Teacher guide (owner only). The answer key is drawn from the same data as the student missions (techclub-microbit-data.js).
+(function () {
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  var $ = function (id) { return document.getElementById(id); };
+
+  var SESSIONS = [
+    { t: 'Session 1: Meet the micro:bit and set up MakeCode', m: 'Missions 0 and 1', min: [8, 30, 7],
+      launch: 'Show the board drawing on the projector. Explain Driver and Coach in three lines. Give each pair a board and a USB cable.',
+      work: 'Pairs do Mission 0 (parts, V1 or V2) and Mission 1 (MakeCode, the first heart, Download). The pairing boxes take time on each Chromebook. Walk the room and look for the cable and the "Pair" box.',
+      share: 'Each pair shows a heart on the real board to the pair beside them. Ask: What did you expect? What happened?' },
+    { t: 'Session 2: Name tag and buttons', m: 'Missions 2 and 3', min: [5, 33, 7],
+      launch: 'Scroll a name on the projector. Ask: what is the difference between "on start" and "forever"? Do not answer. Let them find out.',
+      work: 'Pairs do the Name tag and the mood badge. Remind them: Download again after every change.',
+      share: 'Pairs show their mood badge and press A, B and A+B. Ask: Which block does that? Show your coach.' },
+    { t: 'Session 3: Dice and sensors', m: 'Missions 4 and 5', min: [5, 33, 7],
+      launch: 'Shake a board in front of the class. Ask: how does it know? Say it has an accelerometer. Show the SHAKE button on the pretend micro:bit.',
+      work: 'Pairs build the dice, then the temperature and light switch. They test on the pretend micro:bit first, then on the board.',
+      share: 'Roll the dice ten times and count. Cover a board and watch the light number go down. Ask: What did you expect?' },
+    { t: 'Session 4: Radio', m: 'Mission 6', min: [8, 30, 7],
+      launch: 'Explain a group like a channel number: boards on the same number hear each other. Give each table its own number. Pair up pairs so each pair has one board.',
+      work: 'Each pair builds the same program and downloads it to its own board. Press A on one board and watch the other. If it fails, check the group number on both boards.',
+      share: 'Pairs swap messages across the room. Ask: What did you change to make it work?' },
+    { t: 'Session 5: Reaction game', m: 'Mission 7', min: [8, 30, 7],
+      launch: 'Ask: what is a variable? Accept any answer. Say it is a box with a name that remembers a number.',
+      work: 'Pairs build the game one block at a time and test often. Fast pairs add a best time.',
+      share: 'Pairs race. Write the best times on the board. Ask: Which block remembers the time?' },
+    { t: 'Session 6: Capstone share-out', m: 'Mission 8', min: [5, 33, 7],
+      launch: 'Read the plan list: a goal, one input, one output and a name. Pairs fill in their plan.',
+      work: 'Pairs build and test. Keep it small. Remind them: test after each block.',
+      share: 'Each pair shows a club member their program and says the goal, the input and the output. Optional: the Share button makes a link.' }
+  ];
+
+  var SOURCES = [
+    ['Pair your micro:bit with WebUSB (makecode.microbit.org/device/usb/webusb)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/device/usb/webusb.md'],
+    ['Troubleshooting downloads with WebUSB, firmware 0249 (makecode.microbit.org/device/usb/webusb/troubleshoot)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/device/usb/webusb/troubleshoot.md'],
+    ['Transferring programs to your micro:bit (makecode.microbit.org/device/usb)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/device/usb.md'],
+    ['micro:bit v2 and how to recognise it (makecode.microbit.org/device/v2)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/device/v2.md'],
+    ['Device: the parts of the micro:bit (makecode.microbit.org/device)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/device.md'],
+    ['Pins (makecode.microbit.org/device/pins)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/device/pins.md'],
+    ['Error codes (makecode.microbit.org/device/error-codes)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/device/error-codes.md'],
+    ['Firmware (makecode.microbit.org/device/firmware)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/device/firmware.md'],
+    ['Simulator (makecode.microbit.org/device/simulator)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/device/simulator.md'],
+    ['MakeCode micro:bit block names (English text of every block)', 'https://github.com/microsoft/pxt-microbit/blob/master/libs/core/_locales/core-strings.json'],
+    ['Radio block names', 'https://github.com/microsoft/pxt-microbit/blob/master/libs/radio/_locales/radio-strings.json'],
+    ['Radio: set group (makecode.microbit.org/reference/radio/set-group)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/reference/radio/set-group.md'],
+    ['Radio: send string, 19 characters (makecode.microbit.org/reference/radio/send-string)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/reference/radio/send-string.md'],
+    ['Show string and its speed number (makecode.microbit.org/reference/basic/show-string)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/reference/basic/show-string.md'],
+    ['Light level (makecode.microbit.org/reference/input/light-level)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/reference/input/light-level.md'],
+    ['Temperature (makecode.microbit.org/reference/input/temperature)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/reference/input/temperature.md'],
+    ['Calibrate compass (makecode.microbit.org/reference/input/calibrate-compass)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/reference/input/calibrate-compass.md'],
+    ['MakeCode project: Dice (makecode.microbit.org/projects/dice)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/projects/dice.md'],
+    ['MakeCode project: Name tag (makecode.microbit.org/projects/name-tag)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/projects/name-tag.md'],
+    ['MakeCode project: Smiley buttons (makecode.microbit.org/projects/smiley-buttons)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/projects/smiley-buttons.md'],
+    ['The micro:bit board diagram (front and back) used to check the drawing', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/static/mb/device-v2.jpg'],
+    ['The MakeCode editor: the words on the pairing boxes (webusb.tsx)', 'https://github.com/microsoft/pxt/blob/master/webapp/src/webusb.tsx'],
+    ['The MakeCode editor: the Download menu with Connect Device and Download as File', 'https://github.com/microsoft/pxt/blob/master/webapp/src/editortoolbar.tsx'],
+    ['MakeCode: sharing your project', 'https://github.com/microsoft/pxt/blob/master/common-docs/share.md'],
+    ['MakeCode: saving projects in the browser', 'https://github.com/microsoft/pxt/blob/master/common-docs/save.md'],
+    ['MakeCode: the if block and its plus (+) button', 'https://github.com/microsoft/pxt/blob/master/common-docs/blocks/logic/if.md']
+  ];
+
+  function box(h, p) { var d = el('div'); if (h) d.appendChild(el('h3', null, h)); if (p) d.appendChild(el('p', null, p)); return d; }
+
+  function buildQuick() {
+    var ol = $('quick-missions');
+    MB.MISSIONS.forEach(function (M) { var li = el('li'); li.appendChild(el('b', null, 'Mission ' + M.n + ': ' + M.title + '. ')); li.appendChild(document.createTextNode(M.learn[0])); ol.appendChild(li); });
+    ol.setAttribute('start', '0');
+  }
+  function buildSessions() {
+    var host = $('sessions-list');
+    SESSIONS.forEach(function (S, i) {
+      var d = el('div', 'fac-session'); d.setAttribute('data-session', String(i + 1));
+      d.appendChild(el('h3', null, S.t));
+      d.appendChild(el('p', null, S.m + '. About ' + (S.min[0] + S.min[1] + S.min[2]) + ' minutes.'));
+      var ol = el('ol');
+      [['Launch (' + S.min[0] + ' min): ', S.launch], ['Work (' + S.min[1] + ' min): ', S.work], ['Share (' + S.min[2] + ' min): ', S.share]].forEach(function (r) {
+        var li = el('li'); li.appendChild(el('b', null, r[0])); li.appendChild(document.createTextNode(r[1])); ol.appendChild(li);
+      });
+      d.appendChild(ol);
+      host.appendChild(d);
+    });
+    var r = el('div', 'fac-session'); r.setAttribute('data-session', 'robot');
+    r.appendChild(el('h3', null, 'Robot sessions'));
+    r.appendChild(el('p', null, 'Build the robot (techclub-build.html), then code it (techclub-code.html). Same three parts: launch, work, share.'));
+    host.appendChild(r);
+  }
+  function buildKey() {
+    var host = $('key-list');
+    MB.MISSIONS.forEach(function (M) {
+      var d = el('div', 'fac-mission'); d.setAttribute('data-mission', String(M.n));
+      d.appendChild(el('h3', null, 'Mission ' + M.n + ': ' + M.title));
+      d.appendChild(el('p', null, M.ans.note));
+      var pic = MB.finalPic(M), js = MB.finalJs(M);
+      if (pic) { var w = MB.renderBlocks(pic); w.setAttribute('data-key-blocks', String(M.n)); var tag = w.querySelector('.tag'); if (tag) tag.textContent = 'Finished blocks'; d.appendChild(w); }
+      if (js) { var pre = el('pre', 'js'); pre.setAttribute('data-key-js', String(M.n)); pre.appendChild(el('code', null, js)); d.appendChild(pre); }
+      if (M.n === 0) {
+        d.appendChild(MB.legend(MB.FRONT_LEGEND));
+        d.appendChild(MB.legend(MB.BACK_LEGEND));
+      }
+      d.appendChild(el('h3', null, 'Students tick'));
+      var ck = el('ul'); M.check.forEach(function (c) { ck.appendChild(el('li', null, c)); }); d.appendChild(ck);
+      d.appendChild(el('h3', null, 'Challenge'));
+      d.appendChild(el('p', null, M.challenge));
+      d.appendChild(el('h3', null, 'Common mistakes'));
+      var ul = el('ul'); ul.setAttribute('data-mistakes', String(M.n)); M.ans.mistakes.forEach(function (c) { ul.appendChild(el('li', null, c)); }); d.appendChild(ul);
+      host.appendChild(d);
+    });
+  }
+  function buildWrong() {
+    var host = $('wrong-student');
+    MB.TROUBLE.forEach(function (it) { host.appendChild(el('h3', null, it[0])); host.appendChild(el('p', null, it[1])); });
+  }
+  function buildSources() {
+    var ul = $('sources-list');
+    SOURCES.forEach(function (s) {
+      var li = el('li'); var a = el('a', null, s[1]); a.href = s[1]; a.target = '_blank'; a.rel = 'noopener';
+      li.appendChild(document.createTextNode(s[0] + ': ')); li.appendChild(a); ul.appendChild(li);
+    });
+  }
+
+  var started = false;
+  TechClub.requireOwner(function () {
+    if (started) return; started = true;
+    buildQuick(); buildSessions(); buildKey(); buildWrong(); buildSources();
+    $('fac-print').addEventListener('click', function () { window.print(); });
+    window.__fac = { sessions: SESSIONS.length, sources: SOURCES.length };
+    if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t && t.scrollIntoView) t.scrollIntoView(); }
+  });
+})();
+</script>
+</body>
+</html>
