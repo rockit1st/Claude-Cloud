@@ -7,9 +7,11 @@
 //   r.resize(cssWidth, cssHeight, devicePixelRatio)    r.setLevel(sim)    r.setAvatar({ head: Image|null, pet: Image|null, suit: '#hex' })
 //   r.draw(sim, cam, clockSeconds)      r.burst(x, y, kind)      r.shake(seconds)
 //
+// HIJABS: the head picture itself carries them (Avatar.headSvg draws the shop's scarf in the chosen colour and no hair when the equipped hat is a
+// hijab), so the visor shows it with no cover registered. The hook below stays for other coverings later; nothing is registered, so nothing is drawn twice.
 // HEAD COVERINGS (a hook for later): setAvatar({ cover: 'some-id' }) names a covering that is drawn INSIDE the helmet visor, on top of the
 // student's head picture. Add one with MoonRender.addCover('some-id', function (x, hx, hy, r) { ... }) (x = the 2D context of the sprite, hx, hy = the
-// middle of the visor, r = its radius; the context is already clipped to the visor circle). Nothing is registered yet, so nothing is drawn.
+// middle of the visor, r = its radius; the context is already clipped to the visor circle). 
 (function (root) {
   'use strict';
   var G = root.MoonGame, T = G.T, TILE = G.TILE, VW = G.VIEW_W, VH = G.VIEW_H;
@@ -240,7 +242,7 @@
   // ── the astronaut: a few frames, painted once ──
   // frame names: stand, run0..run3, jump, fall. 34 x 40 logical pixels, feet at the bottom, facing right.
   var FW = 34, FH = 40;
-  var COVERS = {};                                   // head coverings, by id (see the note at the top): none yet
+  var COVERS = {};                                   // head coverings, by id (see the note at the top): none yet (hijabs are part of the head picture)
   function suitFrame(res, name, head, suit, cover) {
     return sprite(FW, FH, res, function (x) {
       var run = /^run/.test(name) ? Number(name.slice(3)) : -1, air = name === 'jump' || name === 'fall';

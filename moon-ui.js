@@ -113,7 +113,7 @@
 
   // ── the student's avatar: the same read the shop uses (avatars/{uid}); none = the default one; a failed read = the default one ──
   var SUIT = { 'outfit-shirt': '#3a8fe8', 'outfit-hoodie': '#7a5bd8', 'outfit-jersey': '#e8402a', 'outfit-labcoat': '#9fd0ff', 'outfit-overalls': '#2a6fd0', 'outfit-party': '#a64bd6', 'outfit-spacesuit': '#f2a81f', 'outfit-hero': '#d7263d', 'outfit-armor': '#f2c230' };
-  // A head covering drawn INSIDE the helmet visor (a hijab, for example). Today nothing is drawn. Later: return the id of the equipped
+  // Hijabs need no cover: n.hat reaches AV.headSvg(n) below, which draws the scarf and no hair. A head covering drawn INSIDE the helmet visor (for any other kind): return the id of the equipped
   // covering here (for example n.hat when it names a covering) and register how to paint it with MoonRender.addCover(id, fn).
   function coverFor(n) { var id = n && n.hat; return id && window.MoonRender && window.MoonRender.hasCover(id) ? id : null; }
   function svgImage(svg, cb) {
