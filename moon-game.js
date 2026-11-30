@@ -23,7 +23,7 @@
   // A body's gravity in game pixels/s^2: the Moon's number scaled by the real ratio (Earth = 6.06 x the Moon's, Mars = 2.29 x).
   function gravityFor(body) {
     var g = GRAVITY_MS2[body];
-    return MOON_GRAVITY * (g ? g : GRAVITY_MS2.moon) / GRAVITY_MS2.moon;
+    return MOON_GRAVITY * ((g ? g : GRAVITY_MS2.moon) / GRAVITY_MS2.moon);
   }
   function gravityRatio(body) { return gravityFor(body) / MOON_GRAVITY; }   // 1 on the Moon
 
@@ -125,9 +125,10 @@
     sim.spawnPos = { x: pl.spawn.c * TILE + (TILE - phys.PLAYER_W) / 2, y: (pl.spawn.r + 1) * TILE - phys.PLAYER_H };
     sim.checkpoint = { x: sim.spawnPos.x, y: sim.spawnPos.y };
     if (pl.goal) sim.goalRect = { x: pl.goal.c * TILE - 16, y: (pl.goal.r + 1) * TILE - 96, w: 64, h: 96 };
-    sim.p = { x: sim.spawnPos.x, y: sim.spawnPos.y, w: phys.PLAYER_W, h: phys.PLAYER_H, vx: 0, vy: 0, facing: 1, onGround: false, coyote: 0, buffer: 0, jumpPrev: false, invuln: 0, rider: null, steps: 0 };
+    sim.p = { x: sim.spawnPos.x, y: sim.spawnPos.y, w: phys.PLAYER_W, h: phys.PLAYER_H, vx: 0, vy: 0, facing: 1, onGround: false, coyote: 0, buffer: 0, jumpPrev: false, invuln: 0, rider: null, jumping: false };
     sim.step = function (input) { stepSim(sim, input); };
     sim.answer = function (question, choice) { return answerQuestion(sim, question, choice); };
+    sim.resume = function () { sim.pending = null; if (sim.mode === 'question') sim.mode = 'play'; };
     sim.snapshot = function () { return snapshotOf(sim); };
     return sim;
   }
@@ -202,7 +203,7 @@
     sim.oxygen -= amount;
     p.invuln = ph.INVULN;
     p.vx = (p.x + p.w / 2 < fromX) ? -ph.KNOCK_X : ph.KNOCK_X;
-    p.vy = -ph.KNOCK_Y; p.onGround = false; p.coyote = 0; p.rider = null;
+    p.vy = -ph.KNOCK_Y; p.onGround = false; p.coyote = 0; p.rider = null; p.jumping = false;
     ev(sim, 'hurt');
   }
 
@@ -269,11 +270,12 @@
     // ── jump (with coyote time and a buffered press) ──
     if (grounded) p.coyote = ph.COYOTE; else if (p.coyote > 0) p.coyote -= dt;
     if (p.buffer > 0 && p.coyote > 0) {
-      p.vy = -ph.JUMP_V; p.onGround = false; p.coyote = 0; p.buffer = 0;
+      p.vy = -ph.JUMP_V; p.onGround = false; p.coyote = 0; p.buffer = 0; p.jumping = true;
       ev(sim, 'jump');
     }
-    var g = sim.gravity * ((p.vy < 0 && !input.jump) ? ph.JUMP_CUT : 1);
+    var g = sim.gravity * ((p.jumping && p.vy < 0 && !input.jump) ? ph.JUMP_CUT : 1);   // letting go cuts a jump short (springs and stomp bounces are not cut)
     p.vy += g * dt;
+    if (p.vy >= 0) p.jumping = false;
     if (p.vy > ph.MAX_FALL) p.vy = ph.MAX_FALL;
 
     // ── move ──
@@ -302,7 +304,7 @@
     // ── springs, checkpoints, hazards, items ──
     var cx = Math.floor((p.x + p.w / 2) / TILE), by = Math.floor((p.y + p.h - 1) / TILE), tk = kindAt(sim, cx, by);
     if (tk === T.SPRING && p.vy >= 0 && p.y + p.h > by * TILE + TILE - 14) {
-      p.vy = -ph.SPRING_V; p.onGround = false; p.coyote = 0;
+      p.vy = -ph.SPRING_V; p.onGround = false; p.coyote = 0; p.jumping = false;
       ev(sim, 'spring');
     } else if (tk === T.FLAG) {
       for (var fi = 0; fi < sim.flags.length; fi++) {
@@ -338,7 +340,7 @@
       if (!e.alive || !overlap(p, e)) continue;
       if (e.stompable && p.vy > 0 && prevBottom <= e.y + 10) {
         e.alive = false; e.deadT = 0.35;
-        p.vy = input.jump ? -ph.STOMP_V_HOLD : -ph.STOMP_V; p.onGround = false;
+        p.vy = input.jump ? -ph.STOMP_V_HOLD : -ph.STOMP_V; p.onGround = false; p.jumping = false;
         sim.score += ph.PTS_STOMP; ev(sim, 'stomp', { x: e.x, y: e.y });
       } else hurt(sim, ph.OXY_HURT, e.x + e.w / 2);
     }
@@ -481,7 +483,7 @@
   // Returns a list of problems (empty = fine). Checks the map is rectangular, has one start and one goal, uses only known
   // characters, has a crate id for every '?', and that everything a student is meant to collect can be reached by the
   // "maximum jump rule": the jump height and distance worked out from the physics numbers above, with a safety margin.
-  function validateLevel(level, questions, phys) {
+  function validateLevel(level, questions, phys, debug) {
     var bad = [], rows = level.map;
     phys = phys || PHYS;
     if (!Array.isArray(rows) || !rows.length) return ['no map'];
@@ -536,6 +538,7 @@
         if ((a.r === b.r && Math.abs(a.c - b.c) === 1 && !solid(b.c, b.r)) || canHop(a, b)) { b.seen = true; queue.push(b); reach.push(b); }
       }
     }
+    if (debug) debug.reach = reach.map(function (a) { return [a.c, a.r]; });
     function touchable(c, r) {                       // some reachable standing cell lets the player touch a thing in cell (c, r)
       return reach.some(function (a) {
         var rise = (a.r - r) * TILE;
@@ -563,21 +566,52 @@
     return bad;
   }
 
+  // ── the pet that follows the player ──
+  // It copies where the player was a moment ago (a ring of recent positions), stays a little behind, hops when the player jumps
+  // and turns to face the way it is travelling. No pet equipped = no follower (the page just never makes one).
+  var PET_DELAY = 20, PET_RING = 48;                // steps behind (20 / 60 s = a third of a second)
+  function createPet(sim) {
+    var p = sim.p, ring = [];
+    for (var i = 0; i < PET_RING; i++) ring.push({ x: p.x + p.w / 2, y: p.y + p.h, f: p.facing });
+    return { ring: ring, head: 0, x: p.x + p.w / 2 - 22, y: p.y + p.h, dir: 1, hop: 0, lastX: p.x };
+  }
+  function updatePet(pet, sim, dt) {
+    var p = sim.p, h = pet.ring[pet.head];
+    h.x = p.x + p.w / 2; h.y = p.y + p.h; h.f = p.facing;
+    var t = pet.ring[(pet.head - PET_DELAY + PET_RING * 2) % PET_RING];
+    pet.head = (pet.head + 1) % PET_RING;
+    var tx = t.x - t.f * 24, k = Math.min(1, dt * 9), before = pet.x;
+    pet.x += (tx - pet.x) * k;
+    pet.y = t.y;
+    if (pet.x - before > 0.15) pet.dir = 1; else if (pet.x - before < -0.15) pet.dir = -1;
+    if (pet.hop > 0) pet.hop -= dt;
+    return pet;
+  }
+  function petHop(pet) { pet.hop = 0.35; }
+  function petSnap(pet, sim) {
+    var p = sim.p;
+    for (var i = 0; i < pet.ring.length; i++) { pet.ring[i].x = p.x + p.w / 2; pet.ring[i].y = p.y + p.h; pet.ring[i].f = p.facing; }
+    pet.x = p.x + p.w / 2 - p.facing * 24; pet.y = p.y + p.h; pet.hop = 0;
+  }
+
   var api = {
     MOON_GATE: MOON_GATE, TILE: TILE, VIEW_W: VIEW_W, VIEW_H: VIEW_H, DT: DT,
     GRAVITY_MS2: GRAVITY_MS2, MOON_GRAVITY: MOON_GRAVITY, gravityFor: gravityFor, gravityRatio: gravityRatio,
     PHYS: PHYS, ENEMY_RANGE: ENEMY_RANGE, T: T, parseLevel: parseLevel, createSim: createSim, moveX: moveX, moveY: moveY, boxHitsSolid: boxHitsSolid,
     createCamera: createCamera, updateCamera: updateCamera, jumpStats: jumpStats,
     mergeBest: mergeBest, createStore: createStore, validateQuestion: validateQuestion, createQuestions: createQuestions, validateLevel: validateLevel,
-    gateView: gateView
+    gateView: gateView, createPet: createPet, updatePet: updatePet, petHop: petHop, petSnap: petSnap, PET_DELAY: PET_DELAY
   };
 
-  // What the lock screen should show. in: { preview, ready, ok, failed, earned, waited } -> 'preview' | 'counting' | 'error' | 'locked' | 'open'
+  // What the lock screen should show. in: { preview, ok, failed, cached, earned, waited } -> 'preview' | 'counting' | 'error' | 'locked' | 'open'
   //   preview: the owner or a teacher    waited: true once we have been counting for a long time (never unlocks on that)
   function gateView(s) {
     if (s.preview) return 'preview';
     if (s.failed) return 'error';
-    if (s.ok && typeof s.earned === 'number' && isFinite(s.earned)) return s.earned >= MOON_GATE ? 'open' : 'locked';
+    if (s.ok && typeof s.earned === 'number' && isFinite(s.earned)) {
+      if (s.earned >= MOON_GATE) return 'open';
+      if (!s.cached) return 'locked';                       // the database said so: a real "not yet"
+    }                                                       // (an answer from this browser's memory with a small number could just be missing awards)
     return s.waited ? 'error' : 'counting';
   }
 

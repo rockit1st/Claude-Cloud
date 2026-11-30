@@ -16,7 +16,8 @@
 //                                shop: 'on' (spending works), 'wait' (the totals are being brought up to date),
 //                                'off' (the database rules for the shop are not published yet) or 'unknown'.
 //                                owned: { itemId: true } for everything the student has bought.
-//                                earned: the LIFETIME total earned (null while unknown); failed: the ledger could not be read.
+//                                earned: the LIFETIME total earned (null while unknown); failed: the ledger could not be read;
+//                                cached: the ledger came from this browser's memory (offline), so a small total may just be missing awards.
 //   spend(itemId, opts)       -> Promise. Never rejects. Resolves { ok: true } or { ok: false, why, need? } with why one of
 //                                'owned', 'poor' (need = how many more), 'unknown', 'off', 'wait', 'offline', 'error', 'skipped'.
 //                                Price comes from window.Avatar.PRICES (avatar.js), the same list as priceFor() in firestore.rules.
@@ -142,7 +143,7 @@
     if (S.stageB === true && S.totals && !uncounted().length) return S.totals.earned;
     return S.entries.reduce(function (n, e) { return n + ((e.kind === 'earn' || e.kind === 'bonus') && e.amount > 0 ? e.amount : 0); }, 0);
   }
-  function state() { return { ready: S.role !== 'unknown', ok: S.ledgerOk === true, failed: S.ledgerOk === false, balance: balanceNow(), earned: earnedNow(), entries: S.entries.slice(), shop: shopState(), owned: ownedMap() }; }
+  function state() { return { ready: S.role !== 'unknown', ok: S.ledgerOk === true, failed: S.ledgerOk === false, cached: S.ledgerCached === true, balance: balanceNow(), earned: earnedNow(), entries: S.entries.slice(), shop: shopState(), owned: ownedMap() }; }
   function notifyNow() {
     S.notifyTimer = null;
     var st = state();
@@ -210,6 +211,7 @@
       });
       list.sort(function (a, b) { return b.createdAt - a.createdAt; });
       S.ledger = led; S.entries = list; S.ledgerOk = true;
+      S.ledgerCached = !!(snap.metadata && snap.metadata.fromCache);      // true = answered from this browser's memory (offline), not by the database
       cleanPending(user.uid);
       if (S.resolveReady) S.resolveReady();
       notify();
@@ -504,7 +506,7 @@
       safe(function () {
         if (S.unsub) { safe(S.unsub); S.unsub = null; }
         if (S.unsubT) { safe(S.unsubT); S.unsubT = null; }
-        S.user = user || null; S.role = 'unknown'; S.ledger = {}; S.entries = []; S.ledgerOk = null; S.classes = null;
+        S.user = user || null; S.role = 'unknown'; S.ledger = {}; S.entries = []; S.ledgerOk = null; S.ledgerCached = false; S.classes = null;
         S.totals = null; S.totalsLoaded = false; S.stageB = null; S.migrating = false; S.migBad = {}; S.migTries = 0; S.coupledOffUntil = 0;
         if (!user) return;
         checkRole(user).then(function (role) {

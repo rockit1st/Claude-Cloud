@@ -49,6 +49,14 @@
     .me-ava { width: 84px; border-radius: 12px; overflow: hidden; border: 2px solid rgba(240,192,64,0.6); line-height: 0; }
     .shop-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 10px 22px; border-radius: 14px; border: 2px solid #f0c040; background: linear-gradient(135deg, #f0c040, #c89010); color: #1a0030; font-weight: 700; font-size: 1.1rem; text-decoration: none; }
     .shop-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 5px #7a3fff; }
+    .moon-card { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 14px 16px; border-radius: 16px; border: 2px solid rgba(240,192,64,0.5); background: rgba(240,192,64,0.07); color: inherit; text-decoration: none; }
+    .moon-card:hover { background: rgba(240,192,64,0.14); }
+    .moon-card:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 5px #7a3fff; }
+    .moon-ico { font-size: 1.9rem; flex: 0 0 auto; }
+    .moon-txt { flex: 1 1 auto; min-width: 0; font-size: 1.05rem; line-height: 1.4; font-weight: 600; }
+    .moon-txt small { display: block; font-weight: 400; color: #9080b0; font-size: 0.92rem; margin-top: 2px; }
+    .moon-go { flex: 0 0 auto; font-weight: 700; color: #f0c040; }
+    body.light-mode .moon-go { color: #8a5a00; } body.light-mode .moon-txt small { color: #5a4a8a; }
     .note { background: rgba(180,79,255,0.08); border: 1px solid rgba(180,79,255,0.35); border-radius: 14px; padding: 14px 16px; margin-top: 16px; color: #d9c2ff; font-size: 1.02rem; line-height: 1.55; }
     .note.warn { background: rgba(255,190,60,0.08); border-color: rgba(255,190,60,0.45); color: #ffcf6a; }
 
@@ -129,6 +137,11 @@
     <div class="me-ava" id="me-ava" aria-hidden="true"></div>
     <a class="shop-btn" href="avatar.html">🧑‍🚀 Open the Avatar Shop</a>
   </div>
+  <a class="moon-card" id="moon-card" href="moon-game.html" style="display:none">
+    <span class="moon-ico" aria-hidden="true">🚀</span>
+    <span class="moon-txt"><span id="moon-txt">Moon Mission unlocks at 100 earned Tech Bucks</span><small id="moon-sub"></small></span>
+    <span class="moon-go" id="moon-go">See it ▶</span>
+  </a>
   <div class="note" id="teacher-note" style="display:none">Tech Bucks are for students. To give some to a student, open <a href="classes.html" style="color:inherit;font-weight:700">Classes</a>.</div>
   <div class="note warn" id="off-note" style="display:none">Tech Bucks are not turned on yet. Come back soon. Your work is not lost: you will get your Tech Bucks when they turn on.</div>
 
@@ -195,6 +208,14 @@
     $('off-note').style.display = st.ready && TB.isStudent() && !st.ok ? 'block' : 'none';
     var student = st.ready && TB.isStudent();
     $('me-row').style.display = student ? 'flex' : 'none';
+    // the Moon Mission card: the game opens at 100 Tech Bucks EARNED in total (spending some does not lock it again)
+    var moonCard = $('moon-card');
+    if (student) {
+      moonCard.style.display = 'flex';
+      var earned = st.ok && typeof st.earned === 'number' ? st.earned : null;
+      if (earned != null && earned >= 100) { $('moon-txt').textContent = 'Moon Mission is open!'; $('moon-sub').textContent = 'You have earned ' + earned + ' Tech Bucks in all.'; $('moon-go').textContent = 'Play ▶'; }
+      else { $('moon-txt').textContent = 'Moon Mission unlocks at 100 earned Tech Bucks'; $('moon-sub').textContent = earned != null ? 'You have earned ' + earned + ' of 100.' : ''; $('moon-go').textContent = 'See it ▶'; }
+    } else moonCard.style.display = 'none';
     if (student && !meDrawn && window.Avatar && firebase.auth().currentUser) { meDrawn = true; window.Avatar.attach($('me-ava'), firebase.auth().currentUser.uid, 84, true); }
     if (st.ok) {
       $('bal-val').textContent = String(st.balance);

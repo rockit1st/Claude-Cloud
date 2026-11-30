@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Moon Mission | Tech Class Hub</title>
+  <meta name="description" content="Moon Mission: a jumping game on the Moon. Unlocks at 100 earned Tech Bucks." />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Exo 2', sans-serif; background: #0a000f; color: #f0e6ff; min-height: 100vh; }
+    [hidden] { display: none !important; }
+
+    .topnav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 32px; background: rgba(10,0,15,0.88); backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(180,79,255,0.3);
+    }
+    .nav-brand { font-family: 'Orbitron', sans-serif; font-size: 1rem; font-weight: 900; color: #ff2d78; text-decoration: none; letter-spacing: 3px; text-shadow: 0 0 12px rgba(255,45,120,0.7); }
+    .nav-links { display: flex; gap: 6px; flex-wrap: wrap; }
+    .nav-link { text-decoration: none; color: #9080b0; padding: 7px 14px; border-radius: 6px; font-size: 0.82rem; font-weight: 600; letter-spacing: 0.5px; transition: color 0.2s, background 0.2s; border: 1px solid transparent; }
+    .nav-link:hover { color: #fff; background: rgba(180,79,255,0.15); }
+    .nav-link.active { color: #f0c040; background: rgba(240,192,64,0.1); border-color: rgba(240,192,64,0.45); }
+    .nav-user { align-items: center; gap: 10px; }
+    .nav-user-name { font-size: 0.78rem; color: #9080b0; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .signout-btn { background: none; border: 1px solid rgba(255,45,120,0.4); color: #ff2d78; padding: 6px 12px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; font-family: 'Exo 2', sans-serif; letter-spacing: 0.5px; transition: background 0.2s; }
+    .signout-btn:hover { background: rgba(255,45,120,0.1); }
+    @media (max-width: 600px) { .topnav { padding: 12px 16px; } .nav-link { padding: 6px 10px; font-size: 0.75rem; } }
+
+    .banner { margin-top: 60px; background: linear-gradient(135deg, #05030f 0%, #12163a 55%, #0d001a 100%); padding: 30px 20px; text-align: center; position: relative; overflow: hidden; border-bottom: 2px solid rgba(240,192,64,0.35); }
+    .banner::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, #f0c040, transparent); box-shadow: 0 0 20px #f0c040; }
+    .banner-icon { font-size: 2.8rem; margin-bottom: 6px; }
+    .banner-title { font-family: 'Orbitron', sans-serif; font-size: clamp(1.6rem, 6vw, 2.6rem); font-weight: 900; color: #f0c040; letter-spacing: 4px; text-shadow: 0 0 20px rgba(240,192,64,0.6); }
+    .banner-sub { color: #9080b0; font-size: 1rem; margin-top: 8px; letter-spacing: 1px; }
+
+    .content { max-width: 860px; margin: 0 auto; padding: 28px 16px 80px; }
+    .breadcrumb { font-size: 0.85rem; color: #9080b0; margin-bottom: 22px; }
+    .breadcrumb a { color: #9080b0; text-decoration: none; }
+    .breadcrumb a:hover { color: #f0c040; }
+    .section-label { font-family: 'Orbitron', sans-serif; font-size: 0.85rem; color: #f0c040; letter-spacing: 3px; text-transform: uppercase; margin: 30px 0 14px; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 10px 22px; border-radius: 14px; border: 2px solid #f0c040; background: linear-gradient(135deg, #f0c040, #c89010); color: #1a0030; font: 700 1.1rem/1.2 'Exo 2', sans-serif; text-decoration: none; cursor: pointer; }
+    .btn.alt { background: rgba(180,79,255,0.12); color: #f0e6ff; border-color: rgba(180,79,255,0.6); }
+    .btn[disabled], .btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+    .btn:focus-visible, .lvl:focus-visible, .opt:focus-visible, .hudbtn:focus-visible, .tbtn:focus-visible, #game:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 5px #7a3fff; }
+
+    /* lock screen */
+    .lock-card { text-align: center; background: linear-gradient(160deg, rgba(240,192,64,0.12), rgba(180,79,255,0.08)); border: 2px solid rgba(240,192,64,0.5); border-radius: 22px; padding: 30px 18px 28px; }
+    .lock-icon { font-size: 3.2rem; }
+    .lock-card h2 { font-family: 'Orbitron', sans-serif; color: #f0c040; font-size: clamp(1.15rem, 4.5vw, 1.6rem); line-height: 1.35; margin: 8px 0 10px; }
+    .lock-card p { font-size: 1.1rem; line-height: 1.55; color: #d9c2ff; max-width: 520px; margin: 0 auto 14px; }
+    .meter-wrap { max-width: 460px; margin: 16px auto 20px; }
+    .meter-label { font-size: 1.15rem; font-weight: 600; margin-bottom: 8px; color: #fff; }
+    .meter { height: 22px; border-radius: 999px; background: rgba(255,255,255,0.12); border: 2px solid rgba(240,192,64,0.6); overflow: hidden; }
+    .meter > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #f0c040, #ffdf7a); transition: width .4s; }
+
+    .note { background: rgba(180,79,255,0.08); border: 1px solid rgba(180,79,255,0.35); border-radius: 14px; padding: 12px 16px; margin-bottom: 18px; color: #d9c2ff; font-size: 1.02rem; line-height: 1.5; }
+    .note.preview { border-color: rgba(240,192,64,0.6); color: #ffe08a; }
+
+    /* level list */
+    .levels { display: grid; gap: 12px; }
+    .lvl { display: flex; align-items: center; gap: 14px; text-align: left; width: 100%; min-height: 84px; padding: 14px 16px; border-radius: 16px; border: 2px solid rgba(180,79,255,0.45); background: rgba(180,79,255,0.08); color: inherit; font: inherit; cursor: pointer; }
+    .lvl:hover:not([aria-disabled="true"]) { background: rgba(180,79,255,0.18); }
+    .lvl[aria-disabled="true"] { opacity: .6; cursor: not-allowed; }
+    .lvl-num { flex: 0 0 auto; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font: 900 1.4rem 'Orbitron', sans-serif; background: linear-gradient(135deg, #f0c040, #c89010); color: #1a0030; }
+    .lvl[aria-disabled="true"] .lvl-num { background: #4a3f66; color: #d9c2ff; font-size: 1.3rem; }
+    .lvl-main { flex: 1 1 auto; min-width: 0; }
+    .lvl-name { font-size: 1.25rem; font-weight: 700; }
+    .lvl-blurb { color: #c9b6ee; font-size: 1rem; margin-top: 2px; }
+    .lvl-best { color: #f0c040; font-size: 0.98rem; margin-top: 4px; }
+    .lvl-go { flex: 0 0 auto; font-weight: 700; font-size: 1.05rem; color: #f0c040; }
+    .menu-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
+    .soon { color: #9080b0; margin-top: 12px; font-size: .98rem; }
+
+    .how { margin-top: 30px; background: rgba(255,255,255,0.04); border: 1px solid rgba(180,79,255,0.3); border-radius: 18px; padding: 16px 18px; }
+    .how h3 { font-family: 'Orbitron', sans-serif; color: #f0c040; letter-spacing: 2px; font-size: .95rem; margin-bottom: 10px; }
+    .how ul { list-style: none; display: grid; gap: 8px; }
+    .how li { font-size: 1.05rem; line-height: 1.45; }
+    kbd { display: inline-block; min-width: 1.7em; padding: 1px 7px; margin: 0 1px; border-radius: 6px; border: 1px solid #b6a5d8; border-bottom-width: 3px; background: rgba(255,255,255,0.1); font: 700 .95em 'Exo 2', sans-serif; text-align: center; }
+
+    /* mission log */
+    .log-topic { font-family: 'Orbitron', sans-serif; color: #f0c040; font-size: .9rem; letter-spacing: 2px; margin: 22px 0 10px; text-transform: uppercase; }
+    .log-item { background: rgba(180,79,255,0.07); border: 1px solid rgba(180,79,255,0.3); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+    .log-item p { font-size: 1.05rem; line-height: 1.5; }
+    .log-item .log-a { margin-top: 6px; color: #f0c040; font-weight: 600; }
+    .log-item .log-mark { color: #9fe8b0; font-size: .92rem; margin-top: 4px; }
+    .empty { text-align: center; padding: 26px 16px; border: 1px dashed rgba(180,79,255,0.4); border-radius: 14px; color: #c9b6ee; font-size: 1.05rem; line-height: 1.6; }
+
+    /* the game */
+    #play { display: flex; flex-direction: column; align-items: center; }
+    #hud { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; padding: 6px 10px; background: #0b0820; border: 1px solid rgba(180,79,255,0.5); border-bottom: 0; border-radius: 12px 12px 0 0; color: #fff; font-weight: 700; font-size: 1rem; width: 100%; max-width: 100%; }
+    #hud .h-name { font-family: 'Orbitron', sans-serif; letter-spacing: 1px; font-size: .9rem; color: #f0c040; margin-right: auto; white-space: nowrap; }
+    #hud .h-oxy { display: flex; align-items: center; gap: 8px; }
+    #hud .h-bar { width: 120px; height: 16px; border-radius: 999px; background: rgba(255,255,255,0.18); border: 2px solid #fff; overflow: hidden; }
+    #hud .h-bar i { display: block; height: 100%; width: 100%; transform-origin: left; background: #4fd0ff; }
+    #hud .h-bar.low i { background: #ff5a5a; }
+    #hud .h-stat { white-space: nowrap; }
+    .hudbtn { min-height: 40px; min-width: 40px; padding: 4px 12px; border-radius: 10px; border: 2px solid #fff; background: #2a1c5e; color: #fff; font: 700 1rem 'Exo 2', sans-serif; cursor: pointer; }
+    @media (max-width: 760px), (max-height: 520px) { #hud { gap: 2px 10px; padding: 3px 8px; font-size: .88rem; } #hud .h-name { font-size: .75rem; } #hud .h-bar { width: 72px; height: 14px; } .hudbtn { min-height: 34px; min-width: 34px; padding: 2px 9px; font-size: .9rem; } }
+    #stage-box { position: relative; background: #05030f; line-height: 0; border: 1px solid rgba(180,79,255,0.5); border-top: 0; }
+    #game { display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; background: #05030f; }
+    #turn-hint { display: none; margin-top: 8px; text-align: center; color: #ffe08a; font-size: 1rem; }
+    @media (orientation: portrait) { body.playing #turn-hint { display: block; } }
+
+    /* touch buttons: only on touch screens and small screens */
+    #touch { display: none; user-select: none; -webkit-user-select: none; touch-action: none; }
+    @media (pointer: coarse), (max-width: 700px) { body.playing #touch { display: flex; } }
+    body.has-touch.playing #touch { display: flex; }
+    .tbtn { width: 84px; height: 84px; border-radius: 50%; border: 3px solid #fff; background: rgba(42,28,94,0.78); color: #fff; font: 900 2rem/1 'Exo 2', sans-serif; touch-action: none; -webkit-tap-highlight-color: transparent; }
+    .tbtn.on { background: rgba(240,192,64,0.95); color: #1a0030; }
+    .tbtn.jump { width: 100px; height: 100px; font-size: 1.1rem; }
+    #touch .grp { display: flex; gap: 14px; }
+    @media (orientation: landscape) {
+      #touch { position: fixed; left: 0; right: 0; bottom: 8px; padding: 0 12px; justify-content: space-between; align-items: flex-end; pointer-events: none; z-index: 150; }
+      #touch .tbtn { pointer-events: auto; }
+    }
+    @media (orientation: portrait) { #touch { justify-content: space-between; align-items: center; width: 100%; max-width: 440px; margin: 12px auto 0; padding: 0 8px; } }
+    @media (orientation: landscape) and (max-height: 520px) { .tbtn { width: 72px; height: 72px; } .tbtn.jump { width: 84px; height: 84px; } }
+
+    /* in play: nothing else on the page, no scrolling */
+    html.playing, body.playing { overflow: hidden; }
+    body.playing .banner, body.playing .breadcrumb, body.playing footer, body.playing .theme-toggle { display: none; }
+    body.playing .content { padding-top: 70px; padding-bottom: 6px; }
+    @media (max-width: 700px), (max-height: 520px) { body.playing .topnav { display: none; } body.playing .content { padding-top: 6px; } }
+
+    /* overlays: the pause menu, the fact card, the summary */
+    .ov { position: fixed; inset: 0; z-index: 400; display: flex; align-items: center; justify-content: center; padding: 10px; background: rgba(5,3,15,0.78); overflow: auto; }
+    .card { width: 100%; max-width: 560px; max-height: 100%; overflow: auto; background: #170f3a; border: 3px solid #f0c040; border-radius: 20px; padding: 18px 20px 20px; color: #fff; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+    .card h2 { font-family: 'Orbitron', sans-serif; color: #f0c040; font-size: 1.3rem; letter-spacing: 1px; margin-bottom: 12px; }
+    .card p { font-size: 1.12rem; line-height: 1.5; }
+    .tag { display: inline-block; font: 700 .85rem 'Orbitron', sans-serif; letter-spacing: 1px; text-transform: uppercase; color: #1a0030; background: #f0c040; border-radius: 999px; padding: 4px 12px; margin-bottom: 10px; }
+    .fact { font-size: 1.15rem; line-height: 1.5; margin-bottom: 12px; padding: 10px 12px; border-left: 4px solid #4fd0ff; background: rgba(79,208,255,0.1); border-radius: 0 10px 10px 0; }
+    .qtext { font-weight: 700; font-size: 1.2rem !important; margin-bottom: 10px; }
+    .opts { display: grid; gap: 10px; margin-bottom: 8px; }
+    .opt { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px; border-radius: 14px; border: 2px solid #b6a5d8; background: rgba(255,255,255,0.08); color: #fff; font: 600 1.1rem/1.3 'Exo 2', sans-serif; text-align: left; cursor: pointer; }
+    .opt:hover:not(:disabled) { background: rgba(240,192,64,0.2); }
+    .opt .n { flex: 0 0 auto; width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; background: #f0c040; color: #1a0030; font-weight: 900; }
+    .opt.ok { border-color: #5ee08a; background: rgba(94,224,138,0.22); }
+    .opt.bad { border-color: #ff8a8a; background: rgba(255,90,90,0.18); }
+    .opt:disabled { cursor: default; color: #fff; }
+    .result { margin: 10px 0 12px; font-size: 1.12rem; line-height: 1.5; }
+    .result b { color: #f0c040; }
+    .card .btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+    .card .btns .btn { flex: 1 1 200px; }
+    .stats { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 1.15rem; }
+    .stats td { padding: 7px 4px; border-bottom: 1px solid rgba(255,255,255,0.15); }
+    .stats td:last-child { text-align: right; font-weight: 700; color: #f0c040; }
+    .newbest { color: #5ee08a; font-weight: 700; }
+
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+    footer { text-align: center; padding: 30px; color: rgba(144,128,176,0.4); font-size: 0.8rem; border-top: 1px solid rgba(180,79,255,0.1); }
+
+    body.light-mode { background: #f4eeff; color: #1a0030; }
+    body.light-mode .topnav { background: rgba(244,238,255,0.95); border-bottom-color: rgba(180,79,255,0.2); }
+    body.light-mode .nav-link { color: #5a4a8a; }
+    body.light-mode .nav-link:hover { color: #1a0030; background: rgba(180,79,255,0.12); }
+    body.light-mode .nav-link.active { color: #8a5a00; }
+    body.light-mode .breadcrumb, body.light-mode .breadcrumb a, body.light-mode .soon { color: #5a4a8a; }
+    body.light-mode .section-label, body.light-mode .lock-card h2, body.light-mode .how h3, body.light-mode .log-topic { color: #8a5a00; }
+    body.light-mode .lock-card p, body.light-mode .note, body.light-mode .lvl-blurb, body.light-mode .empty { color: #4a2a8a; }
+    body.light-mode .meter-label, body.light-mode .lvl-name { color: #1a0030; }
+    body.light-mode .note.preview, body.light-mode .lvl-best, body.light-mode .lvl-go, body.light-mode .log-item .log-a { color: #8a5a00; }
+    body.light-mode .lvl, body.light-mode .how, body.light-mode .log-item { background: rgba(255,255,255,0.75); color: #1a0030; }
+    body.light-mode .log-item .log-mark { color: #1d7a3a; }
+    body.light-mode kbd { background: #fff; border-color: #6a5a9a; color: #1a0030; }
+    body.light-mode .btn.alt { color: #1a0030; background: rgba(255,255,255,0.8); }
+    body.light-mode footer { color: rgba(90,74,130,0.55); background: #f4eeff; }
+    @media (max-width: 600px) { .topnav { position: relative; } .banner { margin-top: 0; } }
+    .theme-toggle { position:fixed; bottom:24px; right:24px; z-index:200; width:50px; height:50px; border-radius:50%; border:1px solid rgba(180,79,255,0.4); background:rgba(20,0,40,0.85); backdrop-filter:blur(10px); cursor:pointer; font-size:1.4rem; display:flex; align-items:center; justify-content:center; transition:transform 0.2s, box-shadow 0.2s; box-shadow:0 4px 18px rgba(0,0,0,0.4); }
+    .theme-toggle:hover { transform:scale(1.12); box-shadow:0 6px 28px rgba(180,79,255,0.5); }
+    body.light-mode .theme-toggle { background:rgba(255,255,255,0.92); border-color:rgba(180,79,255,0.25); box-shadow:0 4px 18px rgba(180,79,255,0.15); }
+    @media (prefers-reduced-motion: reduce) { .meter > i { transition: none; } }
+  </style>
+</head>
+<body style="visibility:hidden">
+
+<nav class="topnav">
+  <a href="index.html" class="nav-brand">&#9889; TECH CLASS</a>
+  <div class="nav-links">
+    <a href="rockets.html" class="nav-link">&#128640; Rockets</a>
+    <a href="measuring.html" class="nav-link">&#128208; Measuring</a>
+    <a href="sailboat.html" class="nav-link">&#9973; Sail Cars</a>
+    <a href="dashboard.html" class="nav-link">📊 Dashboard</a>
+    <a href="scoreboard.html" class="nav-link">🏆 Scoreboard</a>
+    <a href="classes.html" class="nav-link">👥 Classes</a>
+    <a href="tech-bucks.html" class="nav-link">🪙 Tech Bucks</a>
+    <a href="avatar.html" class="nav-link">🧑‍🚀 Avatar</a>
+    <a href="techclub.html" class="nav-link">🤖 Tech Club</a>
+    <a href="moon-game.html" class="nav-link active">🚀 Moon Mission</a>
+  </div>
+  <div class="nav-user" id="nav-user-area" style="display:none">
+    <span class="nav-user-name" id="nav-user-name"></span>
+    <button class="signout-btn" onclick="signOut()">Sign Out</button>
+  </div>
+</nav>
+
+<div class="banner" id="banner">
+  <div class="banner-icon">🚀</div>
+  <div class="banner-title">MOON MISSION</div>
+  <div class="banner-sub">Jump, collect and learn on the Moon.</div>
+</div>
+
+<main class="content" id="main">
+  <div class="breadcrumb" id="crumb"><a href="index.html">← Hub</a> / Moon Mission</div>
+
+  <!-- the lock screen: counting, can not read, or locked -->
+  <section id="gate" aria-live="polite">
+    <div class="lock-card">
+      <div class="lock-icon" id="gate-icon" aria-hidden="true">🪙</div>
+      <h2 id="gate-title">Counting your Tech Bucks...</h2>
+      <p id="gate-text"></p>
+      <div class="meter-wrap" id="gate-meter" hidden>
+        <div class="meter-label" id="gate-label"></div>
+        <div class="meter" id="gate-bar" role="progressbar" aria-labelledby="gate-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="gate-fill"></i></div>
+      </div>
+      <a class="btn" id="gate-link" href="tech-bucks.html" hidden>See how to earn Tech Bucks</a>
+      <button class="btn" id="gate-retry" type="button" hidden>Try again</button>
+    </div>
+  </section>
+
+  <!-- the level list -->
+  <section id="menu" hidden>
+    <div class="note preview" id="preview-note" hidden>👩‍🏫 Teacher preview: you can play without 100 Tech Bucks, and every mission is open.</div>
+    <h2 class="section-label" style="margin-top:0">Pick a mission</h2>
+    <div class="levels" id="levels"></div>
+    <p class="soon" id="soon" hidden>More missions are coming soon.</p>
+    <div class="menu-row">
+      <button class="btn alt" id="btn-log" type="button">📒 My Mission Log</button>
+      <button class="btn alt" id="btn-mute-menu" type="button" aria-pressed="false">🔊 Sound: on</button>
+    </div>
+    <section class="how" aria-labelledby="how-h">
+      <h3 id="how-h">How to play</h3>
+      <ul>
+        <li><b>Move:</b> <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd></li>
+        <li><b>Jump:</b> <kbd>Space</kbd>, <kbd>W</kbd> or <kbd>↑</kbd>. Hold it to jump higher. The Moon makes jumps floaty!</li>
+        <li><b>Stomp</b> dust bots by landing on them. Stay away from dust devils.</li>
+        <li><b>Hit the ? crates from below</b> to get a fact and a question. A right answer fills your oxygen.</li>
+        <li><b>Oxygen</b> goes down slowly. Grab the blue tanks. If it runs out you just restart at your last flag.</li>
+        <li><b>Pause:</b> <kbd>P</kbd> or <kbd>Esc</kbd>. On a phone or tablet use the buttons on the screen.</li>
+      </ul>
+    </section>
+  </section>
+
+  <!-- the mission log -->
+  <section id="logview" hidden>
+    <button class="btn alt" id="log-back" type="button">← Back to missions</button>
+    <h2 class="section-label">My Mission Log</h2>
+    <div id="log-count" class="soon"></div>
+    <div id="log-list"></div>
+  </section>
+
+  <!-- the game -->
+  <section id="play" hidden aria-label="Game">
+    <div id="hud">
+      <span class="h-name" id="h-name"></span>
+      <span class="h-oxy"><span id="h-oxy-label">Oxygen</span><span class="h-bar" id="h-bar" role="meter" aria-labelledby="h-oxy-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="h-fill"></i></span></span>
+      <span class="h-stat" id="h-rocks">Rocks 0</span>
+      <span class="h-stat" id="h-facts">Facts 0</span>
+      <span class="h-stat" id="h-score">Score 0</span>
+      <button class="hudbtn" id="btn-mute" type="button" aria-pressed="false" aria-label="Sound on. Press to mute.">🔊</button>
+      <button class="hudbtn" id="btn-pause" type="button">Pause</button>
+    </div>
+    <div id="stage-box"><canvas id="game" tabindex="0" role="application" aria-label="Moon Mission game. Move with the arrow keys or A and D. Jump with Space, W or the up arrow. Press P to pause."></canvas></div>
+    <div id="turn-hint">Tip: turn your phone sideways for a bigger game.</div>
+    <div id="touch" aria-label="Touch controls">
+      <div class="grp"><button class="tbtn" id="t-left" type="button" aria-label="Move left">◀</button><button class="tbtn" id="t-right" type="button" aria-label="Move right">▶</button></div>
+      <div class="grp"><button class="tbtn jump" id="t-jump" type="button" aria-label="Jump">JUMP</button></div>
+    </div>
+  </section>
+</main>
+
+<!-- pause menu -->
+<div class="ov" id="ov-pause" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="pause-h">
+    <h2 id="pause-h">Paused</h2>
+    <div class="btns" style="flex-direction:column">
+      <button class="btn" id="p-resume" type="button">▶ Resume</button>
+      <button class="btn alt" id="p-restart" type="button">↻ Restart level</button>
+      <button class="btn alt" id="p-quit" type="button">☰ Quit to levels</button>
+      <button class="btn alt" id="p-mute" type="button" aria-pressed="false">🔊 Sound: on</button>
+    </div>
+  </div>
+</div>
+
+<!-- the fact card -->
+<div class="ov" id="ov-question" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="q-text" aria-describedby="q-fact">
+    <span class="tag" id="q-tag"></span>
+    <p class="fact" id="q-fact"></p>
+    <p class="qtext" id="q-text"></p>
+    <div class="opts" id="q-opts"></div>
+    <div class="result" id="q-result" role="status" aria-live="polite"></div>
+    <div class="btns"><button class="btn" id="q-next" type="button" hidden>Keep going ▶</button></div>
+  </div>
+</div>
+
+<!-- level complete -->
+<div class="ov" id="ov-summary" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="s-h">
+    <h2 id="s-h">Mission complete!</h2>
+    <p id="s-sub"></p>
+    <table class="stats"><tbody id="s-rows"></tbody></table>
+    <p class="newbest" id="s-best"></p>
+    <div class="btns">
+      <button class="btn" id="s-next" type="button" hidden>Next mission ▶</button>
+      <button class="btn alt" id="s-again" type="button">↻ Play again</button>
+      <button class="btn alt" id="s-levels" type="button">☰ Levels</button>
+    </div>
+  </div>
+</div>
+
+<div class="sr-only" id="live" role="status" aria-live="polite"></div>
+
+<footer>Tech Class Hub</footer>
+
+<button class="theme-toggle" id="theme-toggle" title="Toggle light / dark mode">☀️</button>
+<script>
+(function(){const btn=document.getElementById('theme-toggle'),body=document.body;function apply(light){body.classList.toggle('light-mode',light);btn.textContent=light?'🌙':'☀️';btn.title=light?'Switch to dark mode':'Switch to light mode';}let l=false;try{l=localStorage.getItem('theme')==='light';}catch(e){}apply(l);btn.addEventListener('click',()=>{const light=!body.classList.contains('light-mode');apply(light);try{localStorage.setItem('theme',light?'light':'dark');}catch(e){}});})();
+</script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="auth.js"></script>
+<script src="teacher-role.js"></script>
+<script src="avatar.js"></script>
+<script src="techbucks.js"></script>
+<script src="moon-facts.js"></script>
+<script src="moon-levels.js"></script>
+<script src="moon-game.js"></script>
+<script src="moon-render.js"></script>
+<script src="moon-ui.js"></script>
+</body>
+</html>
