@@ -76,15 +76,6 @@
   function firstOpen(st) { for (var i = 0; i < MISSIONS.length; i++) if (!isDone(st, MISSIONS[i].n) && unlocked(st, MISSIONS[i])) return MISSIONS[i]; return null; }
   function guardFor(M) { return function (st) { var p = MB.prevOf(M.n); return unlocked(st, M) ? null : { to: 'mb-missions', msg: 'Mission ' + M.pos + ' is locked. Finish Mission ' + (p ? p.pos : 0) + ' first.' }; }; }
 
-  // ── the Driver and Coach strip: on every mission screen ──
-  function strip() {
-    var d = el('div', 'pair-strip'); d.setAttribute('role', 'note'); d.setAttribute('data-pair-strip', '1');
-    var a = el('span', 'pr'); a.appendChild(el('b', null, '🧑‍💻 Driver')); a.appendChild(document.createTextNode('keyboard and board'));
-    var b = el('span', 'pr'); b.appendChild(el('b', null, '🧑‍🏫 Coach')); b.appendChild(document.createTextNode('reads the step out loud, checks the picture'));
-    d.appendChild(a); d.appendChild(b);
-    return d;
-  }
-
   // ── the 4-step bar: 1 Meet it, 2 Power up and play, 3 Get coding, 4 Keep going ──
   function stageForScreen(st, scr) {
     var m = /^m(\d+)(-|$)/.exec(scr && scr.id || '');
@@ -220,20 +211,15 @@
 
   var screens = [];
 
-  // ── welcome: the roles in 3 short lines ──
+  // ── welcome: a short pair note and the 4 steps ──
   screens.push({ id: 'mb-welcome', icon: '🧩', title: 'Meet the micro:bit',
     ind: function () { return 'Start here'; }, pct: function () { return 0; },
     prev: function () { return null; }, next: function () { return 'mb-missions'; }, nextLabel: 'See the missions →',
     render: function (body, ctx) {
-      para(body, 'You will learn what a micro:bit can do. You work in a pair.');
-      var ul = el('ul', 'pair-roles'); ul.setAttribute('data-roles', '1');
-      [['🧑‍💻 Driver', 'has the keyboard and the board.'], ['🧑‍🏫 Coach', 'reads each step out loud and checks the picture.'], ['🔄 Switch roles', 'at the check screen. The Driver becomes the Coach.']].forEach(function (r) {
-        var li = el('li'); li.appendChild(el('b', null, r[0] + ' ')); li.appendChild(document.createTextNode(r[1])); ul.appendChild(li);
-      });
-      body.appendChild(ul);
-      para(body, 'Next mission, the partner who did not drive last time drives first.', 'tut-tip');
+      para(body, 'You will learn what a micro:bit can do.');
+      para(body, '🤝 You work with a partner. Work out how to share the keyboard and the board in a way that works for you.', 'tut-tip');
       para(body, '🪜 You go in 4 steps: 1 Meet it, 2 Power up and play, 3 Get coding, 4 Keep going. The bar at the top shows where you are.', 'tut-tip');
-      body.appendChild(ctx.stuck(['Read the three lines again. Who has the keyboard?', 'Not sure what to do? Press Next and look at the missions.', 'Ask a club member to explain Driver and Coach.']));
+      body.appendChild(ctx.stuck(['Not sure what to do? Press Next and look at the missions.', 'Talk with your partner about how to share the keyboard and the board.', 'Ask a club member.']));
     } });
 
   // ── the mission map ──
@@ -250,7 +236,7 @@
       note.appendChild(el('b', null, 'MakeCode'));
       note.appendChild(document.createTextNode(': makecode.microbit.org. If a block looks different on your screen, trust your screen.'));
       body.appendChild(note);
-      para(body, 'Do the missions in order. Finish a mission to open the next one. You work in a pair: one Driver and one Coach.');
+      para(body, 'Do the missions in order. Finish a mission to open the next one.');
       var ol = el('ol', 'tut-tiles'); ol.setAttribute('start', '0');
       MISSIONS.forEach(function (M) {
         var state = isDone(st, M.n) ? 'done' : (unlocked(st, M) ? 'open' : 'locked');
@@ -291,15 +277,12 @@
     // goal
     common(0, 'goal', { icon: M.icon, title: 'Mission ' + M.pos + ': ' + M.title,
       render: function (body, ctx) {
-        body.appendChild(strip());
         para(body, 'In this mission you will learn:');
         var u = el('ul', 'dots'); M.learn.forEach(function (t) { u.appendChild(el('li', null, t)); }); body.appendChild(u);
         if (Array.isArray(M.need)) {
           var nb = el('div', 'mb-need'); nb.setAttribute('data-need', '1'); nb.appendChild(el('h3', 'tut-sub', '🧰 What you need'));
           var nu = el('ul'); M.need.forEach(function (t) { nu.appendChild(el('li', null, t)); }); nb.appendChild(nu); body.appendChild(nb);
         } else para(body, '🧰 ' + (M.need || 'You need your micro:bit and the USB cable.'), 'tut-tip');
-        if (M.pos === 0) para(body, '🤝 Set up your pair. Pick who is Driver first. The Driver holds the board. The Coach reads aloud.', 'tut-tip');
-        else para(body, '🤝 Driver first: the partner who did NOT drive last time.', 'tut-tip');
         para(body, 'There are ' + M.steps.length + ' steps. Press Next to start.', 'tut-tip');
         body.appendChild(ctx.stuck(M.stuck));
       } });
@@ -309,7 +292,6 @@
         render: function (body, ctx) {
           var pic = null, menu = null, js = null, j;
           for (j = 0; j <= k; j++) { if (M.steps[j].pic) pic = M.steps[j].pic; if (M.steps[j].menu) menu = M.steps[j].menu; if (M.steps[j].js) js = M.steps[j].js; }
-          body.appendChild(strip());
           para(body, S.t, 'tut-text step-text');
           if (S.tip) para(body, '💡 ' + S.tip, 'tut-tip');
           if (S.x && EXTRA[S.x]) EXTRA[S.x](body, ctx);
@@ -328,8 +310,6 @@
         if (all) st.done['m' + M.n] = true; else delete st.done['m' + M.n];
       },
       render: function (body, ctx) {
-        body.appendChild(strip());
-        var sw = el('p', 'pair-switch', '🔄 Switch roles now. The Driver and the Coach swap places.'); sw.setAttribute('data-switch', '1'); body.appendChild(sw);
         para(body, 'Tick each box when it is true for you. Look at the real board together.');
         var ul = el('ul', 'checklist');
         M.check.forEach(function (c, i) { ctx.tickBox(ul, 'm' + M.n + 'c' + i, c); });
@@ -342,7 +322,6 @@
     common(M.steps.length + 2, 'try this', { icon: '🏆', title: 'Try this',
       nextLabel: N ? 'Mission ' + N.pos + ' →' : 'Finish →',
       render: function (body, ctx) {
-        body.appendChild(strip());
         para(body, M.tryit);
         var ch = el('div', 'tut-check'); ch.setAttribute('data-challenge', '1');
         ch.appendChild(el('div', 'tut-sub', '🚀 Challenge'));

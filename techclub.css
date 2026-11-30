@@ -328,18 +328,6 @@ body.light-mode .tut-buddy > .tut-sub { color: #5a1f9a; }
 .c-led { background: #5c2d91; border-color: #5c2d91; }
 .menu-pic .mp.pick { background: #ffe58a; border-color: #d19a00; }
 
-/* Driver and Coach strip: on every mission screen */
-.pair-strip { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(180,79,255,0.55); background: rgba(180,79,255,0.1); font-size: 0.98rem; line-height: 1.4; }
-.pair-strip .pr { display: inline-flex; gap: 6px; align-items: baseline; min-width: 0; overflow-wrap: anywhere; }
-.pair-strip b { color: #d9a8ff; white-space: nowrap; }
-.pair-switch { border: 2px solid #f0c040; background: rgba(240,192,64,0.12); border-radius: 12px; padding: 10px 14px; font-weight: 700; font-size: 1.1rem; }
-.pair-roles { list-style: none; display: flex; flex-direction: column; gap: 10px; padding: 0; }
-.pair-roles li { padding: 12px 14px; border-radius: 12px; border: 2px solid rgba(180,79,255,0.55); background: rgba(180,79,255,0.08); font-size: 1.15rem; line-height: 1.5; }
-.pair-roles b { color: #d9a8ff; }
-body.light-mode .pair-strip b, body.light-mode .pair-roles b { color: #5a1f9a; }
-body.light-mode .pair-strip, body.light-mode .pair-roles li { background: rgba(180,79,255,0.1); color: #1a0030; }
-body.light-mode .pair-switch { background: rgba(240,192,64,0.22); color: #4a3000; }
-
 /* the labelled board drawing */
 .board-fig { margin: 0; display: flex; flex-direction: column; gap: 8px; }
 .board-box { background: #f2f4ff; border-radius: 12px; padding: 10px; }

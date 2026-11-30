@@ -141,7 +141,7 @@
         { i: '🧐', h: 'Your micro:bits are version 2 (V2)', t: 'All the club micro:bits are version 2 (V2). You can see it on your board. Look for each clue and tick it.', x: 'v2' },
         { i: '✨', h: 'What can my micro:bit do?', t: 'Here is what your micro:bit has. The next missions use all of it.', x: 'features', official: 'introduction' }
       ],
-      check: ['I can point to the lights, button A, button B, the gold edge pins, the USB end and the battery connector.', 'I can point to the gold logo, the microphone hole and the speaker.', 'We swapped Driver and Coach once.'],
+      check: ['I can point to the lights, button A, button B, the gold edge pins, the USB end and the battery connector.', 'I can point to the gold logo, the microphone hole and the speaker.'],
       tryit: 'Look at the back of your board. Find the reset button, the speaker and the battery connector. Now look at the front. Find the gold logo and the tiny microphone hole.',
       challenge: 'Make a poster for your table: draw the micro:bit and label six parts in your own words.',
       stuck: ['Look at the picture again. Turn your board over to see the back.', 'Not sure which part is the speaker? It is the big black square on the BACK.', 'Still not sure? Ask a club member to point it out. Then you try.'],
@@ -159,7 +159,7 @@
         { i: '🔌', h: 'Send it to your micro:bit', t: 'Plug the USB cable into your micro:bit and your Chromebook. Click Download at the bottom of the screen. The first time, boxes show up. Do what each box says.', x: 'pairing', official: 'get-coding' },
         { i: '🛟', h: 'It did not download?', t: 'No problem. Try these, one at a time. Then try Download again.', x: 'nodownload' }
       ],
-      check: ['The heart shows on the pretend micro:bit.', 'The heart shows on my real micro:bit lights.', 'We swapped Driver and Coach once.'],
+      check: ['The heart shows on the pretend micro:bit.', 'The heart shows on my real micro:bit lights.'],
       tryit: 'Change the heart to a different picture. Download again. Does the new picture show on the board?',
       challenge: 'Add a "show string" block into "forever". Type your name. Download again.',
       stuck: ['Read the step again. Is "show icon" inside "on start"?', 'Is the USB cable in at both ends? Some cables only give power. Try another cable or another USB port.', 'Click Download again. Click the three dots next to Download for more choices.'],
@@ -177,7 +177,7 @@
           pic: [M2_ICON, blk('basic', 'forever', [blk('basic', 'show string [Your name]'), blk('basic', 'show string [My favourite]')])],
           js: 'basic.showIcon(IconNames.Happy)\nbasic.forever(function () {\n' + I + 'basic.showString("Your name")\n' + I + 'basic.showString("My favourite")\n})' }
       ],
-      check: ['My name scrolls across the real micro:bit.', 'I can say what "on start" does and what "forever" does.', 'We swapped Driver and Coach once.'],
+      check: ['My name scrolls across the real micro:bit.', 'I can say what "on start" does and what "forever" does.'],
       tryit: 'Click JavaScript. Find basic.showString("Your name"). Add a comma and a number after the name, like basic.showString("Sam", 80). A small number is fast. A big number is slow. Stay in JavaScript for this one. The block has no box for speed.',
       challenge: 'Make a name tag for a friend. Add a heart, then their name, then a favourite thing.',
       stuck: ['Read the step again. Is "show string" inside "forever"?', 'Compare your blocks to the picture.', 'The name did not change on the board? Click Download again after every change.'],
@@ -196,7 +196,7 @@
           js: btnJS('A', ['basic.showIcon(IconNames.Happy)']) + '\n' + btnJS('B', ['basic.showIcon(IconNames.Sad)']) + '\n' + btnJS('AB', ['basic.showIcon(IconNames.Asleep)']) },
         { i: '⬇️', h: 'Try it on the board', t: 'Download to the micro:bit. Press A. Press B. Press A and B at the same time. Pick faces that show how you feel today.' }
       ],
-      check: ['Button A shows a face on the real micro:bit.', 'Button B shows a different face.', 'A and B together show a third face.', 'We swapped Driver and Coach once.'],
+      check: ['Button A shows a face on the real micro:bit.', 'Button B shows a different face.', 'A and B together show a third face.'],
       tryit: 'Make your mood badge for the whole club. Pick three moods. Wear it to the next meeting.',
       challenge: 'Add a "show string" that says the mood in words, like "Happy", after the face.',
       stuck: ['Read the step again. Is the picture inside the right button block?', 'MakeCode wants only one block for each button. Drag any extra one to the trash.', 'Press A and B at the same time, not one after the other.'],
@@ -213,7 +213,7 @@
         { i: '🖱️', h: 'Test on the screen', t: 'Look at the pretend micro:bit. Press the SHAKE button on it. Do you get a number from 1 to 6? Press it a few more times.' },
         { i: '⬇️', h: 'Roll on the real board', t: 'Download. Shake your micro:bit. Roll ten times. Do you ever get 7? You should not.' }
       ],
-      check: ['The pretend micro:bit shows a number from 1 to 6 when I press SHAKE.', 'The real micro:bit shows a number when I shake it.', 'We swapped Driver and Coach once.'],
+      check: ['The pretend micro:bit shows a number from 1 to 6 when I press SHAKE.', 'The real micro:bit shows a number when I shake it.'],
       tryit: 'Roll your dice 10 times. Write each number on paper. Which number came up the most?',
       challenge: 'Make a coin flip. Use "pick random 0 to 1". Show a yes icon for 1 and a no icon for 0. You need an "if" block with an "else". Click the plus (+) on the "if" to add the else.',
       stuck: ['Read the step again. Is "show number" inside "on shake"?', 'The number is always 0? Is "pick random" inside the white box of "show number"?', 'Nothing on the board? Download again, then shake hard and quick.'],
@@ -234,7 +234,7 @@
         { i: '⬇️', h: 'Try it on the board', t: 'Download. Let go of the buttons: you see the light level. Hold A: you see the temperature. Cover the board with your hand. Does the light number get smaller?',
           tip: 'The first light number is 0. After that it shows the real number. 0 is dark. 255 is bright. The temperature is from the chip on the board, so it is close to the room.' }
       ],
-      check: ['The real micro:bit shows a light number when I let go of the buttons.', 'The light number goes down when I cover the board.', 'The real micro:bit shows the temperature when I hold A.', 'We swapped Driver and Coach once.'],
+      check: ['The real micro:bit shows a light number when I let go of the buttons.', 'The light number goes down when I cover the board.', 'The real micro:bit shows the temperature when I hold A.'],
       tryit: 'Warm the board with your hands for a moment. Hold A. Did the temperature change?',
       challenge: 'Add the compass. Use "compass heading (°)" for A+B. A message may ask you to tilt the board to fill the lights. Follow it. Which way is the board facing?',
       stuck: ['Read the step again. Is "show number" for temperature inside the "if", and the light one inside "else"?', 'No "else"? Click the plus (+) on the "if" block.', 'Numbers move slowly? That is normal. Longer numbers scroll across.'],
@@ -255,7 +255,7 @@
         { i: '🤝', h: 'Two boards', t: 'You need two micro:bits. Work with another pair, or use a second board. Both boards get the SAME program. Download it to your board. The other pair downloads it to theirs. Press A on one board.',
           tip: 'MakeCode says "radio set group" works on the micro:bit, not in the browser. Test radio on real boards.' }
       ],
-      check: ['Both boards use the same group number.', 'I pressed A on one board and the other board showed "hi".', 'We swapped Driver and Coach once.'],
+      check: ['Both boards use the same group number.', 'I pressed A on one board and the other board showed "hi".'],
       tryit: 'Change the message to something else. Download to both boards. Does the other board show the new message? Use short messages. The longest string is 19 characters.',
       challenge: 'Make Button B send a number with "radio send number". Show it with "on radio received receivedNumber".',
       stuck: ['Read the step again. Do both boards have the SAME group number?', 'Does each board have the program? Download to both boards.', 'Is the other board close by? Try about one metre apart.'],
@@ -275,7 +275,7 @@
           js: 'let start = 0\nstart = 0\n' + btnJS('A', ['basic.clearScreen()', 'basic.pause(randint(1000, 4000))', 'basic.showIcon(IconNames.Target)', 'start = input.runningTime()']) + '\n' + btnJS('B', ['if (start > 0) {\n' + I + 'basic.showNumber(input.runningTime() - start)\n' + I + 'start = 0\n}']) },
         { i: '🏁', h: 'Play it', t: 'Download. Press A. Wait. When the target shows, press B as fast as you can. Your time in thousandths of a second scrolls across. Take turns. Smaller is faster.' }
       ],
-      check: ['Pressing A clears the screen, waits, then shows a target.', 'Pressing B shows my time.', 'Pressing B early does nothing.', 'We swapped Driver and Coach once.'],
+      check: ['Pressing A clears the screen, waits, then shows a target.', 'Pressing B shows my time.', 'Pressing B early does nothing.'],
       tryit: 'Play five rounds each. Whose best time is the smallest? Write it down.',
       challenge: 'Keep the best time. Make a second variable called best. If your time is less than best, set best to your time.',
       stuck: ['Read the step again. Is "set start to running time (ms)" the LAST block in button A?', 'The time is huge? "set start to 0" must be in "on start".', 'Click Make a Variable to make start. Use the same variable name in every block.'],
@@ -290,7 +290,7 @@
         { i: '🧱', h: 'Build it', t: 'Build it in small steps. Add one block. Look at the pretend micro:bit. Add the next block. Save your project with a name.' },
         { i: '🧪', h: 'Test it', t: 'Test on the pretend micro:bit first. Then Download and test on the real board. Test it twice. Change one thing. Test again.' }
       ],
-      check: ['My plan has a goal, one input, one output and a name.', 'My program works on the pretend micro:bit.', 'My program works on the real micro:bit.', 'We swapped Driver and Coach once.'],
+      check: ['My plan has a goal, one input, one output and a name.', 'My program works on the pretend micro:bit.', 'My program works on the real micro:bit.'],
       tryit: 'Show a club member. Press the button, shake the board or do what your program waits for. Tell them your goal.',
       challenge: 'Add a second input or a second output. Does it still work? Optional: the Share button (top right in MakeCode) makes a link to your project. Use only your project title, not your full name.',
       stuck: ['Look at your plan. Which part does not work yet?', 'Build and test one block at a time.', 'Look back at the mission with the blocks you need.'],
@@ -304,10 +304,10 @@
       steps: [
         { i: '🔋', h: 'Switch it on', t: 'Put 2 AAA batteries in the battery pack. Plug the pack into the battery connector on the back of the micro:bit. It switches on by itself. No battery pack? Plug in the USB cable instead.', x: 'power', official: 'power-up-and-play' },
         { i: '❤️', h: 'Say hello', t: 'Look at the lights. Most boards show a heart. After a few seconds you see an arrow or the letter A. It wants you to press button A.', x: 'whatif-heart' },
-        { i: '🎮', h: 'Explore', t: 'Press A. Then try each thing in the list. Tick it when you have done it. Take turns: the Driver tries, the Coach reads the list.', x: 'explore' },
+        { i: '🎮', h: 'Explore', t: 'Press A. Then try each thing in the list. Tick it when you have done it.', x: 'explore' },
         { i: '🔌', h: 'Switch it off', t: 'Hold the reset button on the back. Keep holding until the lights go out. That takes about 4 seconds.', tip: 'Switch it off when you finish, so the batteries last. To switch it on again, unplug the battery pack and plug it in again.' }
       ],
-      check: ['My micro:bit switched on and showed a heart, an arrow or the letter A.', 'We tried everything in the explore list.', 'We switched the micro:bit off by holding reset.', 'We swapped Driver and Coach once.'],
+      check: ['My micro:bit switched on and showed a heart, an arrow or the letter A.', 'We tried everything in the explore list.', 'We switched the micro:bit off by holding reset.'],
       tryit: 'Show a club member the thing you liked best. Which one was the biggest surprise: the logo, the tilt dots or the clap counter?',
       challenge: 'Find out what happens when you clap 5 times. Later in this track you build your own clap counter with the microphone.',
       stuck: ['Read the step again. Are the batteries in the right way round? Look at the + and - marks.', 'Nothing on the lights? Plug in the USB cable instead of the battery pack.', 'No heart? That is fine. The board may have a different program. Move on to the next mission.'],
@@ -330,7 +330,7 @@
         { i: '⬇️', h: 'Try it on the board', t: 'Look at the pretend micro:bit. Click the gold logo at the top of it. Does your pet wake up? Then Download. Touch the gold logo on your real board with one finger and let go.',
           tip: 'The pet reacts when you touch AND let go. The pretend micro:bit may look different from the real one. The real board is the truth.' }
       ],
-      check: ['The real micro:bit shows the sleepy face when it starts.', 'When I touch the gold logo, the happy face shows on the real micro:bit.', 'The heartbeat shows, then the pet goes back to sleep.', 'We swapped Driver and Coach once.'],
+      check: ['The real micro:bit shows the sleepy face when it starts.', 'When I touch the gold logo, the happy face shows on the real micro:bit.', 'The heartbeat shows, then the pet goes back to sleep.'],
       tryit: 'Give your pet a name. Show it to a club member. Let them touch the logo. Does it work for them too?',
       challenge: 'Use the logo as a third button. Let A show a happy face, B show a sad face and the logo show a heart. Or try the other choices in the logo block: touched, released and long pressed.',
       stuck: ['Read the step again. Are the faces inside "on logo pressed"?', 'Nothing on the pretend micro:bit? Click right on the gold logo at the top of it.', 'Nothing on the real board? Download again. Touch the gold logo with one finger and let go.'],
@@ -354,7 +354,7 @@
         { i: '⬇️', h: 'Play it on the board', t: 'Download. Press A for the note. Press B for the tune. The sound comes from the speaker on the back. Take turns, so only one board plays at a time.',
           tip: 'Too quiet or too loud? Change the number in "set volume" and Download again.' }
       ],
-      check: ['"set volume" is at the start of my program.', 'Button A plays a note on the real micro:bit.', 'Button B plays a tune on the real micro:bit.', 'We swapped Driver and Coach once.'],
+      check: ['"set volume" is at the start of my program.', 'Button A plays a note on the real micro:bit.', 'Button B plays a tune on the real micro:bit.'],
       tryit: 'Change the note for A and the tune for B. Make a sound for a game win and a sound for a game over. Play them for a club member.',
       challenge: 'Add "on button A+B pressed" and put "stop all sounds" inside. Then add a third tune with the touch logo.',
       stuck: ['Read the step again. Is the "play" block inside the button block?', 'No sound? Is the volume number more than 0? Try 50 or 100. Press reset and try again.', 'The last box on "play" must say "until done" for the tune to finish before the next block.'],
@@ -377,7 +377,7 @@
           tip: 'A bigger number means it needs a louder clap. Try 200 in a noisy room. Try 80 in a quiet room.',
           pic: [CLAP_START2, onLoud([CLAP_CHANGE, CLAP_SHOW])], js: CLAP_JS0 + '\ninput.setSoundThreshold(SoundThreshold.Loud, 128)\n' + CLAP_ON + I + 'basic.showNumber(claps)\n})' }
       ],
-      check: ['The number goes up when I move the pink bar up on the pretend micro:bit.', 'The real micro:bit counts my claps.', 'We changed the threshold number and tried again.', 'We swapped Driver and Coach once.'],
+      check: ['The number goes up when I move the pink bar up on the pretend micro:bit.', 'The real micro:bit counts my claps.', 'We changed the threshold number and tried again.'],
       tryit: 'Make a noise meter. Start a new project. Open Led. Put "plot bar graph of" into "forever". Put "sound level" from Input in the first box. Type 255 in "up to". Download. Whisper, talk and clap. Watch the bar.',
       challenge: 'Make a quiet game: in "forever", if the sound level is more than 100, show a sad face. Otherwise show a happy face. Who can stay quiet the longest?',
       stuck: ['Read the step again. Is "change claps by 1" inside "on loud sound"?', 'The number never goes up? Clap closer and harder. Or use a smaller number in "set loud sound threshold".', 'It counts when nobody clapped? Use a bigger number, like 200.'],
