@@ -138,7 +138,7 @@
       learn: ['The parts of the micro:bit.', 'Your micro:bits are version 2 (V2).', 'The parts that make sound, hear sound and feel a touch.'],
       steps: [
         { i: '🔍', h: 'The parts of the board', t: 'Look at your micro:bit. Find each part in the picture. Point to it with your finger.', x: 'board' },
-        { i: '🧐', h: 'Your micro:bits are version 2', t: 'All the club micro:bits are version 2 (V2). You can see it on your board. Look for each clue and tick it.', x: 'v2' },
+        { i: '🧐', h: 'Your micro:bits are version 2 (V2)', t: 'All the club micro:bits are version 2 (V2). You can see it on your board. Look for each clue and tick it.', x: 'v2' },
         { i: '✨', h: 'What can my micro:bit do?', t: 'Here is what your micro:bit has. The next missions use all of it.', x: 'features', official: 'introduction' }
       ],
       check: ['I can point to the lights, button A, button B, the gold edge pins, the USB end and the battery connector.', 'I can point to the gold logo, the microphone hole and the speaker.', 'We swapped Driver and Coach once.'],

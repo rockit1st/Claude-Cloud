@@ -115,7 +115,7 @@
           </ol></li>
         <li>☐ <b>Test the school network and policy.</b> MakeCode must load. The Chrome pairing list must show the board. Chromebook admin policy can block WebUSB devices. If the list stays empty on a Chromebook that has a working board and cable, ask your school's Chromebook admin whether WebUSB is allowed.</li>
         <li>☐ <b>If WebUSB is blocked, use the file way.</b> In MakeCode click the three dots next to Download, then Download as File. Open the Files app and drag the .hex file onto the drive called MICROBIT. Try this once yourself. The official MakeCode pages describe the file way for Windows and Mac; for a Chromebook, check on your screen that MICROBIT shows in the Files app.</li>
-        <li>☐ <b>All boards are V2.</b> Nothing to check for the firmware: the MakeCode pairing page only asks for a firmware check on a V1.</li>
+        <li>☐ <b>All boards are V2.</b> Nothing to check for the firmware.</li>
         <li>☐ <b>Radio group numbers.</b> Give each table its own number from 0 to 255 (Table 1 uses 1, Table 2 uses 2). Boards on the same number hear each other.</li>
         <li>☐ <b>Decide about share links.</b> The capstone mission mentions MakeCode's Share button as an optional challenge. A share link can be opened and copied by anyone who has it. Skip it if you prefer. The mission works without it.</li>
         <li>☐ <b>Open the student missions yourself</b> on the projector and click through Mission 0 and Mission 1 (Power up and play). You will see every mission open.</li>
@@ -263,44 +263,75 @@
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   var $ = function (id) { return document.getElementById(id); };
 
+  // Sessions follow the order of the map (see MB.ORDER). Mission numbers below are the numbers students see on the map.
   var SESSIONS = [
-    { t: 'Session 1: Meet the micro:bit and set up MakeCode', m: 'Missions 0 and 1', min: [8, 30, 7],
-      launch: 'Show the board drawing on the projector. Explain Driver and Coach in three lines. Give each pair a board and a USB cable.',
-      work: 'Pairs do Mission 0 (parts, V1 or V2) and Mission 1 (MakeCode, the first heart, Download). The pairing boxes take time on each Chromebook. Walk the room and look for the cable and the "Pair" box.',
-      share: 'Each pair shows a heart on the real board to the pair beside them. Ask: What did you expect? What happened?' },
-    { t: 'Session 2: Name tag and buttons', m: 'Missions 2 and 3', min: [5, 33, 7],
-      launch: 'Scroll a name on the projector. Ask: what is the difference between "on start" and "forever"? Do not answer. Let them find out.',
-      work: 'Pairs do the Name tag and the mood badge. Remind them: Download again after every change.',
-      share: 'Pairs show their mood badge and press A, B and A+B. Ask: Which block does that? Show your coach.' },
-    { t: 'Session 3: Dice and sensors', m: 'Missions 4 and 5', min: [5, 33, 7],
+    { t: 'Session 1: Meet it, then power up and play', m: 'Missions 0 and 1', min: [8, 30, 7],
+      launch: 'Show the board drawing on the projector. Explain Driver and Coach in three lines. Give each pair a board, and a battery pack with 2 AAA batteries (or a USB cable). Warm-up: before any coding, pairs switch the board on and play with the program that is already on it for about 10 minutes (the Power up and play mission).',
+      work: 'Pairs do Mission 0 (the parts, and finding the logo, the microphone hole and the speaker), then Mission 1 (switch on, the heart, the explore list, switch off). A board with no heart is fine: say so, and move on.',
+      share: 'Each pair tells the pair beside them the one thing the board did that surprised them. Ask: What did you expect? What happened?' },
+    { t: 'Session 2: Get coding: set up MakeCode and the name tag', m: 'Missions 2 and 3', min: [5, 33, 7],
+      launch: 'Open makecode.microbit.org on the projector. Show where Download is. Ask: what is the difference between "on start" and "forever"? Do not answer. Let them find out.',
+      work: 'Pairs set up MakeCode, put a heart on the board (the pairing boxes take time on each Chromebook; walk the room and look for the cable and the "Pair" box), then make the name tag. Remind them: Download again after every change.',
+      share: 'Pairs scroll their name across the real board for the pair beside them.' },
+    { t: 'Session 3: Buttons and the touch-logo pet', m: 'Missions 4 and 5', min: [5, 33, 7],
+      launch: 'Press A, B and A+B on a board. Then touch the gold logo. Ask: how many buttons does it have?',
+      work: 'Pairs build the mood badge, then the pet that wakes up and shows a heartbeat when the gold logo is touched. Test the logo with your own finger first.',
+      share: 'Pairs show their mood badge and their pet. Ask: Which block does that? Show your coach.' },
+    { t: 'Session 4: Music maker and clap counter', m: 'Missions 6 and 7', min: [8, 30, 7],
+      launch: 'Agree the sound rules: set the volume first, one pair tests at a time, a raised hand means pause. Play a note on one board.',
+      work: 'Pairs build the music maker (a note on A, a tune on B, the tempo), then the clap counter and the noise meter. Walk the room with the threshold question: how loud is loud?',
+      share: 'Each pair plays its tune and counts five claps for a club member. Ask: What number did you pick for the threshold? Why?' },
+    { t: 'Session 5: Dice and sensors', m: 'Missions 8 and 9', min: [5, 33, 7],
       launch: 'Shake a board in front of the class. Ask: how does it know? Say it has an accelerometer. Show the SHAKE button on the pretend micro:bit.',
       work: 'Pairs build the dice, then the temperature and light switch. They test on the pretend micro:bit first, then on the board.',
       share: 'Roll the dice ten times and count. Cover a board and watch the light number go down. Ask: What did you expect?' },
-    { t: 'Session 4: Radio', m: 'Mission 6', min: [8, 30, 7],
+    { t: 'Session 6: Radio', m: 'Mission 10', min: [8, 30, 7],
       launch: 'Explain a group like a channel number: boards on the same number hear each other. Give each table its own number. Pair up pairs so each pair has one board.',
       work: 'Each pair builds the same program and downloads it to its own board. Press A on one board and watch the other. If it fails, check the group number on both boards.',
       share: 'Pairs swap messages across the room. Ask: What did you change to make it work?' },
-    { t: 'Session 5: Reaction game', m: 'Mission 7', min: [8, 30, 7],
+    { t: 'Session 7: Reaction game', m: 'Mission 11', min: [8, 30, 7],
       launch: 'Ask: what is a variable? Accept any answer. Say it is a box with a name that remembers a number.',
       work: 'Pairs build the game one block at a time and test often. Fast pairs add a best time.',
       share: 'Pairs race. Write the best times on the board. Ask: Which block remembers the time?' },
-    { t: 'Session 6: Capstone share-out', m: 'Mission 8', min: [5, 33, 7],
-      launch: 'Read the plan list: a goal, one input, one output and a name. Pairs fill in their plan.',
+    { t: 'Session 8: Capstone share-out', m: 'Mission 12', min: [5, 33, 7],
+      launch: 'Read the plan list: a goal, one input, one output and a name. Pairs fill in their plan. Inputs and outputs can now be the touch logo, a clap, a tune or a button.',
       work: 'Pairs build and test. Keep it small. Remind them: test after each block.',
       share: 'Each pair shows a club member their program and says the goal, the input and the output. Optional: the Share button makes a link.' }
   ];
 
   var SOURCES = [
     ['Pair your micro:bit with WebUSB (makecode.microbit.org/device/usb/webusb)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/device/usb/webusb.md'],
-    ['Troubleshooting downloads with WebUSB, firmware 0249 (makecode.microbit.org/device/usb/webusb/troubleshoot)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/device/usb/webusb/troubleshoot.md'],
+    ['Troubleshooting downloads with WebUSB (makecode.microbit.org/device/usb/webusb/troubleshoot)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/device/usb/webusb/troubleshoot.md'],
     ['Transferring programs to your micro:bit (makecode.microbit.org/device/usb)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/device/usb.md'],
-    ['micro:bit v2 and how to recognise it (makecode.microbit.org/device/v2)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/device/v2.md'],
-    ['Device: the parts of the micro:bit (makecode.microbit.org/device)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/device.md'],
+    ['micro:bit v2: the new blocks and how to spot the board (makecode.microbit.org/device/v2)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/device/v2.md'],
+    ['Device: the parts of the micro:bit, the touch pins, the microphone and the reset button (makecode.microbit.org/device)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/device.md'],
     ['Pins (makecode.microbit.org/device/pins)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/device/pins.md'],
     ['Error codes (makecode.microbit.org/device/error-codes)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/device/error-codes.md'],
     ['Firmware (makecode.microbit.org/device/firmware)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/device/firmware.md'],
     ['Simulator (makecode.microbit.org/device/simulator)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/device/simulator.md'],
-    ['MakeCode micro:bit block names (English text of every block)', 'https://github.com/microsoft/pxt-microbit/blob/master/libs/core/_locales/core-strings.json'],
+    ['MakeCode micro:bit block names (English text of every block, including the Music blocks and the logo block)', 'https://github.com/microsoft/pxt-microbit/blob/master/libs/core/_locales/core-strings.json'],
+    ['Logo blocks as written in the code: on logo (pressed, touched, released, long pressed), logo is pressed, touch mode (shims.d.ts)', 'https://github.com/microsoft/pxt-microbit/blob/master/libs/core/shims.d.ts'],
+    ['Touch button events: Pressed, Touched, Released, LongPressed (enums.d.ts)', 'https://github.com/microsoft/pxt-microbit/blob/master/libs/core/enums.d.ts'],
+    ['Music blocks as written in the code: volume (0 to 255, starts at 127), tempo, rest, ring tone, stop all sounds (music.ts)', 'https://github.com/microsoft/pxt-microbit/blob/master/libs/core/music.ts'],
+    ['Music "play" block: tone and melody playables (playable.ts)', 'https://github.com/microsoft/pxt-microbit/blob/master/libs/core/playable.ts'],
+    ['Microphone blocks: on loud sound, sound level, set sound threshold (shims.d.ts)', 'https://github.com/microsoft/pxt-microbit/blob/master/libs/microphone/shims.d.ts'],
+    ['Microphone block names (English text)', 'https://github.com/microsoft/pxt-microbit/blob/master/libs/microphone/_locales/microphone-strings.json'],
+    ['The simulator microphone: the sound level slider and the microphone light (sim/state/microphone.ts)', 'https://github.com/microsoft/pxt-microbit/blob/master/sim/state/microphone.ts'],
+    ['Logo is pressed: on logo event (makecode.microbit.org/reference/input/on-logo-event)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/reference/input/on-logo-event.md'],
+    ['Logo is pressed (makecode.microbit.org/reference/input/logo-is-pressed)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/reference/input/logo-is-pressed.md'],
+    ['Touch set mode: the logo uses touch sensing by default (makecode.microbit.org/reference/pins/touch-set-mode)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/reference/pins/touch-set-mode.md'],
+    ['On sound (makecode.microbit.org/reference/input/on-sound)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/reference/input/on-sound.md'],
+    ['Sound level, 0 to 255 (makecode.microbit.org/reference/input/sound-level)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/reference/input/sound-level.md'],
+    ['Set sound threshold (makecode.microbit.org/reference/input/set-sound-threshold)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/reference/input/set-sound-threshold.md'],
+    ['MakeCode project: Clap lights (makecode.microbit.org/projects/v2-clap-lights)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/projects/v2-clap-lights.md'],
+    ['MakeCode project: Pet hamster, touch logo and music (makecode.microbit.org/projects/v2-pet-hamster)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/projects/v2-pet-hamster.md'],
+    ['Music: play (makecode.microbit.org/reference/music/play)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/reference/music/play.md'],
+    ['Music: tone playable', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/reference/music/tone-playable.md'],
+    ['Music: built-in playable melody (the list of tunes)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/reference/music/built-in-playable-melody.md'],
+    ['Music: set volume (makecode.microbit.org/reference/music/set-volume)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/reference/music/set-volume.md'],
+    ['Music: set tempo (makecode.microbit.org/reference/music/set-tempo)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/reference/music/set-tempo.md'],
+    ['Music: stop all sounds (makecode.microbit.org/reference/music/stop-all-sounds)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/reference/music/stop-all-sounds.md'],
+    ['Plot bar graph (makecode.microbit.org/reference/led/plot-bar-graph)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/reference/led/plot-bar-graph.md'],
     ['Radio block names', 'https://github.com/microsoft/pxt-microbit/blob/master/libs/radio/_locales/radio-strings.json'],
     ['Radio: set group (makecode.microbit.org/reference/radio/set-group)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/reference/radio/set-group.md'],
     ['Radio: send string, 19 characters (makecode.microbit.org/reference/radio/send-string)', 'https://github.com/microsoft/pxt-microbit/blob/master/docs/reference/radio/send-string.md'],
@@ -316,14 +347,29 @@
     ['The MakeCode editor: the Download menu with Connect Device and Download as File', 'https://github.com/microsoft/pxt/blob/master/webapp/src/editortoolbar.tsx'],
     ['MakeCode: sharing your project', 'https://github.com/microsoft/pxt/blob/master/common-docs/share.md'],
     ['MakeCode: saving projects in the browser', 'https://github.com/microsoft/pxt/blob/master/common-docs/save.md'],
-    ['MakeCode: the if block and its plus (+) button', 'https://github.com/microsoft/pxt/blob/master/common-docs/blocks/logic/if.md']
+    ['MakeCode: the if block and its plus (+) button', 'https://github.com/microsoft/pxt/blob/master/common-docs/blocks/logic/if.md'],
+    ['micro:bit website, Getting started: Introduction (opened to learn the 4-step order; no text copied)', 'https://microbit.org/get-started/getting-started/introduction/'],
+    ['micro:bit website, Getting started: Power up and play (the program that is already on the board; reset held about 4 seconds to switch off)', 'https://microbit.org/get-started/getting-started/power-up-and-play/'],
+    ['micro:bit website, Getting started: Get coding (the name badge first project, then Download)', 'https://microbit.org/get-started/getting-started/get-coding/'],
+    ['micro:bit website, Getting started: Start teaching', 'https://microbit.org/get-started/getting-started/start-teaching/']
+  ];
+
+  // The micro:bit website's own free pages. Each address was opened and returned a page.
+  var OFFICIAL = [
+    ['Getting started 1: Introduction', 'https://microbit.org/get-started/getting-started/introduction/'],
+    ['Getting started 2: Power up and play', 'https://microbit.org/get-started/getting-started/power-up-and-play/'],
+    ['Getting started 3: Get coding', 'https://microbit.org/get-started/getting-started/get-coding/'],
+    ['Getting started 4: Start teaching', 'https://microbit.org/get-started/getting-started/start-teaching/'],
+    ['Free unit of work: First lessons with MakeCode and the micro:bit (six projects, for example step counters, nightlights and games)', 'https://microbit.org/teach/lessons/first-lessons-with-makecode-and-the-microbit/'],
+    ['The Teach section (courses, lessons and tools for teachers)', 'https://microbit.org/teach/'],
+    ['Teach: professional development courses (the Start teaching page also lists a 40 minute course on the first lessons)', 'https://microbit.org/teach/professional-development/']
   ];
 
   function box(h, p) { var d = el('div'); if (h) d.appendChild(el('h3', null, h)); if (p) d.appendChild(el('p', null, p)); return d; }
 
   function buildQuick() {
     var ol = $('quick-missions');
-    MB.MISSIONS.forEach(function (M) { var li = el('li'); li.appendChild(el('b', null, 'Mission ' + M.n + ': ' + M.title + '. ')); li.appendChild(document.createTextNode(M.learn[0])); ol.appendChild(li); });
+    MB.MISSIONS.forEach(function (M) { var li = el('li'); li.appendChild(el('b', null, 'Mission ' + M.pos + ': ' + M.title + '. ')); li.appendChild(document.createTextNode(M.learn[0])); ol.appendChild(li); });
     ol.setAttribute('start', '0');
   }
   function buildSessions() {
@@ -347,13 +393,13 @@
   function buildKey() {
     var host = $('key-list');
     MB.MISSIONS.forEach(function (M) {
-      var d = el('div', 'fac-mission'); d.setAttribute('data-mission', String(M.n));
-      d.appendChild(el('h3', null, 'Mission ' + M.n + ': ' + M.title));
+      var d = el('div', 'fac-mission'); d.setAttribute('data-mission', String(M.n)); d.setAttribute('data-pos', String(M.pos));
+      d.appendChild(el('h3', null, 'Mission ' + M.pos + ': ' + M.title));
       d.appendChild(el('p', null, M.ans.note));
       var pic = MB.finalPic(M), js = MB.finalJs(M);
       if (pic) { var w = MB.renderBlocks(pic); w.setAttribute('data-key-blocks', String(M.n)); var tag = w.querySelector('.tag'); if (tag) tag.textContent = 'Finished blocks'; d.appendChild(w); }
       if (js) { var pre = el('pre', 'js'); pre.setAttribute('data-key-js', String(M.n)); pre.appendChild(el('code', null, js)); d.appendChild(pre); }
-      if (M.n === 0) {
+      if (M.pos === 0) {
         d.appendChild(MB.legend(MB.FRONT_LEGEND));
         d.appendChild(MB.legend(MB.BACK_LEGEND));
       }
@@ -364,6 +410,23 @@
       d.appendChild(el('h3', null, 'Common mistakes'));
       var ul = el('ul'); ul.setAttribute('data-mistakes', String(M.n)); M.ans.mistakes.forEach(function (c) { ul.appendChild(el('li', null, c)); }); d.appendChild(ul);
       host.appendChild(d);
+    });
+  }
+  function buildStages() {
+    var ul = $('stages-list');
+    MB.STAGES.forEach(function (S) {
+      var li = el('li'); li.setAttribute('data-stage', String(S.n));
+      var names = S.ids.map(function (id) { var M = MB.byId(id); return 'Mission ' + M.pos + ' ' + M.title; });
+      li.appendChild(el('b', null, S.n + '. ' + S.label + ': '));
+      li.appendChild(document.createTextNode(names.length > 3 ? 'Missions ' + MB.byId(S.ids[0]).pos + ' to ' + MB.byId(S.ids[S.ids.length - 1]).pos + ' (all the coding missions after the name tag).' : names.join(', and ') + '.'));
+      ul.appendChild(li);
+    });
+  }
+  function buildOfficial() {
+    var ul = $('official-list');
+    OFFICIAL.forEach(function (s) {
+      var li = el('li'); var a = el('a', null, s[0]); a.href = s[1]; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      li.appendChild(a); li.appendChild(document.createTextNode(' (opens the micro:bit website)')); ul.appendChild(li);
     });
   }
   function buildWrong() {
@@ -381,9 +444,9 @@
   var started = false;
   TechClub.requireOwner(function () {
     if (started) return; started = true;
-    buildQuick(); buildSessions(); buildKey(); buildWrong(); buildSources();
+    buildQuick(); buildStages(); buildOfficial(); buildSessions(); buildKey(); buildWrong(); buildSources();
     $('fac-print').addEventListener('click', function () { window.print(); });
-    window.__fac = { sessions: SESSIONS.length, sources: SOURCES.length };
+    window.__fac = { sessions: SESSIONS.length, sources: SOURCES.length, official: OFFICIAL.length };
     if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t && t.scrollIntoView) t.scrollIntoView(); }
   });
 })();
