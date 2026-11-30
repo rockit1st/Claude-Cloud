@@ -16,6 +16,8 @@
 //                 animate: true = gentle idle motion (bob, blink, wagging tails, shimmer on rare items). Default false so
 //                 lists and boards stay still and cheap; use it for the one big avatar only. Never moves when the
 //                 student asks their device for reduced motion.
+//   isHijab(id)   true for the five hijab hats (free, hat slot). With one on, the hair layer is not drawn (the scarf
+//                 covers it) and the face stays clear; other code (a helmet sprite) can use this to match.
 //   describe(e)   a short plain sentence for screen readers
 //   attach(el, uid, size, animate)  put a small avatar in el now (the default one) and swap in the student's real
 //                 one once it has been read. Reads are batched and cached; it never blocks and never throws.
@@ -40,6 +42,7 @@
     ['hair-short', 'Short hair', 0], ['hair-long', 'Long hair', 0], ['hair-ponytail', 'Ponytail', 0], ['hair-pigtails', 'Pigtails', 0],
     ['hair-braids', 'Braids', 0], ['hair-bun', 'Bun', 0], ['hair-curly', 'Curly hair', 0], ['hair-buzz', 'Buzz cut', 0],
     ['face-smile', 'Smile', 0], ['face-grin', 'Big grin', 5], ['face-wink', 'Wink', 5], ['face-surprised', 'Surprised', 8], ['face-starry', 'Star eyes', 15],
+    ['hat-hijab', 'Hijab (black)', 0], ['hat-hijabwhite', 'Hijab (white)', 0], ['hat-hijabnavy', 'Hijab (navy)', 0], ['hat-hijabrose', 'Hijab (rose)', 0], ['hat-hijabteal', 'Hijab (teal)', 0],
     ['hat-beanie', 'Beanie', 8], ['hat-propeller', 'Propeller cap', 12], ['hat-bow', 'Bow', 8], ['hat-flowers', 'Flower crown', 15], ['hat-tiara', 'Silver tiara', 30], ['hat-hardhat', 'Hard hat', 15], ['hat-wizard', 'Wizard hat', 25],
     ['hat-rocket', 'Rocket helmet', 30], ['hat-astronaut', 'Space helmet', 40], ['hat-crown', 'Gold crown', 60, true],
     ['gear-earrings', 'Star earrings', 8], ['gear-glasses', 'Round glasses', 10], ['gear-sunglasses', 'Cool shades', 12], ['gear-goggles', 'Lab goggles', 15], ['gear-antenna', 'Antennas', 18], ['gear-headphones', 'Headphones', 20],
@@ -64,6 +67,9 @@
 
   function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
   function itemOf(id) { return typeof id === 'string' && has(BY_ID, id) ? BY_ID[id] : null; }
+  // the five hijabs (hat slot, free): other code (the hair layer here, a helmet sprite elsewhere) asks this
+  var HIJAB_COL = { 'hat-hijab': '#2b2b35', 'hat-hijabwhite': '#faf7f0', 'hat-hijabnavy': '#27407f', 'hat-hijabrose': '#dc6f8d', 'hat-hijabteal': '#1f9a93' };
+  function isHijab(id) { return typeof id === 'string' && has(HIJAB_COL, id); }
   function priceOf(id) { return typeof id === 'string' && has(PRICES, id) ? PRICES[id] : -1; }
   // keep only what exists; skin, hair, face and bg always have a value
   function normalize(e, noDefaults) {
@@ -88,6 +94,7 @@
   var SAY = {
     'outfit-shirt': 'a blue shirt', 'outfit-hoodie': 'a red hoodie', 'outfit-labcoat': 'a lab coat', 'outfit-overalls': 'overalls', 'outfit-jersey': 'a team jersey',
     'outfit-party': 'a party outfit', 'outfit-spacesuit': 'a space suit', 'outfit-hero': 'a hero suit', 'outfit-armor': 'golden armor',
+    'hat-hijab': 'a black hijab', 'hat-hijabwhite': 'a white hijab', 'hat-hijabnavy': 'a navy hijab', 'hat-hijabrose': 'a rose hijab', 'hat-hijabteal': 'a teal hijab',
     'fx-sparkles': 'a sparkle effect', 'fx-glow': 'a glow aura', 'fx-trail': 'a rocket trail', 'fx-lightning': 'a lightning effect', 'fx-fire': 'a fire aura', 'fx-rainbow': 'a rainbow effect', 'fx-orbit': 'stars orbiting'
   };
   function describe(e) {
@@ -99,6 +106,7 @@
       else if (s === 'bg') parts.push('in front of ' + it.name.toLowerCase());
       else if (s === 'outfit') { if (n[s] !== DEFAULTS[s]) parts.push('wearing ' + SAY[it.id]); }
       else if (s === 'fx') parts.push(SAY[it.id]);
+      else if (s === 'hat' && isHijab(it.id)) parts.push('wearing ' + SAY[it.id]);
       else if ((s !== 'face' && s !== 'hair' && s !== 'haircolor') || n[s] !== DEFAULTS[s]) parts.push(it.name.toLowerCase());
     });
     return parts.join(', ').replace(', in front', ' in front');
@@ -235,6 +243,26 @@
     'hat-crown': '<path d="M29 36L32 12L41 25L50 8L59 25L68 12L71 36z" fill="url(#gold@)" stroke="#a8780a" stroke-width="1.2" stroke-linejoin="round"/><rect x="29" y="33" width="42" height="6.5" rx="2" fill="url(#gold@)" stroke="#a8780a" stroke-width="1"/><circle cx="50" cy="19" r="2.8" ' + fr('#e8402a', 0.6) + '/><circle cx="36" cy="30" r="2.2" ' + fr('#3a8fe8', 0.6) + '/><circle cx="64" cy="30" r="2.2" ' + fr('#3fb86a', 0.6) + '/><circle cx="32" cy="12" r="1.6" fill="#fff6b8" stroke="#a8780a" stroke-width=".5"/><circle cx="50" cy="8" r="1.6" fill="#fff6b8" stroke="#a8780a" stroke-width=".5"/><circle cx="68" cy="12" r="1.6" fill="#fff6b8" stroke="#a8780a" stroke-width=".5"/>' +
       sweep('c', '<path d="M29 36L32 12L41 25L50 8L59 25L68 12L71 36z"/>', 'M36 6L46 6L38 40L28 40z') + spark(41, 18, 4.4, 0.2) + spark(62, 24, 3.6, 1.4)
   };
+
+  // ── hijabs: a plain scarf in one colour, over the head (no hair shows), framing the face and draping over the neck
+  //    and upper shoulders. One piece with an oval hole for the face, drawn after the face and the outfit and before
+  //    the gear, so glasses and headphones sit on top. The same shape fits every skin, robots and aliens included. ──
+  var HIJAB_OUT = 'M50 15C33 15 19.5 29 19.5 50C19.5 59 20.5 66 22 71C25 74 27 77 27.5 81C21 84 15.5 89 15.5 94Q16 99 25 100Q38 104 50 104.5Q62 104 75 100Q84 99 84.5 94C84.5 89 79 84 72.5 81C73 77 75 74 78 71C79.5 66 80.5 59 80.5 50C80.5 29 67 15 50 15z';
+  var HIJAB_HOLE = 'M28.4 52.5A21.6 23.4 0 1 0 71.6 52.5A21.6 23.4 0 1 0 28.4 52.5z';
+  function hijab(c) {
+    var d = dk(c, 0.5), l = lt(c, 0.55);
+    return '<path fill-rule="evenodd" d="' + HIJAB_OUT + HIJAB_HOLE + '" ' + fg(c, 1) + ' stroke-linejoin="round"/>' +
+      '<path d="M25 31Q38 19 50 19" stroke="' + l + '" stroke-opacity=".6" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
+      '<path d="M26 42Q28 28 50 25.5Q72 28 74 42" stroke="' + d + '" stroke-opacity=".22" stroke-width="1" fill="none" stroke-linecap="round"/>' +
+      '<path d="M24.4 54Q23.4 63 25 70.5M75.6 54Q76.6 63 75 70.5M31 84Q25 89 21.4 97.4M69 84Q75 89 78.6 97.4" stroke="' + d + '" stroke-opacity=".3" stroke-width="1.1" fill="none" stroke-linecap="round"/>' +
+      '<path d="M26.6 56Q25.6 64 27 70M73.4 56Q74.4 64 73 70M32.6 85.4Q27.4 90 24 97.4M67.4 85.4Q72.6 90 76 97.4" stroke="' + l + '" stroke-opacity=".4" stroke-width="1" fill="none" stroke-linecap="round"/>' +
+      '<path d="M31 78Q50 92 69 78" stroke="' + d + '" stroke-opacity=".34" stroke-width="1.3" fill="none" stroke-linecap="round"/>' +
+      '<path d="M32.4 80.2Q50 94 67.6 80.2" stroke="' + l + '" stroke-opacity=".42" stroke-width="1" fill="none" stroke-linecap="round"/>' +
+      '<path d="M50 90Q53 95 60 99.4" stroke="' + d + '" stroke-opacity=".25" stroke-width="1" fill="none" stroke-linecap="round"/>' +
+      '<path d="' + HIJAB_HOLE + '" fill="none" stroke="' + dk(c, 0.75) + '" stroke-opacity=".3" stroke-width="3.2"/>' +
+      '<path d="' + HIJAB_HOLE + '" fill="none" stroke="' + dk(c, 0.5) + '" stroke-width=".9"/>';
+  }
+  Object.keys(HIJAB_COL).forEach(function (k) { HAT[k] = hijab(HIJAB_COL[k]); });
 
   var GEAR = {
     'gear-earrings': '<path d="M26 56.5V60M74 56.5V60" stroke="#c8941a" stroke-width="1.1"/>' + star(26, 63, 3.9, '#ffd23f', '#b98a0c') + star(74, 63, 3.9, '#ffd23f', '#b98a0c') + '<circle cx="25.2" cy="62" r=".8" fill="#fff"/><circle cx="73.2" cy="62" r=".8" fill="#fff"/>',
@@ -429,20 +457,21 @@
 
   function bodySvg(skin, hairId, hat, outfitId, hairCol) {
     var base = SKIN_COL[skin] || SKIN_COL['skin-peach'], gold = skin === 'skin-gold', fill = gold ? 'url(#gold@)' : R(base), edge = gold ? '#a8780a' : dk(base, 0.42);
-    var hp = hairParts(hairId || DEFAULTS.hair, skin, hat, hairCol), sk = 'fill="' + fill + '" stroke="' + edge + '" stroke-width="1"';
+    var hp = isHijab(hat) ? { back: '', front: '' } : hairParts(hairId || DEFAULTS.hair, skin, hat, hairCol), sk = 'fill="' + fill + '" stroke="' + edge + '" stroke-width="1"';
     var fit = OUTFIT[outfitId] || OUTFIT[DEFAULTS.outfit];
     var s = '<ellipse cx="50" cy="119" rx="44" ry="6" fill="url(#shd@)"/>';
     s += fit.body;
     s += hp.back + '<ellipse cx="52" cy="53" rx="25" ry="27" fill="#000" fill-opacity=".1"/>';
     s += '<rect x="43" y="72" width="14" height="15" rx="4" ' + sk + '/><ellipse cx="50" cy="79" rx="7.4" ry="3.6" fill="#000" fill-opacity=".16"/>' + fit.neck;
     if (skin === 'skin-robot' || skin === 'skin-gold') {
-      s += '<rect x="19" y="44" width="7.4" height="14" rx="3.2" ' + fg('#8794a4', 0.8) + '/><rect x="73.6" y="44" width="7.4" height="14" rx="3.2" ' + fg('#8794a4', 0.8) + '/>';
+      if (!isHijab(hat)) s += '<rect x="19" y="44" width="7.4" height="14" rx="3.2" ' + fg('#8794a4', 0.8) + '/><rect x="73.6" y="44" width="7.4" height="14" rx="3.2" ' + fg('#8794a4', 0.8) + '/>';
       s += '<rect x="25" y="25" width="50" height="52" rx="14" ' + sk + '/><rect x="27.4" y="27.4" width="45.2" height="47.2" rx="12" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="1"/>' +
         '<rect x="31" y="41.5" width="38" height="30" rx="9.5" fill="' + dk(base, 0.2) + '" fill-opacity=".34" stroke="#fff" stroke-opacity=".35" stroke-width=".8"/><circle cx="50" cy="30" r="2" fill="#e8402a" stroke="#7d8a9a" stroke-width="1"/><circle cx="49.4" cy="29.4" r=".6" fill="#fff"/>' +
         '<circle cx="29" cy="31" r="1" fill="#7d8a9a"/><circle cx="71" cy="31" r="1" fill="#7d8a9a"/><circle cx="29" cy="71" r="1" fill="#7d8a9a"/><circle cx="71" cy="71" r="1" fill="#7d8a9a"/>';
       if (gold) s += star(31, 33, 2.4, '#fff') + star(70, 70, 2, '#fff') + sweep('g', '<rect x="25" y="25" width="50" height="52" rx="14"/>', 'M40 20L50 20L38 82L28 82z') + spark(68, 32, 4, 0.5) + spark(30, 66, 3.4, 1.7);
     } else if (skin === 'skin-alien') {
-      s += '<path d="M26 56Q18 52 14 42Q22 46 27 50z" ' + sk + '/><path d="M74 56Q82 52 86 42Q78 46 73 50z" ' + sk + '/><ellipse cx="50" cy="50" rx="24" ry="28" ' + sk + '/><ellipse cx="41" cy="38.6" rx="6.4" ry="3" fill="#fff" opacity=".35" transform="rotate(-16 41 38.6)"/><circle cx="58" cy="35" r="1.1" fill="#4fbf6f" fill-opacity=".6"/><circle cx="62" cy="39" r=".8" fill="#4fbf6f" fill-opacity=".6"/>';
+      if (!isHijab(hat)) s += '<path d="M26 56Q18 52 14 42Q22 46 27 50z" ' + sk + '/><path d="M74 56Q82 52 86 42Q78 46 73 50z" ' + sk + '/>';
+      s += '<ellipse cx="50" cy="50" rx="24" ry="28" ' + sk + '/><ellipse cx="41" cy="38.6" rx="6.4" ry="3" fill="#fff" opacity=".35" transform="rotate(-16 41 38.6)"/><circle cx="58" cy="35" r="1.1" fill="#4fbf6f" fill-opacity=".6"/><circle cx="62" cy="39" r=".8" fill="#4fbf6f" fill-opacity=".6"/>';
     } else {
       s += '<circle cx="26" cy="52" r="4.6" ' + sk + '/><circle cx="74" cy="52" r="4.6" ' + sk + '/><circle cx="26.4" cy="52.4" r="2" fill="' + dk(base, 0.2) + '" fill-opacity=".35"/><circle cx="73.6" cy="52.4" r="2" fill="' + dk(base, 0.2) + '" fill-opacity=".35"/><ellipse cx="50" cy="50" rx="24" ry="26" ' + sk + '/><ellipse cx="40" cy="36.4" rx="6" ry="2.8" fill="#fff" fill-opacity=".22" transform="rotate(-16 40 36.4)"/>';
     }
@@ -713,7 +742,7 @@
 
   window.Avatar = {
     SLOTS: SLOTS, SLOT_LABEL: SLOT_LABEL, SLOT_ICON: SLOT_ICON, NONE_LABEL: NONE_LABEL,
-    ITEMS: ITEMS, PRICES: PRICES, DEFAULTS: DEFAULTS, itemOf: itemOf, priceOf: priceOf,
+    ITEMS: ITEMS, PRICES: PRICES, DEFAULTS: DEFAULTS, itemOf: itemOf, priceOf: priceOf, isHijab: isHijab,
     normalize: normalize, forSave: forSave, describe: describe, render: render, attach: attach, load: load, remember: remember,
     headSvg: headSvg, petSvg: petSvg
   };
