@@ -4,12 +4,12 @@
 //   <script src="avatar.js"></script>
 //
 // window.Avatar:
-//   SLOTS         the eleven places an item can go: skin, hair, haircolor, face, outfit, hat, gear, pet, back, fx, bg
+//   SLOTS         the twelve places an item can go: skin, hair, haircolor, face, lashes, outfit, hat, gear, pet, back, fx, bg
 //   ITEMS         every item: { id, slot, name, price, rare }   (id is "<slot>-<word>")
 //   PRICES        { id: price }  -> THE price list. The same list is copied into firestore.rules (priceFor);
 //                 test-rules.mjs reads both files and fails if they ever differ. Price 0 = free for everyone.
 //   DEFAULTS      what a student wears before they pick anything (all free): skin, hair, haircolor, face, outfit, bg
-//                 (no hat, gear, pet, back item or effect). forSave() leaves out hair, haircolor and outfit when they are the default.
+//                 (no hat, gear, pet, back item or effect), plus lashes-none. forSave() leaves out hair, haircolor, outfit and lashes when they are the default.
 //   normalize(e)  keep only slots and items that exist (anything else becomes the default or nothing)
 //   render(el, equipped, size, label, animate)  draw the avatar into el (it replaces what is inside). size is the width in px.
 //                 label: omitted = spoken description, a string = that text, false = decorative (hidden from screen readers).
@@ -30,10 +30,10 @@
   'use strict';
   if (window.Avatar) return;
 
-  var SLOTS = ['skin', 'hair', 'haircolor', 'face', 'outfit', 'hat', 'gear', 'pet', 'back', 'fx', 'bg'];
-  var SLOT_LABEL = { skin: 'Body', hair: 'Hair', haircolor: 'Hair color', face: 'Face', outfit: 'Outfits', hat: 'Hats', gear: 'Gear', pet: 'Pets', back: 'Back', fx: 'Effects', bg: 'Scene' };
-  var SLOT_ICON = { skin: '🧑‍🚀', hair: '💇', haircolor: '🎨', face: '😀', outfit: '👕', hat: '🎩', gear: '🥽', pet: '🐾', back: '🚀', fx: '✨', bg: '🌌' };
-  var NONE_LABEL = { skin: '', hair: '', haircolor: '', face: '', outfit: '', hat: 'No hat', gear: 'No gear', pet: 'No pet', back: 'No back item', fx: 'No effect', bg: '' };
+  var SLOTS = ['skin', 'hair', 'haircolor', 'face', 'lashes', 'outfit', 'hat', 'gear', 'pet', 'back', 'fx', 'bg'];
+  var SLOT_LABEL = { skin: 'Body', hair: 'Hair', haircolor: 'Hair color', face: 'Face', lashes: 'Lashes', outfit: 'Outfits', hat: 'Hats', gear: 'Gear', pet: 'Pets', back: 'Back', fx: 'Effects', bg: 'Scene' };
+  var SLOT_ICON = { skin: '🧑‍🚀', hair: '💇', haircolor: '🎨', face: '😀', lashes: '👁️', outfit: '👕', hat: '🎩', gear: '🥽', pet: '🐾', back: '🚀', fx: '✨', bg: '🌌' };
+  var NONE_LABEL = { skin: '', hair: '', haircolor: '', face: '', lashes: '', outfit: '', hat: 'No hat', gear: 'No gear', pet: 'No pet', back: 'No back item', fx: 'No effect', bg: '' };
 
   // id, name, price, rare?  (the price list copied into firestore.rules; keep them the same)
   var LIST = [
@@ -42,6 +42,7 @@
     ['hair-short', 'Short hair', 0], ['hair-long', 'Long hair', 0], ['hair-ponytail', 'Ponytail', 0], ['hair-pigtails', 'Pigtails', 0],
     ['hair-braids', 'Braids', 0], ['hair-bun', 'Bun', 0], ['hair-curly', 'Curly hair', 0], ['hair-buzz', 'Buzz cut', 0],
     ['face-smile', 'Smile', 0], ['face-grin', 'Big grin', 5], ['face-wink', 'Wink', 5], ['face-surprised', 'Surprised', 8], ['face-starry', 'Star eyes', 15],
+    ['lashes-none', 'No lashes', 0], ['lashes-natural', 'Natural lashes', 0], ['lashes-long', 'Long lashes', 0], ['lashes-bold', 'Bold lashes', 0],
     ['hat-hijab', 'Hijab (black)', 0], ['hat-hijabwhite', 'Hijab (white)', 0], ['hat-hijabnavy', 'Hijab (navy)', 0], ['hat-hijabrose', 'Hijab (rose)', 0], ['hat-hijabteal', 'Hijab (teal)', 0],
     ['hat-beanie', 'Beanie', 8], ['hat-propeller', 'Propeller cap', 12], ['hat-bow', 'Bow', 8], ['hat-flowers', 'Flower crown', 15], ['hat-tiara', 'Silver tiara', 30], ['hat-hardhat', 'Hard hat', 15], ['hat-wizard', 'Wizard hat', 25],
     ['hat-rocket', 'Rocket helmet', 30], ['hat-astronaut', 'Space helmet', 40], ['hat-crown', 'Gold crown', 60, true],
@@ -63,7 +64,7 @@
     var it = { id: r[0], slot: r[0].split('-')[0], name: r[1], price: r[2], rare: !!r[3] };
     ITEMS.push(it); PRICES[it.id] = it.price; BY_ID[it.id] = it;
   });
-  var DEFAULTS = { skin: 'skin-peach', hair: 'hair-short', haircolor: 'haircolor-auto', face: 'face-smile', outfit: 'outfit-shirt', bg: 'bg-sky' };
+  var DEFAULTS = { skin: 'skin-peach', hair: 'hair-short', haircolor: 'haircolor-auto', face: 'face-smile', lashes: 'lashes-none', outfit: 'outfit-shirt', bg: 'bg-sky' };
 
   function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
   function itemOf(id) { return typeof id === 'string' && has(BY_ID, id) ? BY_ID[id] : null; }
@@ -82,9 +83,9 @@
     return out;
   }
   // what to write to the database: every default that the older rules do not know is left out (the short
-  // hair, the normal hair colour, the blue shirt; no pet / no effect is simply absent), so a student who uses
+  // hair, the normal hair colour, the blue shirt, no lashes; no pet / no effect is simply absent), so a student who uses
   // none of the newer things saves exactly what the older rules accept
-  var LEAVE_OUT = ['hair', 'haircolor', 'outfit'];
+  var LEAVE_OUT = ['hair', 'haircolor', 'outfit', 'lashes'];
   function forSave(e) {
     var out = normalize(e);
     LEAVE_OUT.forEach(function (s) { if (out[s] === DEFAULTS[s]) delete out[s]; });
@@ -107,7 +108,7 @@
       else if (s === 'outfit') { if (n[s] !== DEFAULTS[s]) parts.push('wearing ' + SAY[it.id]); }
       else if (s === 'fx') parts.push(SAY[it.id]);
       else if (s === 'hat' && isHijab(it.id)) parts.push('wearing ' + SAY[it.id]);
-      else if ((s !== 'face' && s !== 'hair' && s !== 'haircolor') || n[s] !== DEFAULTS[s]) parts.push(it.name.toLowerCase());
+      else if ((s !== 'face' && s !== 'hair' && s !== 'haircolor' && s !== 'lashes') || n[s] !== DEFAULTS[s]) parts.push(it.name.toLowerCase());
     });
     return parts.join(', ').replace(', in front', ' in front');
   }
@@ -455,6 +456,70 @@
     return (robotish ? '' : brows(up)) + '<g class="av-eyes">' + eyes + '</g>' + extra + mouth;
   }
 
+  // ── eyelashes (the Lashes tab; free, any student may pick them) ──
+  // Drawn after the face from the eye shapes faceSvg itself draws, so they follow every face: an eye is a shape f(a) that gives the
+  // point on its upper edge at angle a (0 = the outer corner, 90 = the top, 180 = the inner corner), the eye centre c, and o = how far
+  // outside the drawn edge a lash starts (a closed wink arc is a thick stroke, so its lashes start a little outside it).
+  // Each lash is a thin curved stroke that leaves the eyelid along its normal and curls up and out; the lid line and
+  // the outer flick are what stay readable at thumbnail size. Robots, aliens and the golden robot get a darker tone of their own colour.
+  var LASH_INK = { 'skin-alien': '#1b4a2b', 'skin-robot': '#2a3341', 'skin-gold': '#593a05' };
+  var LASH_STYLE = {
+    // lid = width of the thin liner along the lid (0 = none), w = lash width, k = how much each lash curls, l = [angle, length] of each lash
+    'lashes-natural': { lid: 0.7, w: 0.85, k: 0.8, l: [[6, 2.5], [30, 2.8], [56, 2.4]] },
+    'lashes-long': { lid: 0.8, w: 0.85, k: 0.9, l: [[4, 3.9], [24, 4.2], [44, 3.9], [64, 3.2]] },
+    'lashes-bold': { lid: 1.5, w: 1.3, k: 0.8, l: [[5, 3.6], [32, 3.8], [58, 3.2]] }
+  };
+  function lashEll(cx, cy, rx, ry, sgn, o) {
+    return { f: function (a) { var r = a * Math.PI / 180; return [cx + sgn * rx * Math.cos(r), cy - ry * Math.sin(r)]; }, c: [cx, cy], o: o === undefined ? -0.2 : o, sgn: sgn };
+  }
+  function lashArc(x0, y0, qx, qy, x1, y1, sgn) {
+    return { f: function (a) { var t = a / 180, u = 1 - t; return [u * u * x0 + 2 * u * t * qx + t * t * x1, u * u * y0 + 2 * u * t * qy + t * t * y1]; }, c: [qx, y0 + 1.5], o: 1.3, sgn: sgn, arc: true };
+  }
+  // a star eye (r 5.8 like faceSvg's star): the lashes grow from its upper outline, outer tip first
+  function lashStar(cx, cy, sgn) {
+    var P = [[-5.5, -1.8], [-2.1, -1.5], [0, -5.8], [2.1, -1.5], [5.5, -1.8]];
+    return { f: function (a) { var t = Math.min(3.999, Math.max(0, a / 36)), i = Math.floor(t), u = t - i; return [cx - sgn * (P[i][0] + (P[i + 1][0] - P[i][0]) * u), cy + P[i][1] + (P[i + 1][1] - P[i][1]) * u]; }, c: [cx, cy], o: 0.15, sgn: sgn, star: true };
+  }
+  // the two eyes of a face, left then right: the same numbers as faceSvg uses
+  function eyeShapes(face, robotish) {
+    var rob = function (cx, sgn) { return lashEll(cx, 50, 4.6, 3.9, sgn, -0.1); };
+    if (face === 'face-starry') return [lashStar(41, 50, -1), lashStar(59, 50, 1)];
+    if (robotish) return [face === 'face-wink' ? lashArc(36.5, 51, 41, 46, 45.5, 51, -1) : rob(41, -1), rob(59, 1)];
+    var k = face === 'face-surprised' ? 1.22 : 1;
+    return [face === 'face-wink' ? lashArc(37, 51.4, 41, 46.4, 45, 51.4, -1) : lashEll(41, 50.4, 3.1 * k, 3.7 * k, -1, -0.1), lashEll(59, 50.4, 3.1 * k, 3.7 * k, 1, -0.1)];
+  }
+  function r1(v) { return Math.round(v * 10) / 10; }
+  // px = how many drawing units one screen pixel is (a 40px avatar: 2.5; the Moon Mission helmet, which asks for no size: about 2.7): small pictures get fewer, heavier strokes
+  function lashSvg(id, face, skin, robotish, px) {
+    var st = has(LASH_STYLE, id) ? LASH_STYLE[id] : null;
+    if (!st) return '';
+    var small = px > 1.7, ink = has(LASH_INK, skin) ? LASH_INK[skin] : '#17100c', out = '', i;
+    var boost = Math.max(1, Math.min(2.2, px * 0.6)), lw = r1(st.w * boost * 10) / 10, lid = st.lid ? r1(Math.max(st.lid, small ? 0.45 * px : 0) * 10) / 10 : 0;
+    eyeShapes(face, robotish).forEach(function (sh) {
+      var d = '', ld = '', pts = [];
+      // the lid line (not on a closed eye: the closed eye is itself a line)
+      if (lid && !sh.arc && !sh.star) {
+        for (i = -6; i <= 120; i += 18) { var q = sh.f(i); ld += (ld ? 'L' : 'M') + r1(q[0]) + ' ' + r1(q[1]); }
+      }
+      st.l.forEach(function (L, idx) {
+        if (small && idx % 2 === 1) return;                 // thumbnails keep every other lash
+        if (sh.star && L[0] > 66) return;                   // a star eye keeps its lashes on the outer half
+        var a = L[0], len = L[1], p = sh.f(a), p1 = sh.f(a - 2), p2 = sh.f(a + 2), tx = p2[0] - p1[0], ty = p2[1] - p1[1], tl = Math.sqrt(tx * tx + ty * ty) || 1;
+        var nx = ty / tl, ny = -tx / tl;
+        if ((p[0] - sh.c[0]) * nx + (p[1] - sh.c[1]) * ny < 0) { nx = -nx; ny = -ny; }
+        var sx = p[0] + nx * sh.o, sy = p[1] + ny * sh.o;
+        var dx = sh.sgn * 0.74, dy = -0.67;                 // the curl goes up and out
+        var len2 = (small ? len * 0.9 : len) * (sh.star ? 0.9 : 1);
+        var qx = sx + nx * len2 * 0.62, qy = sy + ny * len2 * 0.62;
+        var ex = sx + nx * len2 * 0.78 + dx * len2 * st.k * 0.7, ey = sy + ny * len2 * 0.78 + dy * len2 * st.k * 0.7;
+        d += 'M' + r1(sx) + ' ' + r1(sy) + 'Q' + r1(qx) + ' ' + r1(qy) + ' ' + r1(ex) + ' ' + r1(ey);
+      });
+      if (ld) out += '<path d="' + ld + '" stroke-width="' + lid + '"/>';
+      out += '<path d="' + d + '" stroke-width="' + lw + '"/>';
+    });
+    return '<g class="av-lash" fill="none" stroke="' + ink + '" stroke-linecap="round">' + out + '</g>';
+  }
+
   function bodySvg(skin, hairId, hat, outfitId, hairCol) {
     var base = SKIN_COL[skin] || SKIN_COL['skin-peach'], gold = skin === 'skin-gold', fill = gold ? 'url(#gold@)' : R(base), edge = gold ? '#a8780a' : dk(base, 0.42);
     var hp = isHijab(hat) ? { back: '', front: '' } : hairParts(hairId || DEFAULTS.hair, skin, hat, hairCol), sk = 'fill="' + fill + '" stroke="' + edge + '" stroke-width="1"';
@@ -564,13 +629,13 @@
 
   var uidCounter = 0;
   var NS = 'http://www.w3.org/2000/svg';
-  function build(equipped) {
+  function build(equipped, size) {
     var n = normalize(equipped), robotish = n.skin === 'skin-robot' || n.skin === 'skin-gold';
     var s = BG[n.bg] || BG['bg-sky'], fx = n.fx && FX[n.fx] ? FX[n.fx] : null;
     if (fx) s += '<g stroke-linejoin="round" stroke-linecap="round">' + fx.back + '</g>';
     s += '<g class="av-fig" stroke-linejoin="round" stroke-linecap="round">';
     if (n.back && BACK[n.back]) s += BACK[n.back];
-    s += bodySvg(n.skin, n.hair, n.hat, n.outfit, n.haircolor) + faceSvg(n.face, robotish);
+    s += bodySvg(n.skin, n.hair, n.hat, n.outfit, n.haircolor) + faceSvg(n.face, robotish) + lashSvg(n.lashes, n.face, n.skin, robotish, 100 / (size || 100));
     if (n.hat && HAT[n.hat]) s += HAT[n.hat];
     if (n.gear && GEAR[n.gear]) s += GEAR[n.gear];
     s += '</g>';
@@ -596,6 +661,7 @@
     '.av-anim .av-fig{animation:av-bob 4.2s ease-in-out infinite}' +
     '.av-anim .av-pet{animation:av-hop 4.2s ease-in-out infinite .5s}' +
     '.av-anim .av-eyes{transform-box:fill-box;transform-origin:50% 50%;animation:av-blink 5.4s infinite}' +
+    '.av-anim .av-lash{transform-box:view-box;transform-origin:50px 50.4px;animation:av-blink 5.4s infinite}' +
     '.av-anim .av-tail{transform-box:fill-box;transform-origin:0 100%;animation:av-wag 3.6s ease-in-out infinite}' +
     '.av-anim .av-tail.av-slow{animation:av-sway 3.2s ease-in-out infinite}' +
     '.av-anim .av-ear{transform-box:fill-box;transform-origin:50% 100%;animation:av-twitch 6.5s infinite 1.2s}' +
@@ -661,7 +727,7 @@
     clip.appendChild(cr); svg.appendChild(clip);
     var g = document.createElementNS(NS, 'g');
     g.setAttribute('clip-path', 'url(#' + clip.getAttribute('id') + ')');
-    var src = nodesFor(build(equipped));
+    var src = nodesFor(build(equipped, w));
     Array.prototype.slice.call(src.childNodes).forEach(function (n) { g.appendChild(document.importNode(n, true)); });
     svg.appendChild(g);
     el.textContent = '';
@@ -733,10 +799,10 @@
     if (isHijab(n.hat)) {
       // a hijab (the only hat that is drawn here): the same scarf as the shop, over the face and the outfit, and no hair at all. The picture is
       // zoomed out a little (90 x 85 units around the same centre, drawn at the same pixel size) so the fabric ring fits inside a round visor.
-      var hin = '<g stroke-linejoin="round" stroke-linecap="round">' + bodySvg(n.skin, n.hair, n.hat, n.outfit, n.haircolor) + faceSvg(n.face, robotish) + HAT[n.hat] + '</g>';
+      var hin = '<g stroke-linejoin="round" stroke-linecap="round">' + bodySvg(n.skin, n.hair, n.hat, n.outfit, n.haircolor) + faceSvg(n.face, robotish) + lashSvg(n.lashes, n.face, n.skin, robotish, size ? 90 / w : 3.4) + HAT[n.hat] + '</g>';
       return '<svg xmlns="' + NS + '" viewBox="5 2.5 90 85" width="' + w + '" height="' + Math.round(w * 68 / 72) + '">' + finishMarkup(hin) + '</svg>';
     }
-    var inner = '<g stroke-linejoin="round" stroke-linecap="round">' + bodySvg(n.skin, n.hair, null, n.outfit, n.haircolor) + faceSvg(n.face, robotish) + '</g>';
+    var inner = '<g stroke-linejoin="round" stroke-linecap="round">' + bodySvg(n.skin, n.hair, null, n.outfit, n.haircolor) + faceSvg(n.face, robotish) + lashSvg(n.lashes, n.face, n.skin, robotish, size ? 72 / w : 2.7) + '</g>';
     return '<svg xmlns="' + NS + '" viewBox="14 12 72 68" width="' + w + '" height="' + Math.round(w * 68 / 72) + '">' + finishMarkup(inner) + '</svg>';
   }
   function petSvg(petId, size) {
