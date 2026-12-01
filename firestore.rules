@@ -101,6 +101,27 @@
 // New rules, old pages: nothing changes (old pages never write counts). New pages, old rules: the
 // lab tries to count, is refused, and carries on exactly as before; the owner's counts page says
 // the rules are not published yet.
+// SAIL CAR GRADES AND LEADERBOARD: the teacher's performance grades for the sail car project (how far each
+// group's car rolled) and the leaderboards made from them. Two kinds of document, both keyed by the class id:
+//   sailcar_grades/{classId} = {classId, teacherEmail, updatedAt, groups: {gKey: {name, members: [uid], runs: [ft]}}}
+//     PRIVATE. Only the owner and the class's own teacher can read or write it; students and everyone else can
+//     not read it at all (so no student can ever see a group, a run or a point). Points are never stored: the
+//     page works them out from the runs.
+//   sailcar_board/{classId}  = {classId, className, teacherEmail, published, entries: [{name, ft}], updatedAt}
+//     PUBLIC when published is true: any signed-in school account may read a board whose published is true
+//     (a list query must say where('published', '==', true)). It holds only a group name and a distance in
+//     feet per entry: no points, no runs, no student ids (and no real student names unless the teacher typed one as a group name). The owner and the class's teacher can always read
+//     their own. Only the owner or the class's own teacher writes it, entries must be an empty list while
+//     published is false, and turning the switch off writes an empty list (the entries are removed, not hidden).
+// LIMITS (the rules language cannot loop): the private document is checked for its fields, its class, its writer, a
+// time stamp from the server and at most 40 groups. What is INSIDE each group (name length, 8 members, 5 runs of
+// 0 to 200 ft) and inside each board entry (name up to 40 characters, 0 to 200 ft, at most 40 entries) is
+// enforced by the page only: the writer is always the teacher, so a bad value can only be the teacher's own.
+// The groups map and the entries list are each capped at 40 items; beyond that only Firestore's own 1 MB document limit
+// applies, and only the teacher can write either document.
+// Two tabs open on the same class: the last save wins (the page says so). New rules, old pages: nothing changes
+// (old pages never touch these two collections). New pages, old rules: the grades page says it is not ready
+// and nothing is saved; the students' Hallway Leaderboard card stays hidden.
 //
 // TECH BUCKS: every award is its own document, techbucks/{uid}_{key}. The ledger is the
 // truth: a student's balance is the sum of their ledger documents (earnings are positive,
@@ -1034,6 +1055,54 @@ service cloud.firestore {
       allow update: if isOwner() && validClubPost()
                     && request.resource.data.createdAt == resource.data.createdAt;
       allow delete: if isOwner();
+    }
+
+    // ── SAIL CAR GRADES AND LEADERBOARD (see the header) ──────────────────────
+    // The owner, or the teacher the class belongs to, for a plain letters-and-digits class id.
+    function mayGrade(id) {
+      return id.matches('^[A-Za-z0-9]{1,40}$') && (isOwner() || (isTeacher() && ownsClass(id)));
+    }
+    // sailcar_grades/{classId}: the fields, the class, the writer and at most 40 groups. (What is inside a group
+    // cannot be checked here; see the header.) groups is a map of gKey -> {name, members, runs}.
+    function gradesShape(id) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['classId', 'teacherEmail', 'updatedAt', 'groups'])
+             && d.keys().hasAll(['classId', 'teacherEmail', 'updatedAt', 'groups'])
+             && d.classId == id
+             && d.teacherEmail == request.auth.token.email
+             && d.updatedAt == request.time
+             && d.groups is map && d.groups.size() <= 40;
+    }
+    // sailcar_board/{classId}: published is a switch; while it is off the entries list must be empty.
+    function boardShape(id) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['classId', 'className', 'teacherEmail', 'published', 'entries', 'updatedAt'])
+             && d.keys().hasAll(['classId', 'className', 'teacherEmail', 'published', 'entries', 'updatedAt'])
+             && d.classId == id
+             && d.className is string && d.className.size() <= 60
+             && d.teacherEmail == request.auth.token.email
+             && d.published is bool
+             && d.entries is list && d.entries.size() <= 40
+             && (d.published == true || d.entries.size() == 0)
+             && d.updatedAt == request.time;
+    }
+    // Private: only the owner and the class's own teacher. (No look at the document itself, so a first read of a
+    // class that has no grades yet answers "not found" instead of an error.)
+    match /sailcar_grades/{id} {
+      allow read: if mayGrade(id);
+      allow create, update: if mayGrade(id) && gradesShape(id);
+      allow delete: if mayGrade(id);
+    }
+    // The leaderboard of a class: anyone signed in may read a published one; the owner and the class's
+    // teacher always read their own and are the only ones who write it.
+    match /sailcar_board/{id} {
+      allow get: if signedIn()
+                 && ((resource != null && resource.data.published == true) || mayGrade(id));
+      allow list: if signedIn()
+                  && (resource.data.published == true || isOwner()
+                      || (isTeacher() && resource.data.teacherEmail == request.auth.token.email));
+      allow create, update: if mayGrade(id) && boardShape(id);
+      allow delete: if mayGrade(id);
     }
 
     // ── Ruler game Race Mode (unchanged) ────────────────────────────────────
