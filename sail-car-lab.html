@@ -219,6 +219,25 @@
     .sl-pop-act { background: linear-gradient(135deg, #b44fff, #7a20d0); border: none; color: #fff; }
     .sl-card-teacher { margin-top: 4px; font-size: 0.72rem; color: #9080b0; font-weight: 600; }
 
+
+    /* Hallway Leaderboard card (students; sailcar-board.js) */
+    #sl-board { margin-top: 26px; }
+    .sl-lb { padding: 18px; border-radius: 16px; border: 1px solid rgba(240,192,64,0.45); background: rgba(240,192,64,0.06); }
+    .sl-lb-title { font-family: 'Orbitron', sans-serif; font-size: 1rem; color: #f0c040; letter-spacing: 1px; margin-bottom: 12px; }
+    .sl-lb-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 12px; }
+    .sl-lb-bar label { font-weight: 700; color: #c8b8ea; font-size: 0.9rem; }
+    .sl-lb-bar select { min-height: 44px; max-width: 100%; padding: 8px 12px; background: rgba(255,255,255,0.08); color: #f0e6ff; border: 1px solid rgba(255,255,255,0.3); border-radius: 8px; font-family: inherit; font-size: 0.95rem; }
+    .sl-lb-bar select option { background: #1a0035; }
+    .sl-lb-ol { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+    .sl-lb-row { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,0.05); }
+    .sl-lb-row.first { background: rgba(240,192,64,0.16); border: 1px solid rgba(240,192,64,0.5); }
+    .sl-lb-rank { flex: none; width: 2.2em; font-family: 'Orbitron', sans-serif; font-weight: 900; color: #f0c040; text-align: center; }
+    .sl-lb-who { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+    .sl-lb-who b { color: #fff; }
+    .sl-lb-class { font-size: 0.8rem; color: #b0a0d0; }
+    .sl-lb-ft { flex: none; font-weight: 800; color: #00f5ff; white-space: nowrap; }
+    .sl-lb-empty { color: #b0a0d0; }
+
     #sl-loading { text-align: center; color: #9080b0; padding: 50px 0; }
     footer { text-align: center; padding: 30px; color: rgba(144,128,176,0.4); font-size: 0.8rem; border-top: 1px solid rgba(180,79,255,0.1); }
     @media (max-width: 600px) { .sl-step { padding: 16px 12px; } .sl-step-body { font-size: 0.95rem; } }
@@ -255,7 +274,7 @@
 <div class="content">
   <div class="breadcrumb"><a href="index.html">← Hub</a> / <a href="sailboat.html">Sail Cars</a> / Sail Car Lab</div>
   <div id="sl-loading">Loading your progress…</div>
-  <div id="sl-hub-wrap" style="display:none"><div id="sl-hub"></div></div>
+  <div id="sl-hub-wrap" style="display:none"><div id="sl-hub"></div><div id="sl-board" style="display:none"></div></div>
   <div id="sl-module" role="region" aria-label="Module"></div>
   <div id="sl-teacher"></div>
 </div>
@@ -277,6 +296,8 @@
 <script src="sailcar-m5.js"></script>
 <script src="sailcar-m6.js"></script>
 <script src="sailcar-studio.js"></script>
+<script src="sailcar-grades-logic.js"></script>
+<script src="sailcar-board.js"></script>
 <script>
   firebase.auth().onAuthStateChanged(function (user) {
     if (!user || (user.email || '').split('@')[1] !== ALLOWED_DOMAIN || window.__slStarted) return;

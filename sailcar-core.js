@@ -1701,6 +1701,7 @@
     box.textContent = '';
     box.appendChild(h('h2', { class: 'sl-teacher-title', text: '👩‍🏫 Class progress' }));
     box.appendChild(h('p', {}, [h('a', { href: 'sailcar-answer-key.html', text: '📝 Answer key for the module questions (printable)' })]));
+    box.appendChild(h('p', {}, [h('a', { href: 'sailcar-grades.html', text: '🏁 Performance grades and leaderboard (distances, groups, points: only you see the grades)' })]));
     // the owner alone sees how often each question is missed (sailcar-quiz-stats.html sends everyone else back here)
     if (state.role.isOwner) box.appendChild(h('p', {}, [h('a', { href: 'sailcar-quiz-stats.html', text: '📊 Quiz question counts: which questions are missed most' })]));
     const sel = h('select', { id: 'sl-class', 'aria-label': 'Class' }, [h('option', { value: '', text: 'Loading classes…' })]);
