@@ -36,7 +36,7 @@
 </style>
 </head>
 <body>
-<div class="topnav"><a href="sail-car-lab.html">← Sail Car Lab</a><button type="button" onclick="window.print()">Print answer key</button></div>
+<div class="topnav"><a href="sail-car-lab.html">← Sail Car Lab</a><a id="stats-link" href="sailcar-quiz-stats.html" style="display:none">📊 Quiz question counts</a><button type="button" onclick="window.print()">Print answer key</button></div>
 <div id="deny">This page is for teachers only.</div>
 <main id="main" style="display:none">
   <h1>Sail Car Lab — Answer Key</h1>
@@ -78,6 +78,8 @@
         });
         box.appendChild(t); box.appendChild(ol);
         if (q.why) { var w = document.createElement('div'); w.className = 'why'; w.textContent = 'Why: ' + q.why; box.appendChild(w); }
+        // the lesson step that teaches this question (the quiz's 'Read this step' button opens the same step)
+        if (typeof q.step === 'number' && m.steps && m.steps[q.step]) { var tn = document.createElement('div'); tn.className = 'why'; tn.textContent = 'Taught in step ' + (q.step + 1) + ': ' + m.steps[q.step].title; box.appendChild(tn); }
         sec.appendChild(box);
       });
       root.appendChild(sec);
@@ -87,7 +89,7 @@
   firebase.auth().onAuthStateChanged(function (user) {
     if (!user) return;
     TeacherRole.check(firebase.firestore(), user).then(function (r) {
-      if (r.isTeacher) { render(); document.getElementById('main').style.display = 'block'; }
+      if (r.isTeacher) { render(); document.getElementById('main').style.display = 'block'; if (r.isOwner) document.getElementById('stats-link').style.display = ''; }
       else document.getElementById('deny').style.display = 'block';
     });
   });

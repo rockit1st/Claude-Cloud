@@ -170,6 +170,10 @@
     .sl-q.right .sl-q-why { color: #90f0c0; }
     .sl-q.wrong .sl-q-why { color: #f0e6ff; font-size: 0.95rem; line-height: 1.5; }
     .sl-q-hintbtn { margin-top: 8px; font-size: 0.85rem; padding: 6px 12px; }
+    .sl-q-tools { display: flex; flex-wrap: wrap; gap: 0 10px; }
+    .sl-q-where { margin-top: 8px; font-size: 0.85rem; padding: 6px 12px; background: rgba(0,245,255,0.08); border-color: rgba(0,245,255,0.5); color: #c8f8ff; }
+    .sl-q-read { display: block; width: 100%; margin-top: 10px; min-height: 48px; padding: 10px 14px; text-align: left; white-space: normal; line-height: 1.35; font-size: 0.98rem; background: rgba(0,245,255,0.1); border: 2px solid rgba(0,245,255,0.55); color: #e6fcff; }
+    .sl-q-read:hover:not(:disabled) { background: rgba(0,245,255,0.2); }
     .sl-q-hint { margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: rgba(240,192,64,0.12); border: 1px solid rgba(240,192,64,0.4); color: #ffe9a8; font-size: 0.95rem; line-height: 1.5; }
     .sl-q-hint:empty { display: none; }
     .sl-why-pick { color: #ffb0b0; margin-bottom: 6px; }
@@ -179,6 +183,13 @@
     .sl-quiz-result.pass .sl-quiz-score { color: #40e080; }
     .sl-quiz-result.fail .sl-quiz-score { color: #ffb060; }
     .sl-save-note { width: 100%; font-size: 0.85rem; color: #b0a0d0; }
+
+    /* "Reading to answer a quiz question": sticks under the fixed top bar, in the page flow so it never covers the step */
+    .sl-review-bar { position: sticky; top: var(--sl-nav-h, 60px); z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 8px 14px; flex-wrap: wrap; margin: 0 0 12px; padding: 8px 12px; border-radius: 12px; background: #12303a; border: 2px solid #00f5ff; box-shadow: 0 6px 16px rgba(0,0,0,0.45); }
+    .sl-review-txt { font-weight: 700; color: #e6fcff; font-size: 0.95rem; }
+    .sl-review-back { min-height: 44px; padding: 8px 16px; }
+    .sl-step-title:focus { outline: none; }
+    @media (max-width: 480px) { .sl-review-bar { flex-wrap: nowrap; padding: 6px 8px; gap: 8px; } .sl-review-txt { font-size: 0.82rem; line-height: 1.25; } .sl-review-back { flex: none; padding: 8px 10px; font-size: 0.85rem; } }
 
     /* teacher */
     #sl-teacher { display: none; margin-top: 34px; padding: 20px; border-radius: 16px; border: 1px solid rgba(0,245,255,0.3); background: rgba(0,245,255,0.04); }

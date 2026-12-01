@@ -67,10 +67,30 @@
 //    sailcar_runs (real hallway runs, private to the class like the altitude
 //    boards). A student can save only their own progress and runs, only in the
 //    shape the lab saves them and under their own Google name.
+//  - Sail Car Lab quiz counts (quizstats): when a student checks a quiz, the lab adds 1 to a
+//    "shown" and a "missed" counter per question in their own small document, so the owner can
+//    see which questions are too hard (see QUIZ STATS below). No names, no answers.
 //  - Tech Bucks: a student reads their own ledger (techbucks) and can earn only
 //    the fixed awards listed there, each at most once (see the Tech Bucks block below).
 //    They can spend them in the Avatar Shop (stage B) and show an avatar (avatars/{uid}).
 //  - Everything else behaves as before.
+//
+// QUIZ STATS: quizstats/{uid}_{moduleId}_v{ver} = {uid, mod, ver, updatedAt, s0..s9, m0..m9}.
+// One document per student per module per quiz version. s_i = how many times question number i of
+// that module's pool of 10 was shown when the student pressed "Check my answers"; m_i = how many
+// of those it was answered wrong (m_i can never be more than s_i). "ver" is QUIZ_VER in
+// sailcar-core.js: it is bumped when the quiz questions change, so old counts are never mixed with
+// new questions. A student can create or change ONLY their own document (the id must be their uid,
+// the module id (letters only) and the version), only these 25 fields, every counter a whole
+// number from 0 to 500, and a write can never lower a counter or raise one by more than 1 (a new
+// document starts at 0 or 1). Only the owner can read everyone's (the owner's counts page); a
+// student can read their own; no other teacher and no other student can read any. Nobody can delete one.
+// LIMIT: a student can still distort THEIR OWN counts (add 1 to any counter per write, up to 500,
+// or leave questions uncounted by never writing). The page sums the counts of the whole class, so
+// one student moves a question's totals by at most 500. The counts are a hint for the teacher, not a grade.
+// New rules, old pages: nothing changes (old pages never write counts). New pages, old rules: the
+// lab tries to count, is refused, and carries on exactly as before; the owner's counts page says
+// the rules are not published yet.
 //
 // TECH BUCKS: every award is its own document, techbucks/{uid}_{key}. The ledger is the
 // truth: a student's balance is the sum of their ledger documents (earnings are positive,
@@ -410,6 +430,51 @@ service cloud.firestore {
       allow create: if isOwner() || (signedIn() && validRun());
       allow update: if isOwner();
       allow delete: if isOwner() || (isTeacher() && ownsClass(resource.data.classId));
+    }
+
+    // ── QUIZ STATS (Sail Car Lab; see the header) ────────────────────────────
+    // One counter pair per question number 0..9 of a module's pool: s = shown and checked, m = missed.
+    // n = the document as it will be, o = as it was ({} when it is being created). A counter that is
+    // missing counts as 0. One function per pair (10 calls) with each value read once, so a write that changes
+    // all 20 counters stays well inside the 1000-expression limit (the tests run that worst case).
+    function qsPair(n, o, s, m) {
+      let ns = n.get(s, 0);
+      let nm = n.get(m, 0);
+      let os = o.get(s, 0);
+      let om = o.get(m, 0);
+      return ns is int && nm is int
+             && ns >= os && ns <= os + 1 && ns <= 500
+             && nm >= om && nm <= om + 1 && nm <= ns;
+    }
+    function qsCounters(n, o) {
+      return qsPair(n, o, 's0', 'm0') && qsPair(n, o, 's1', 'm1') && qsPair(n, o, 's2', 'm2')
+             && qsPair(n, o, 's3', 'm3') && qsPair(n, o, 's4', 'm4') && qsPair(n, o, 's5', 'm5')
+             && qsPair(n, o, 's6', 'm6') && qsPair(n, o, 's7', 'm7') && qsPair(n, o, 's8', 'm8')
+             && qsPair(n, o, 's9', 'm9');
+    }
+    // The shape of the document and its id (uid_module_vN), whatever the counters say.
+    function qsShape(id) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['uid', 'mod', 'ver', 'updatedAt',
+                               's0', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9',
+                               'm0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9'])
+             && d.keys().hasAll(['uid', 'mod', 'ver', 'updatedAt'])
+             && d.uid is string && d.uid == request.auth.uid
+             && d.mod is string && d.mod.matches('^[A-Za-z]{1,20}$')
+             && d.ver is int && d.ver >= 1 && d.ver <= 99
+             && id == d.uid + '_' + d.mod + '_v' + string(d.ver)
+             && d.updatedAt == request.time;
+    }
+    // quizstats/{uid}_{module}_v{ver}: a student writes only their own; the owner reads all.
+    match /quizstats/{id} {
+      allow get: if isOwner() || (signedIn() && id.split('_')[0] == request.auth.uid);
+      allow list: if isOwner();
+      allow create: if signedIn() && qsShape(id) && qsCounters(request.resource.data, {});
+      allow update: if signedIn() && qsShape(id) && resource.data.uid == request.auth.uid
+                    && resource.data.mod == request.resource.data.mod
+                    && resource.data.ver == request.resource.data.ver
+                    && qsCounters(request.resource.data, resource.data);
+      allow delete: if false;
     }
 
     // Rocket Lab: the design a student says they are really building
