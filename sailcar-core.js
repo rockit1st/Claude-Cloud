@@ -13,6 +13,11 @@
 //                               stays in metres, kilograms and seconds: only the words are in feet and inches.)
 // • Progress (which modules a student has passed) is saved in Firestore
 //   (sailcar_progress/{uid}); if the database refuses, it falls back to this browser.
+// • Quiz questions carry `step` (the lesson step that teaches them): after "Check my answers" a wrong question gets
+//   "Read this step", and from the third try each question has "Where is this taught?". The step opens in review mode
+//   (a bar with "Back to my quiz"); see "READ THE STEP THAT ANSWERS THIS" below.
+// • Quiz counts for the owner (quizstats/{uid}_{module}_v{QUIZ_VER}, shown out of missed per question number) are written
+//   fire-and-forget on "Check my answers" (countQuiz); sailcar-quiz-stats.html is the owner's page for them.
 (function () {
   'use strict';
 

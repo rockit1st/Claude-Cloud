@@ -78,6 +78,8 @@
         });
         box.appendChild(t); box.appendChild(ol);
         if (q.why) { var w = document.createElement('div'); w.className = 'why'; w.textContent = 'Why: ' + q.why; box.appendChild(w); }
+        // the lesson step that teaches this question (the quiz's 'Read this step' button opens the same step)
+        if (typeof q.step === 'number' && m.steps && m.steps[q.step]) { var tn = document.createElement('div'); tn.className = 'why'; tn.textContent = 'Taught in step ' + (q.step + 1) + ': ' + m.steps[q.step].title; box.appendChild(tn); }
         sec.appendChild(box);
       });
       root.appendChild(sec);
