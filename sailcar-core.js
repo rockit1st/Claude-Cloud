@@ -19,6 +19,9 @@
   const TEACHER_EMAIL = 'ncapellini@hhh.k12.ny.us';
   const HINT_AFTER = 2;                          // hints start on the try after this many tries that did not pass
   const QUIZ_SIZE = 5, PASS_COUNT = 4;              // 4 of 5 (80%) unlocks the next module
+  // The version of the quiz questions, for the owner's "Quiz question counts" page (quizstats/{uid}_{module}_v{QUIZ_VER}).
+  // Bump it whenever quiz questions are added, removed, reordered or reworded, so old counts are never mixed with new questions.
+  const QUIZ_VER = 2;
   const modules = [];
 
   // ── tiny DOM helpers ──────────────────────────────────────────────────────
@@ -1075,7 +1078,7 @@
   };
 
   // ── LAB SHELL (hub, module player, quiz) ──────────────────────────────────
-  const state = { isTeacher: false, role: { isOwner: false, isTeacher: false, email: '' }, current: null, step: 0, cleanups: [], doneSteps: {} };
+  const state = { isTeacher: false, role: { isOwner: false, isTeacher: false, email: '' }, current: null, step: 0, review: false, cleanups: [], doneSteps: {} };
   function $(id) { return document.getElementById(id); }
 
   function register(m) {
@@ -1140,6 +1143,64 @@
   // the draft a student could carry on with: this page's own, else the saved one
   function draftOf(m) { return state.quizDraft && state.quizDraft.id === m.id ? state.quizDraft : readDraft(m); }
   function answeredIn(d) { return d.qs.filter(function (x) { return x.picked != null; }).length; }
+
+  // ── CHECKED RESULT (so "Back to my quiz" shows the same results again) ──
+  // After "Check my answers" the questions, the option order, the picks, the score and the time are kept in memory AND in
+  // sessionStorage 'sailcar-checked-<uid>-<moduleId>' = { v, t, score, passed, qs: [{ i, h, o, p }] }, so a reload keeps them.
+  // They live only while its "reading to answer a question" steps are on screen, and come back only when the student returns
+  // from them to the quiz (Back to my quiz, or the browser Back button). Any other screen (the hub, another module, the lesson
+  // read the normal way, a reload of the quiz), "Try again", or 12 hours drops them, so a new try always draws new questions.
+  const checkedMem = {};
+  function checkedKey(id) { return 'sailcar-checked-' + (progress.user && progress.user.uid ? progress.user.uid : 'anon') + '-' + id; }
+  function saveChecked(m, qs, score, passed) {
+    const rec = { v: 1, t: Date.now(), score: score, passed: !!passed, qs: qs.map(function (x) { return { i: x.idx, h: x.hash, o: x.order.slice(), p: x.picked }; }) };
+    checkedMem[checkedKey(m.id)] = rec;
+    try { sessionStorage.setItem(checkedKey(m.id), JSON.stringify(rec)); } catch (e) {}
+  }
+  function clearChecked(id) {
+    delete checkedMem[checkedKey(id)];
+    try { sessionStorage.removeItem(checkedKey(id)); } catch (e) {}
+  }
+  // the checked result of module m as { id, qs: [{ q, order, picked, idx, hash }], score, passed }, or null (a bad or old one is thrown away)
+  function readChecked(m) {
+    if (m.noQuiz || !m.quiz || !m.quiz.length) return null;
+    let rec = checkedMem[checkedKey(m.id)];
+    if (!rec) {
+      try { const raw = sessionStorage.getItem(checkedKey(m.id)); if (raw != null) rec = JSON.parse(raw); } catch (e) { rec = null; }
+    }
+    if (!rec) return null;
+    let out = null;
+    try {
+      const pool = m.quiz;
+      if (rec.v === 1 && Array.isArray(rec.qs) && rec.qs.length >= 1 && rec.qs.length <= QUIZ_SIZE && typeof rec.t === 'number' && Date.now() - rec.t <= DRAFT_MAX_AGE && Date.now() - rec.t > -60000 && typeof rec.score === 'number') {
+        const seen = {};
+        const qs = rec.qs.map(function (x) {
+          const q = pool[x.i];
+          if (!q || seen[x.i] || x.h !== qHash(q) || !Array.isArray(x.o) || x.o.length !== q.options.length) throw 0;
+          seen[x.i] = true;
+          const sorted = x.o.slice().sort(function (a, b) { return a - b; });
+          for (let k = 0; k < sorted.length; k++) if (sorted[k] !== k) throw 0;
+          if (!(x.p >= 0 && x.p < q.options.length && x.p === Math.floor(x.p))) throw 0;
+          return { q: q, order: x.o.slice(), picked: x.p, idx: x.i, hash: x.h };
+        });
+        out = { id: m.id, qs: qs, score: rec.score, passed: !!rec.passed };
+        checkedMem[checkedKey(m.id)] = rec;
+      }
+    } catch (e) { out = null; }
+    if (!out) clearChecked(m.id);
+    return out;
+  }
+  // forget every checked result except the one of module keepId (null = all of them)
+  function dropCheckedExcept(keepId) {
+    modules.forEach(function (m) { if (m.id !== keepId) clearChecked(m.id); });
+  }
+  // the lesson step that teaches question q, or null (no button) when the question has none or the number is not a real step
+  function stepFor(m, q) {
+    const n = (m.steps || []).length, s = q && q.step;
+    return typeof s === 'number' && s === Math.floor(s) && s >= 0 && s < n ? s : null;
+  }
+  // "reading to answer a quiz question" only makes sense while there is a quiz to go back to
+  function reviewOk(m) { return !m.noQuiz && !!(readChecked(m) || draftOf(m)); }
 
   // a short friendly line that fades by itself
   function toast(text) {
@@ -1219,13 +1280,19 @@
     const m = modules[i];
     return baseUrl() + '#' + m.id + '/' + (!m.noQuiz && step >= (m.steps || []).length ? 'quiz' : step);
   }
-  function writeHistory(how, i, step) {
+  // A lesson step opened by a "Read this step" / "Where is this taught?" button is a normal history entry that also carries
+  // rv = the module id, so Back, Forward and a reload know that screen is "reading to answer a quiz question" (the review bar).
+  function writeHistory(how, i, step, rv) {
     try {
       const url = urlFor(i, step), now = baseUrl() + (location.hash || '');
-      if (how === 'push' && url !== now) history.pushState({ sl: true, mod: i == null ? null : modules[i].id, step: i == null ? null : (!modules[i].noQuiz && step >= (modules[i].steps || []).length ? 'quiz' : step) }, '', url);
-      else if (how === 'replace' || (how === 'push' && url === now)) history.replaceState({ sl: true, mod: i == null ? null : modules[i].id, step: i == null ? null : step }, '', url);
+      const rvId = rv && i != null ? modules[i].id : null;
+      if (how === 'push' && url !== now) history.pushState({ sl: true, mod: i == null ? null : modules[i].id, step: i == null ? null : (!modules[i].noQuiz && step >= (modules[i].steps || []).length ? 'quiz' : step), rv: rvId }, '', url);
+      else if (how === 'replace' || (how === 'push' && url === now)) history.replaceState({ sl: true, mod: i == null ? null : modules[i].id, step: i == null ? null : step, rv: rvId }, '', url);
     } catch (e) {}
   }
+  // does the history entry we are on say "reading to answer a quiz question" for module id?
+  function reviewFlagFor(id) { try { return !!(history.state && history.state.rv && history.state.rv === id); } catch (e) { return false; } }
+  // navigate(..., { review: true }) opens a lesson step in review mode; the Next/Back buttons of a review step pass state.review on
   function navigate(i, step, o) {
     o = o || {};
     if (i == null) {
@@ -1234,12 +1301,30 @@
       return;
     }
     const s = stepOf(modules[i], step);
-    writeHistory(o.push ? 'push' : o.replace ? 'replace' : '', i, s);
-    showModule(i, s);
+    const rv = !!o.review && s < (modules[i].steps || []).length;
+    writeHistory(o.push ? 'push' : o.replace ? 'replace' : '', i, s, rv);
+    showModule(i, s, rv);
   }
-  function showModule(i, stepIdx) {
+  // the review bar sticks just under the fixed top bar, whatever height that bar has at this width
+  let navHWatch = false;
+  function syncNavHeight() {
+    try {
+      const set = function () { const bar = document.querySelector('.topnav'); document.documentElement.style.setProperty('--sl-nav-h', (bar ? bar.offsetHeight : 60) + 'px'); };
+      set();
+      if (!navHWatch) { navHWatch = true; window.addEventListener('resize', set); }
+    } catch (e) {}
+  }
+  function showModule(i, stepIdx, review) {
     cleanup();
+    syncNavHeight();
+    // coming back to the quiz from a "reading to answer a question" step: the checked results come back too
+    const wasReview = state.current === i && state.review;
     state.current = i; state.step = stepIdx || 0;
+    // review mode only while there is a quiz to go back to; if what it needs is gone, this is just the normal lesson
+    const mm = modules[i], onQuiz = !mm.noQuiz && state.step >= (mm.steps || []).length;
+    state.review = !!review && !onQuiz && reviewOk(mm);
+    if (review && !state.review && !onQuiz) { try { history.replaceState({ sl: true, mod: mm.id, step: state.step, rv: null }, '', location.pathname + location.search + location.hash); } catch (e) {} }
+    dropCheckedExcept((onQuiz && wasReview) || state.review ? mm.id : null);
     $('sl-hub-wrap').style.display = 'none';
     $('sl-teacher').style.display = 'none';
     $('sl-module').style.display = 'block';
@@ -1248,7 +1333,8 @@
   }
   function showHub() {
     cleanup();
-    state.current = null;
+    state.current = null; state.review = false;
+    dropCheckedExcept(null);
     $('sl-module').style.display = 'none';
     $('sl-hub-wrap').style.display = 'block';
     if (state.isTeacher) $('sl-teacher').style.display = 'block';
@@ -1268,8 +1354,9 @@
       return;
     }
     const s = stepOf(modules[i], part === 'quiz' ? 'quiz' : /^\d+$/.test(part) ? +part : 0);
-    if (state.current === i && state.step === s) return;
-    showModule(i, s);
+    const rv = reviewFlagFor(modules[i].id);
+    if (state.current === i && state.step === s && !!state.review === rv) return;
+    showModule(i, s, rv);
   }
 
   function renderStep() {
@@ -1277,6 +1364,13 @@
     const m = modules[state.current], box = $('sl-module');
     const steps = m.steps || [], onQuiz = !m.noQuiz && state.step >= steps.length;
     box.textContent = '';
+    // "Reading to answer a quiz question": a bar that stays under the top bar, with one way back to the quiz
+    if (state.review && !onQuiz) {
+      const back = h('button', { type: 'button', class: 'sl-btn sl-btn-go sl-review-back', text: '← Back to my quiz' });
+      back.addEventListener('click', function () { backToQuiz(); });
+      box.appendChild(h('div', { class: 'sl-review-bar', role: 'region', 'aria-label': 'Reading to answer a quiz question' }, [
+        h('span', { class: 'sl-review-txt', text: 'Reading to answer a quiz question.' }), back]));
+    }
     const head = h('div', { class: 'sl-mod-head' }, [
       h('button', { type: 'button', class: 'sl-btn sl-back', text: '← All modules', onclick: function () { closeModule(); } }),
       h('div', { class: 'sl-mod-title' }, [h('span', { class: 'sl-mod-icon', text: m.icon }), (m.noQuiz ? '' : 'Module ' + m.num + ': ') + m.title])
@@ -1293,7 +1387,8 @@
     if (onQuiz) { renderQuiz(m, body, nav); return; }
 
     const st = steps[state.step], key = m.id + ':' + state.step;
-    body.appendChild(h('h2', { class: 'sl-step-title', text: st.title }));
+    const stepTitle = h('h2', { class: 'sl-step-title', text: st.title, tabindex: '-1' });
+    body.appendChild(stepTitle);
     // The job comes first, right under the title, so a student who skips the reading still knows what to do.
     //   st.challenge = a challenge that must be finished before Next (the box turns green when it is done)
     //   st.job       = a plain "Your job" box that never blocks Next (steps with no challenge)
@@ -1316,7 +1411,7 @@
     body.appendChild(content);
     const doneMsg = h('div', { class: 'sl-done', 'aria-live': 'polite' });
     const nextHint = h('div', { class: 'sl-next-hint', 'aria-live': 'polite' });
-    const nextBtn = h('button', { type: 'button', class: 'sl-btn sl-btn-go', text: state.step === steps.length - 1 ? (m.noQuiz ? 'Finish' : 'Take the check →') : 'Next →' });
+    const nextBtn = h('button', { type: 'button', class: 'sl-btn sl-btn-go', text: state.step === steps.length - 1 ? (m.noQuiz ? 'Finish' : state.review ? 'Back to my quiz →' : 'Take the check →') : 'Next →' });
     function refreshNext() {
       const ok = !st.challenge || state.doneSteps[key] || state.isTeacher;
       nextBtn.disabled = !ok;
@@ -1336,17 +1431,145 @@
     if (st.challenge && state.doneSteps[key]) { doneMsg.textContent = '✅ Challenge complete!'; doneMsg.classList.add('show'); jobBox.classList.add('done'); }
     body.appendChild(doneMsg);
     body.appendChild(nextHint);
-    if (state.step > 0) nav.appendChild(h('button', { type: 'button', class: 'sl-btn', text: '← Back', onclick: function () { navigate(state.current, state.step - 1, { push: true }); } }));
+    const rv = state.review;
+    if (state.step > 0) nav.appendChild(h('button', { type: 'button', class: 'sl-btn', text: '← Back', onclick: function () { navigate(state.current, state.step - 1, { push: true, review: rv }); } }));
     nav.appendChild(nextBtn);
     nextBtn.addEventListener('click', function () {
       if (nextBtn.disabled) return;
-      if (state.step < steps.length - 1 || !m.noQuiz) { navigate(state.current, state.step + 1, { push: true }); } else { closeModule(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      if (state.review && state.step === steps.length - 1) { backToQuiz(); return; }
+      if (state.step < steps.length - 1 || !m.noQuiz) { navigate(state.current, state.step + 1, { push: true, review: rv }); } else { closeModule(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
     });
     refreshNext();
+    // a student sent here by a quiz question starts at the step's title (a screen reader reads it, the keyboard continues from it)
+    if (state.review) { try { stepTitle.focus({ preventScroll: true }); } catch (e) {} }
+  }
+
+  // ── "READ THE STEP THAT ANSWERS THIS" ──
+  // Every quiz question has step: the index of the lesson step that teaches it (null = no button). A button opens that step in
+  // review mode (a normal history entry; Back works) with a bar "Back to my quiz". Going back shows the same checked results
+  // (if the answers were checked) or the quiz in progress, with every pick and opened hint still there.
+  // A second tap a moment later would land on the new screen's buttons, so taps are ignored for a moment after each jump.
+  let tapLock = 0, tapGuard = false;
+  function locked() {
+    const now = Date.now();
+    if (now < tapLock) return true;
+    tapLock = now + 350;
+    if (!tapGuard && $('sl-module')) {
+      tapGuard = true;
+      $('sl-module').addEventListener('click', function (e) { if (Date.now() < tapLock && e.detail !== 0) { e.stopPropagation(); e.preventDefault(); } }, true);
+    }
+    return false;
+  }
+  function readStep(m, stepIdx) {
+    if (locked() || stepIdx == null) return;
+    if (state.quizDraft && state.quizDraft.id === m.id) saveDraft(m, state.quizDraft);
+    navigate(state.current, stepIdx, { push: true, review: true });
+  }
+  function backToQuiz() {
+    if (locked()) return;
+    navigate(state.current, 'quiz', { push: true });
+  }
+
+  // One question of a checked quiz: marks it right or wrong, shows why, and (for a wrong one) the button to the step that answers it.
+  // Returns true when the pick was right.
+  function markQuestion(m, item, li) {
+    const right = item.picked === item.q.answer;
+    li.classList.add(right ? 'right' : 'wrong');
+    li.querySelectorAll('input').forEach(function (inp) { inp.disabled = true; });
+    li.querySelectorAll('.sl-q-where').forEach(function (b) { b.remove(); });
+    const whyBox = li.querySelector('.sl-q-why');
+    whyBox.textContent = '';
+    if (right) {
+      whyBox.appendChild(h('div', { text: '✓ Right! ' + (item.q.why || '') }));
+    } else {
+      // a wrong answer gets three short parts: what you picked and why it is not right, the right answer, and why it is right
+      const notWhy = item.q.whyNot && item.q.whyNot[item.picked];
+      whyBox.appendChild(h('div', { class: 'sl-why-pick', text: '✗ You picked: ' + item.q.options[item.picked] + (notWhy ? ' — ' + notWhy : '') }));
+      whyBox.appendChild(h('div', { class: 'sl-why-right', text: '✓ The right answer: ' + item.q.options[item.q.answer] + '. ' + (item.q.why || '') }));
+      const st = stepFor(m, item.q);
+      if (st != null) {
+        const b = h('button', { type: 'button', class: 'sl-btn sl-q-read', text: '📖 Read this step: ' + m.steps[st].title });
+        b.addEventListener('click', function () { readStep(m, st); });
+        li.appendChild(b);
+      }
+    }
+    return right;
+  }
+  // The score line and its buttons under a checked quiz. restored = shown again after Back to my quiz or a reload (no confetti).
+  function showResult(m, result, total, score, passedNow, restored) {
+    const need = Math.ceil(total * PASS_COUNT / QUIZ_SIZE);
+    result.textContent = '';
+    const nextIdx = state.current + 1, hasNext = nextIdx < modules.length;
+    if (passedNow) {
+      result.className = 'sl-quiz-result pass';
+      result.appendChild(h('div', { class: 'sl-quiz-score', text: '🎉 ' + score + ' / ' + total + ' — passed!' }));
+      if (hasNext) result.appendChild(h('button', { type: 'button', class: 'sl-btn sl-btn-go', text: 'Start module ' + (modules[nextIdx].noQuiz ? '“' + modules[nextIdx].title + '”' : modules[nextIdx].num) + ' →', onclick: function () { navigate(nextIdx, 0, { push: true }); } }));
+      if (!restored) confetti();
+    } else {
+      result.className = 'sl-quiz-result fail';
+      result.appendChild(h('div', { class: 'sl-quiz-score', text: score + ' / ' + total + ' — you need ' + need + ' to pass. Read why each answer is right, then try new questions.' }));
+      result.appendChild(h('button', { type: 'button', class: 'sl-btn sl-btn-go', text: '↻ Try again', onclick: function () { clearChecked(m.id); renderStep(); } }));
+      result.appendChild(h('button', { type: 'button', class: 'sl-btn', text: 'Read the lesson again', onclick: function () { navigate(state.current, 0, { push: true }); } }));
+    }
+    const saved = h('div', { class: 'sl-save-note', text: '☁️ Saving to your class account…' });
+    result.appendChild(saved);
+    progress.lastSync.then(function (ok) {
+      saved.textContent = ok ? '☁️ Saved to your class account.'
+                             : '💾 Saved on this device. It will upload to your class account by itself later.';
+    });
+  }
+  // A quiz that was already checked, shown again (Back to my quiz, or a reload): the same questions, picks, marks and score.
+  function renderChecked(m, body, nav, res) {
+    const qs = res.qs;
+    body.appendChild(h('h2', { class: 'sl-step-title', text: '✅ Check what you learned' }));
+    body.appendChild(h('p', { class: 'sl-quiz-help', text: 'These are the answers you checked. For a question you missed, you can read the step that answers it.' }));
+    const list = h('ol', { class: 'sl-quiz' });
+    qs.forEach(function (item, qi) {
+      const li = h('li', { class: 'sl-q' });
+      li.appendChild(h('div', { class: 'sl-q-text', text: item.q.q }));
+      const opts = h('div', { class: 'sl-q-opts', role: 'radiogroup' });
+      item.order.forEach(function (oi) {
+        const id = 'sl-q' + qi + '-' + oi;
+        const input = h('input', { type: 'radio', name: 'sl-q' + qi, id: id, value: oi, disabled: true });
+        if (item.picked === oi) input.checked = true;
+        opts.appendChild(h('label', { class: 'sl-q-opt', for: id }, [input, h('span', { text: item.q.options[oi] })]));
+      });
+      li.appendChild(opts);
+      li.appendChild(h('div', { class: 'sl-q-why' }));
+      list.appendChild(li);
+      markQuestion(m, item, li);
+    });
+    body.appendChild(list);
+    const result = h('div', { class: 'sl-quiz-result', 'aria-live': 'polite' });
+    body.appendChild(result);
+    nav.appendChild(h('button', { type: 'button', class: 'sl-btn', text: '📖 Read the lesson again (your answers stay)', onclick: function () { navigate(state.current, (m.steps || []).length - 1, { push: true }); } }));
+    nav.appendChild(h('button', { type: 'button', class: 'sl-btn sl-btn-go', text: 'Check my answers', disabled: true }));
+    showResult(m, result, qs.length, res.score, res.passed, true);
+  }
+
+  // ── QUIZ COUNTS FOR THE OWNER (fire and forget) ──
+  // quizstats/{uid}_{module}_v{QUIZ_VER}: s<i> = times question number i of the module's pool was shown and checked, m<i> = times it was missed.
+  // Only a student's check counts (not a teacher's preview). Any failure (old rules, offline, denied) is swallowed: it never
+  // touches the quiz, the score or the screen, and nothing is queued by us (a lost count is fine).
+  function countQuiz(m, qs) {
+    try {
+      if (state.isTeacher || !progress.user || !progress.user.uid || typeof firebase === 'undefined' || !firebase.firestore) return;
+      const uid = progress.user.uid, FV = firebase.firestore.FieldValue;
+      const data = { uid: uid, mod: m.id, ver: QUIZ_VER, updatedAt: FV.serverTimestamp() };
+      qs.forEach(function (item) {
+        if (!(item.idx >= 0 && item.idx <= 9)) return;
+        data['s' + item.idx] = FV.increment(1);
+        if (item.picked !== item.q.answer) data['m' + item.idx] = FV.increment(1);
+      });
+      const p = firebase.firestore().collection('quizstats').doc(uid + '_' + m.id + '_v' + QUIZ_VER).set(data, { merge: true });
+      if (p && typeof p.then === 'function') p.then(null, function () {});
+    } catch (e) {}
   }
 
   function renderQuiz(m, body, nav) {
     const pool = m.quiz || [];
+    const checkedRes = readChecked(m);
+    if (checkedRes) { renderChecked(m, body, nav, checkedRes); return; }
     // Going back to read the lesson must not lose the answers already picked: this try's questions, the choices and the
     // hints that were opened stay in memory (state.quizDraft) until "Check my answers" is pressed.
     // A copy is also kept on this device (saveDraft), so the Back button, a reload or a closed tab do not lose them either.
@@ -1390,7 +1613,14 @@
         function showHint() { hintBox.textContent = '💡 Hint: ' + hintText; hintBtn.style.display = 'none'; hintsShown[qi] = true; saveDraft(m, state.quizDraft); }
         hintBtn.addEventListener('click', showHint);
         if (hintsShown[qi]) showHint();
-        li.appendChild(hintBtn);
+        const tools = h('div', { class: 'sl-q-tools' }, [hintBtn]);
+        const st = stepFor(m, item.q);
+        if (st != null) {
+          const where = h('button', { type: 'button', class: 'sl-btn sl-q-where', text: '📖 Where is this taught?', 'aria-label': 'Where is this taught? Read the step: ' + m.steps[st].title });
+          where.addEventListener('click', function () { readStep(m, st); });
+          tools.appendChild(where);
+        }
+        li.appendChild(tools);
         li.appendChild(hintBox);
       }
       li.appendChild(h('div', { class: 'sl-q-why' }));
@@ -1407,45 +1637,15 @@
       state.quizDraft = null;                         // this try is over; the next try draws new questions
       clearDraft(m.id);
       let score = 0;
-      qs.forEach(function (item, qi) {
-        const li = list.children[qi], right = item.picked === item.q.answer;
-        if (right) score++;
-        li.classList.add(right ? 'right' : 'wrong');
-        li.querySelectorAll('input').forEach(function (inp) { inp.disabled = true; });
-        const whyBox = li.querySelector('.sl-q-why');
-        whyBox.textContent = '';
-        if (right) {
-          whyBox.appendChild(h('div', { text: '✓ Right! ' + (item.q.why || '') }));
-        } else {
-          // a wrong answer gets three short parts: what you picked and why it is not right, the right answer, and why it is right
-          const notWhy = item.q.whyNot && item.q.whyNot[item.picked];
-          whyBox.appendChild(h('div', { class: 'sl-why-pick', text: '✗ You picked: ' + item.q.options[item.picked] + (notWhy ? ' — ' + notWhy : '') }));
-          whyBox.appendChild(h('div', { class: 'sl-why-right', text: '✓ The right answer: ' + item.q.options[item.q.answer] + '. ' + (item.q.why || '') }));
-        }
-      });
+      qs.forEach(function (item, qi) { if (markQuestion(m, item, list.children[qi])) score++; });
       submit.disabled = true;
+      // keep what was checked, so "Read this step" and then "Back to my quiz" show these same results
+      saveChecked(m, qs, score, score >= need);
       // saved on this device at once, so the result shows straight away; the upload runs in the background
       progress.record(m.id, score, qs.length).then(function (passedNow) {
-        result.textContent = '';
-        const nextIdx = state.current + 1, hasNext = nextIdx < modules.length;
-        if (passedNow) {
-          result.className = 'sl-quiz-result pass';
-          result.appendChild(h('div', { class: 'sl-quiz-score', text: '🎉 ' + score + ' / ' + qs.length + ' — passed!' }));
-          if (hasNext) result.appendChild(h('button', { type: 'button', class: 'sl-btn sl-btn-go', text: 'Start module ' + (modules[nextIdx].noQuiz ? '“' + modules[nextIdx].title + '”' : modules[nextIdx].num) + ' →', onclick: function () { navigate(nextIdx, 0, { push: true }); } }));
-          confetti();
-        } else {
-          result.className = 'sl-quiz-result fail';
-          result.appendChild(h('div', { class: 'sl-quiz-score', text: score + ' / ' + qs.length + ' — you need ' + need + ' to pass. Read why each answer is right, then try new questions.' }));
-          result.appendChild(h('button', { type: 'button', class: 'sl-btn sl-btn-go', text: '↻ Try again', onclick: function () { renderStep(); } }));
-          result.appendChild(h('button', { type: 'button', class: 'sl-btn', text: 'Read the lesson again', onclick: function () { navigate(state.current, 0, { push: true }); } }));
-        }
-        const saved = h('div', { class: 'sl-save-note', text: '☁️ Saving to your class account…' });
-        result.appendChild(saved);
-        progress.lastSync.then(function (ok) {
-          saved.textContent = ok ? '☁️ Saved to your class account.'
-                                 : '💾 Saved on this device. It will upload to your class account by itself later.';
-        });
+        showResult(m, result, qs.length, score, passedNow, false);
         result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        countQuiz(m, qs);
       });
     });
   }
@@ -1473,6 +1673,8 @@
     box.textContent = '';
     box.appendChild(h('h2', { class: 'sl-teacher-title', text: '👩‍🏫 Class progress' }));
     box.appendChild(h('p', {}, [h('a', { href: 'sailcar-answer-key.html', text: '📝 Answer key for the module questions (printable)' })]));
+    // the owner alone sees how often each question is missed (sailcar-quiz-stats.html sends everyone else back here)
+    if (state.role.isOwner) box.appendChild(h('p', {}, [h('a', { href: 'sailcar-quiz-stats.html', text: '📊 Quiz question counts: which questions are missed most' })]));
     const sel = h('select', { id: 'sl-class', 'aria-label': 'Class' }, [h('option', { value: '', text: 'Loading classes…' })]);
     const status = h('div');                       // a problem loading the classes stays visible here
     const table = h('div', { class: 'sl-table-wrap' });
@@ -1599,12 +1801,12 @@
         const part = want.slice(id.length + 1), s = stepOf(modules[i], part === 'quiz' ? 'quiz' : /^\d+$/.test(part) ? +part : 0);
         const mine = !!(history.state && history.state.sl);          // a reload keeps its history entries; a fresh link does not
         if (!mine) { try { history.replaceState({ sl: true, mod: null, step: null }, '', baseUrl()); } catch (e) {} }   // the hub sits behind it, so Back has somewhere to go
-        navigate(i, s, mine ? { replace: true } : { push: true });
+        navigate(i, s, mine ? { replace: true, review: reviewFlagFor(modules[i].id) } : { push: true });
       } else if (want) { try { history.replaceState({ sl: true, mod: null, step: null }, '', baseUrl()); } catch (e) {} }
     });
   }
 
   window.SailLab = { register: register, physics: physics, kid: kid, draw: draw, ui: ui, h: h, svg: svg, fmt: fmt, progress: progress,
-                     start: start, modules: modules, isTeacher: function () { return state.isTeacher; }, role: function () { return state.role; },
+                     start: start, modules: modules, quizVer: QUIZ_VER, isTeacher: function () { return state.isTeacher; }, role: function () { return state.role; },
                      _test: { unlocked: unlocked, openModule: openModule, state: state } };
 })();

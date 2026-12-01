@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz question counts | Tech Class Hub</title>
+  <meta name="description" content="Teacher only: how often each Sail Car Lab quiz question is missed." />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { overflow-x: hidden; }
+    body { font-family: 'Exo 2', sans-serif; background: #0a000f; color: #f0e6ff; min-height: 100vh; visibility: hidden; overflow-wrap: anywhere; }
+
+    .topnav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 14px 32px; background: rgba(10,0,15,0.88); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(180,79,255,0.3); }
+    .nav-brand { font-family: 'Orbitron', sans-serif; font-size: 1rem; font-weight: 900; color: #ff2d78; text-decoration: none; letter-spacing: 3px; text-shadow: 0 0 12px rgba(255,45,120,0.7); }
+    .nav-links { display: flex; gap: 6px; flex-wrap: wrap; }
+    .nav-link { text-decoration: none; color: #9080b0; padding: 7px 14px; border-radius: 6px; font-size: 0.82rem; font-weight: 600; letter-spacing: 0.5px; transition: color 0.2s, background 0.2s; border: 1px solid transparent; }
+    .nav-link:hover { color: #fff; background: rgba(180,79,255,0.15); }
+    .nav-link.active { color: #b44fff; background: rgba(180,79,255,0.08); border-color: rgba(180,79,255,0.35); }
+    .nav-user { align-items: center; gap: 10px; }
+    .nav-user-name { font-size: 0.78rem; color: #9080b0; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .signout-btn { background: none; border: 1px solid rgba(255,45,120,0.4); color: #ff2d78; padding: 6px 12px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; font-family: 'Exo 2', sans-serif; }
+    @media (max-width: 700px) { .topnav { padding: 10px 12px; } .nav-link { padding: 5px 8px; font-size: 0.72rem; } .nav-user { display: none !important; } }
+
+    .banner { margin-top: 60px; background: linear-gradient(135deg, #0a000f 0%, #1a0035 50%, #0a000f 100%); padding: 32px 16px 28px; text-align: center; position: relative; border-bottom: 2px solid rgba(180,79,255,0.3); }
+    .banner::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, #b44fff, transparent); box-shadow: 0 0 20px #b44fff; }
+    .banner-icon { font-size: 2.6rem; margin-bottom: 6px; }
+    .banner-title { font-family: 'Orbitron', sans-serif; font-size: clamp(1.3rem, 5vw, 2.3rem); font-weight: 900; color: #b44fff; letter-spacing: 3px; text-shadow: 0 0 20px rgba(180,79,255,0.7); }
+    .banner-sub { color: #9080b0; font-size: 0.95rem; margin-top: 8px; }
+
+    .content { max-width: 980px; margin: 0 auto; padding: 22px 16px 80px; }
+    .breadcrumb { font-size: 0.8rem; color: #9080b0; margin-bottom: 16px; }
+    .breadcrumb a { color: #9080b0; text-decoration: none; }
+    .breadcrumb a:hover { color: #b44fff; }
+    .intro { color: #c8b8ea; line-height: 1.55; margin-bottom: 14px; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 12px 0 18px; }
+    .toolbar .lbl { font-weight: 700; color: #c8b8ea; font-size: 0.9rem; }
+    .btn { min-height: 44px; padding: 8px 16px; border-radius: 10px; border: 1px solid rgba(180,79,255,0.5); background: rgba(255,255,255,0.05); color: #e8dcff; font-family: inherit; font-weight: 700; font-size: 0.92rem; cursor: pointer; }
+    .btn:hover { background: rgba(180,79,255,0.18); }
+    .btn[aria-pressed="true"] { background: rgba(180,79,255,0.4); border-color: #c77dff; color: #fff; }
+    .btn:focus-visible, a:focus-visible { outline: 3px solid #00f5ff; outline-offset: 2px; }
+    .toolbar .spacer { flex: 1 1 auto; }
+
+    .state { padding: 22px 16px; text-align: center; border-radius: 14px; border: 1px solid rgba(180,79,255,0.3); background: rgba(180,79,255,0.06); color: #d9c2ff; line-height: 1.55; }
+    .state.bad { border-color: rgba(255,160,64,0.6); background: rgba(255,160,64,0.1); color: #ffd9a8; }
+    .state .btn { margin-top: 12px; }
+
+    .flagged { margin: 0 0 18px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,106,61,0.6); background: rgba(255,106,61,0.1); color: #ffd9c4; line-height: 1.5; }
+    .flagged strong { color: #fff; }
+
+    .mod { margin-top: 26px; }
+    .mod-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; border-bottom: 1px solid rgba(0,245,255,0.3); padding-bottom: 6px; margin-bottom: 10px; }
+    .mod-head h2 { font-family: 'Orbitron', sans-serif; font-size: 1rem; color: #00f5ff; letter-spacing: 1px; }
+    .mod-head .count { color: #c8b8ea; font-size: 0.88rem; }
+
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; font-size: 0.78rem; color: #00f5ff; letter-spacing: 0.5px; padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,0.15); }
+    td { padding: 10px 8px; border-bottom: 1px solid rgba(255,255,255,0.08); vertical-align: top; font-size: 0.92rem; }
+    th.num, td.num { text-align: right; white-space: nowrap; }
+    td.n { width: 2.2em; color: #9080b0; font-weight: 700; }
+    td.qtext { min-width: 220px; }
+    .qtext .q { font-weight: 700; color: #fff; line-height: 1.4; }
+    .qtext .step { display: block; margin-top: 3px; font-size: 0.8rem; color: #9fd8e0; }
+    td.barcell { width: 22%; min-width: 120px; }
+    .bar { height: 14px; border-radius: 99px; background: rgba(255,255,255,0.1); overflow: hidden; }
+    .bar > i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #b44fff, #00f5ff); }
+    tr.hard td { background: rgba(255,106,61,0.12); }
+    tr.hard td.n { box-shadow: inset 4px 0 0 #ff6a3d; }
+    tr.hard .bar > i { background: linear-gradient(90deg, #ff6a3d, #ffb020); }
+    .tag { display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 99px; background: #ff6a3d; color: #1a0030; font-size: 0.78rem; font-weight: 800; white-space: nowrap; vertical-align: 1px; }
+    .few { color: #9080b0; font-size: 0.78rem; display: block; }
+    .pct { font-weight: 800; }
+    .foot { margin-top: 26px; color: #b0a0d0; font-size: 0.88rem; line-height: 1.5; }
+
+    @media (max-width: 640px) {
+      .content { padding: 16px 16px 80px; }
+      table, tbody, tr, td { display: block; width: 100%; }
+      thead { display: none; }
+      tr { margin-bottom: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.03); }
+      tr.hard { border-color: rgba(255,106,61,0.7); background: rgba(255,106,61,0.12); }
+      tr.hard td, tr.hard td.n { background: none; box-shadow: none; }
+      td { padding: 3px 0; border: none; }
+      td.n { width: auto; }
+      td.n::before { content: 'Question '; }
+      td.qtext { min-width: 0; }
+      td.num { text-align: left; white-space: normal; }
+      td.num::before { content: attr(data-label) ': '; color: #9080b0; font-weight: 400; }
+      td.barcell { width: 100%; min-width: 0; padding-top: 6px; }
+    }
+
+    .theme-toggle { position:fixed; bottom:24px; right:24px; z-index:200; width:50px; height:50px; border-radius:50%; border:1px solid rgba(180,79,255,0.4); background:rgba(20,0,40,0.85); backdrop-filter:blur(10px); cursor:pointer; font-size:1.4rem; display:flex; align-items:center; justify-content:center; transition:transform 0.2s, box-shadow 0.2s; box-shadow:0 4px 18px rgba(0,0,0,0.4); }
+    .theme-toggle:hover { transform:scale(1.12); box-shadow:0 6px 28px rgba(180,79,255,0.5); }
+    footer { text-align: center; padding: 30px; color: rgba(144,128,176,0.4); font-size: 0.8rem; border-top: 1px solid rgba(180,79,255,0.1); }
+
+    body.light-mode { background: #f4eeff; color: #1a0030; }
+    body.light-mode .topnav { background: rgba(244,238,255,0.95); border-bottom-color: rgba(180,79,255,0.2); }
+    body.light-mode .nav-link, body.light-mode .nav-user-name { color: #5a4a8a; }
+    body.light-mode .nav-link:hover { color: #1a0030; background: rgba(180,79,255,0.12); }
+    body.light-mode .banner { background: linear-gradient(135deg, #f4eeff, #ebe0ff); }
+    body.light-mode .banner-title { color: #6a1fc0; text-shadow: none; }
+    body.light-mode .banner-sub, body.light-mode .breadcrumb, body.light-mode .breadcrumb a, body.light-mode td.n, body.light-mode .few, body.light-mode .foot { color: #5a4a8a; }
+    body.light-mode .intro, body.light-mode .toolbar .lbl, body.light-mode .mod-head .count, body.light-mode .state { color: #3a2070; }
+    body.light-mode .btn { background: rgba(255,255,255,0.8); color: #1a0030; border-color: rgba(120,40,200,0.5); }
+    body.light-mode .btn[aria-pressed="true"] { background: #6a1fc0; color: #fff; }
+    body.light-mode .mod-head h2, body.light-mode th { color: #00606a; }
+    body.light-mode .qtext .q { color: #1a0030; }
+    body.light-mode .qtext .step { color: #00606a; }
+    body.light-mode td { border-bottom-color: rgba(0,0,0,0.1); }
+    body.light-mode .bar { background: rgba(0,0,0,0.1); }
+    body.light-mode tr.hard td { background: rgba(255,106,61,0.16); }
+    body.light-mode .flagged { color: #6a2200; background: rgba(255,106,61,0.14); }
+    body.light-mode .flagged strong { color: #3a1000; }
+    body.light-mode .state.bad { color: #6a3a00; background: rgba(255,160,64,0.18); }
+    body.light-mode .theme-toggle { background:rgba(255,255,255,0.92); border-color:rgba(180,79,255,0.25); box-shadow:0 4px 18px rgba(180,79,255,0.15); }
+    body.light-mode footer { color: rgba(90,74,130,0.55); }
+    @media (max-width: 640px) { body.light-mode tr { background: rgba(255,255,255,0.7); border-color: rgba(0,0,0,0.12); } body.light-mode td.num::before { color: #5a4a8a; } }
+
+    @media print {
+      body { background: #fff !important; color: #000 !important; visibility: visible; }
+      .topnav, .banner, .toolbar, .theme-toggle, footer, .breadcrumb, .no-print { display: none !important; }
+      .content { max-width: none; padding: 0; }
+      .mod { break-inside: avoid; margin-top: 16px; }
+      .mod-head h2, th, .qtext .q, .qtext .step, .intro, .mod-head .count, .foot, td, .few { color: #000 !important; }
+      tr.hard td { background: #eee !important; }
+      .bar { border: 1px solid #555; background: #fff; }
+      .bar > i, tr.hard .bar > i { background: #555 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .tag { background: #fff; color: #000; border: 1px solid #000; }
+      .flagged { color: #000; background: #fff; border-color: #000; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="topnav">
+  <a href="index.html" class="nav-brand">&#9889; TECH CLASS</a>
+  <div class="nav-links">
+    <a href="sailboat.html" class="nav-link">&#9973; Sail Cars</a>
+    <a href="sail-car-lab.html" class="nav-link active">&#128202; Sail Car Lab</a>
+    <a href="sailcar-answer-key.html" class="nav-link">&#128221; Answer key</a>
+    <a href="classes.html" class="nav-link">&#128101; Classes</a>
+  </div>
+  <div class="nav-user" id="nav-user-area" style="display:none">
+    <span class="nav-user-name" id="nav-user-name"></span>
+    <button class="signout-btn" onclick="signOut()">Sign Out</button>
+  </div>
+</nav>
+
+<div class="banner">
+  <div class="banner-icon">&#128202;</div>
+  <h1 class="banner-title">QUIZ QUESTION COUNTS</h1>
+  <div class="banner-sub">Which Sail Car Lab questions are missed the most?</div>
+</div>
+
+<main class="content">
+  <div class="breadcrumb"><a href="index.html">← Hub</a> / <a href="sail-car-lab.html">Sail Car Lab</a> / Quiz question counts</div>
+  <div id="checking" class="state" role="status">Checking who you are…</div>
+  <div id="app" style="display:none">
+    <p class="intro">Each time a student presses “Check my answers”, the lab adds one to “shown” for each question they saw, and one to “missed” for each they got wrong. A question missed more than half the time, after at least 10 answers, is marked <strong>Too hard?</strong> Counts are totals across students. No names are shown.</p>
+    <div class="toolbar no-print">
+      <span class="lbl">Sort:</span>
+      <button type="button" class="btn" id="sort-rate" aria-pressed="true">Most missed first</button>
+      <button type="button" class="btn" id="sort-order" aria-pressed="false">Question order</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="refresh">↻ Refresh</button>
+      <button type="button" class="btn" onclick="window.print()">Print</button>
+    </div>
+    <div id="out" aria-live="polite"></div>
+    <p class="foot" id="foot"></p>
+  </div>
+</main>
+
+<button class="theme-toggle" id="theme-toggle" title="Toggle light / dark mode">☀️</button>
+<footer>Technology Class &copy; 2025</footer>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="auth.js"></script>
+<script src="teacher-role.js"></script>
+<script src="sailcar-core.js"></script>
+<script src="sailcar-m1.js"></script>
+<script src="sailcar-m2.js"></script>
+<script src="sailcar-m3.js"></script>
+<script src="sailcar-m4.js"></script>
+<script src="sailcar-m5.js"></script>
+<script src="sailcar-m6.js"></script>
+<script>
+(function(){const btn=document.getElementById('theme-toggle'),body=document.body;function apply(light){body.classList.toggle('light-mode',light);btn.textContent=light?'🌙':'☀️';btn.title=light?'Switch to dark mode':'Switch to light mode';}let l=false;try{l=localStorage.getItem('theme')==='light';}catch(e){}apply(l);btn.addEventListener('click',()=>{const light=!body.classList.contains('light-mode');apply(light);try{localStorage.setItem('theme',light?'light':'dark');}catch(e){}});})();
+
+// A question missed more than half the time, after at least this many answers, is marked "Too hard?"
+var HARD_PCT = 50, HARD_MIN_SHOWN = 10;
+var sortBy = 'rate', counts = null, started = false;
+
+function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function mods() { return ((window.SailLab && SailLab.modules) || []).filter(function (m) { return m.quiz && m.quiz.length; }); }
+
+// one list read: only the owner may do it. Sum the documents of each module (one per student) question by question.
+function tally(snap) {
+  var by = {};
+  snap.forEach(function (d) {
+    var x = d.data() || {};
+    if (typeof x.mod !== 'string') return;
+    var t = by[x.mod] || (by[x.mod] = { docs: 0, s: [], m: [] });
+    t.docs++;
+    for (var i = 0; i < 10; i++) {
+      t.s[i] = (t.s[i] || 0) + (typeof x['s' + i] === 'number' ? x['s' + i] : 0);
+      t.m[i] = (t.m[i] || 0) + (typeof x['m' + i] === 'number' ? x['m' + i] : 0);
+    }
+  });
+  return by;
+}
+
+function rowsFor(m) {
+  var t = counts[m.id] || { docs: 0, s: [], m: [] };
+  var rows = m.quiz.map(function (q, i) {
+    var shown = t.s[i] || 0, missed = Math.min(t.m[i] || 0, shown);
+    var pct = shown ? missed / shown * 100 : null;
+    return { i: i, q: q, shown: shown, missed: missed, pct: pct, hard: pct != null && pct > HARD_PCT && shown >= HARD_MIN_SHOWN };
+  });
+  if (sortBy === 'rate') rows.sort(function (a, b) { return (b.pct == null ? -1 : b.pct) - (a.pct == null ? -1 : a.pct) || b.missed - a.missed || a.i - b.i; });
+  return { rows: rows, docs: t.docs };
+}
+
+function render() {
+  var out = document.getElementById('out');
+  out.textContent = '';
+  var list = mods(), any = false, flagged = [];
+  list.forEach(function (m) { var t = counts[m.id]; if (t && t.docs) any = true; });
+  if (!any) {
+    var e = el('div', 'state', 'No quiz answers counted yet.');
+    e.appendChild(el('div', null, 'The counts start when students press “Check my answers” in the Sail Car Lab.'));
+    out.appendChild(e);
+    document.getElementById('foot').textContent = '';
+    return;
+  }
+  var holder = document.createDocumentFragment();
+  list.forEach(function (m) {
+    var r = rowsFor(m);
+    var sec = el('section', 'mod');
+    var head = el('div', 'mod-head');
+    head.appendChild(el('h2', null, (m.num ? 'Module ' + m.num + ': ' : '') + m.title));
+    head.appendChild(el('span', 'count', r.docs + (r.docs === 1 ? ' student counted' : ' students counted')));
+    sec.appendChild(head);
+    var table = el('table'); table.setAttribute('aria-label', 'Questions of module ' + (m.num || '') + ' ' + m.title);
+    var thead = el('thead'), htr = el('tr');
+    [['#', ''], ['Question', ''], ['Shown', 'num'], ['Missed', 'num'], ['% missed', 'num'], ['', '']].forEach(function (c) { var th = el('th', c[1], c[0]); th.scope = 'col'; htr.appendChild(th); });
+    thead.appendChild(htr); table.appendChild(thead);
+    var tb = el('tbody');
+    r.rows.forEach(function (row) {
+      var tr = el('tr', row.hard ? 'hard' : '');
+      tr.appendChild(el('td', 'n', String(row.i + 1)));
+      var qt = el('td', 'qtext'), q = el('span', 'q', row.q.q);
+      if (row.hard) { q.appendChild(el('span', 'tag', 'Too hard?')); flagged.push((m.num ? 'Module ' + m.num : m.title) + ', question ' + (row.i + 1)); }
+      qt.appendChild(q);
+      var st = row.q.step, steps = m.steps || [];
+      qt.appendChild(el('span', 'step', typeof st === 'number' && steps[st] ? '📖 Lesson step ' + (st + 1) + ': ' + steps[st].title : '📖 No lesson step linked'));
+      tr.appendChild(qt);
+      var a = el('td', 'num', String(row.shown)); a.setAttribute('data-label', 'Shown'); tr.appendChild(a);
+      var b = el('td', 'num', String(row.missed)); b.setAttribute('data-label', 'Missed'); tr.appendChild(b);
+      var c = el('td', 'num');
+      c.setAttribute('data-label', '% missed');
+      if (row.pct == null) c.textContent = '–';
+      else {
+        c.appendChild(el('span', 'pct', Math.round(row.pct) + '%'));
+        if (row.shown < HARD_MIN_SHOWN) c.appendChild(el('span', 'few', 'only ' + row.shown + (row.shown === 1 ? ' answer' : ' answers')));
+      }
+      tr.appendChild(c);
+      var bc = el('td', 'barcell'), bar = el('div', 'bar'), fill = el('i');
+      bar.setAttribute('aria-hidden', 'true');
+      fill.style.width = (row.pct == null ? 0 : Math.max(row.missed ? 2 : 0, row.pct)) + '%';
+      bar.appendChild(fill); bc.appendChild(bar); tr.appendChild(bc);
+      tb.appendChild(tr);
+    });
+    table.appendChild(tb); sec.appendChild(table); holder.appendChild(sec);
+  });
+  if (flagged.length) {
+    var f = el('div', 'flagged');
+    f.appendChild(el('strong', null, 'Too hard? '));
+    f.appendChild(document.createTextNode(flagged.length + (flagged.length === 1 ? ' question was' : ' questions were') + ' missed more than ' + HARD_PCT + '% of the time (after at least ' + HARD_MIN_SHOWN + ' answers): ' + flagged.join('; ') + '. The lesson step under each one is the place to improve.'));
+    out.appendChild(f);
+  }
+  out.appendChild(holder);
+  document.getElementById('foot').textContent = 'Counts are totals across students. No names are shown. Quiz version ' + SailLab.quizVer + ' (counts from older versions of the questions are left out).';
+}
+
+function load() {
+  var out = document.getElementById('out');
+  out.textContent = '';
+  out.appendChild(el('div', 'state', 'Loading the counts…'));
+  firebase.firestore().collection('quizstats').where('ver', '==', SailLab.quizVer).get({ source: 'server' }).then(function (snap) {
+    counts = tally(snap);
+    render();
+  }, function (err) {
+    console.warn('Quiz counts not read (' + ((err && err.code) || err) + ')');
+    out.textContent = '';
+    var e = el('div', 'state bad', 'Could not read the counts (the new rules may not be published yet).');
+    e.appendChild(el('div', null, 'Publish the new Firestore rules, check the Wi-Fi, then try again.'));
+    var b = el('button', 'btn', '↻ Try again'); b.type = 'button'; b.addEventListener('click', load);
+    e.appendChild(b); out.appendChild(e);
+  });
+}
+
+function setSort(how) {
+  sortBy = how;
+  document.getElementById('sort-rate').setAttribute('aria-pressed', how === 'rate');
+  document.getElementById('sort-order').setAttribute('aria-pressed', how === 'order');
+  if (counts) render();
+}
+document.getElementById('sort-rate').addEventListener('click', function () { setSort('rate'); });
+document.getElementById('sort-order').addEventListener('click', function () { setSort('order'); });
+document.getElementById('refresh').addEventListener('click', load);
+
+// auth.js shows the page for any @hhh account; this page is for the owner only: anyone else (or a failed check) goes back to the lab
+firebase.auth().onAuthStateChanged(function (user) {
+  if (!user || started || (user.email || '').split('@')[1] !== ALLOWED_DOMAIN) return;
+  started = true;
+  var leave = function () { window.location.replace('sail-car-lab.html'); };
+  TeacherRole.check(firebase.firestore(), user).then(function (r) {
+    if (!r || !r.isOwner) { leave(); return; }
+    document.getElementById('checking').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    load();
+  }, leave);
+});
+</script>
+</body>
+</html>

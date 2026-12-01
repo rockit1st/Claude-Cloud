@@ -4,6 +4,9 @@
 //          A step with `challenge` keeps the Next button locked until the step calls api.done().
 //   quiz:  a pool of questions; the lab draws 5 of them each try (4 right = 80% to pass).
 //          `answer` is the index of the right option in `options`; `why` explains it.
+//          `step` is the index (in `steps`) of the lesson step that teaches the question: the quiz shows a "Read this
+//          step" button to it (null = no button). The pool's order and size are counted per question number
+//          (quizstats): when questions change, bump QUIZ_VER in sailcar-core.js.
 // Written for 6th graders: short sentences, distances in FEET only (SailLab.kid.dist / kid.feet; inches under a foot), no formulas.
 // Forces are NEVER numbers here: each force is an arrow whose LENGTH shows its size (one honest scale per
 // picture, SailLab.draw.forceScale), with a word label, and the words COMPARE forces (SailLab.kid.compare).
@@ -394,43 +397,43 @@
     quiz: [
       // The options in each question are about the same length, so "pick the longest" is no clue: the right
       // answer is the single longest option in at most 3 of the 10 (the check script counts it).
-      { q: 'What is a force?', options: ['A push or a pull on something', 'How fast something is moving', 'How big something is', 'The energy that moving air has'], answer: 0,
+      { q: 'What is a force?', options: ['A push or a pull on something', 'How fast something is moving', 'How big something is', 'The energy that moving air has'], answer: 0, step: 0,
         why: 'A force is any push or pull.',
         whyNot: ['', 'Speed tells how fast it moves. A force is a push or a pull.', 'Size tells how big it is. A force is a push or a pull.', 'Moving air can make a force. But a force itself is a push or a pull.'],
         hint: 'Think about the wind on your car and a friend opening a door. What do both of those have in common?' },
-      { q: 'Your car’s push arrow is much longer than its friction arrow. What does the car do?', options: ['It keeps speeding up', 'It slows down bit by bit', 'It keeps the same speed', 'It stops right away'], answer: 0,
+      { q: 'Your car’s push arrow is much longer than its friction arrow. What does the car do?', options: ['It keeps speeding up', 'It slows down bit by bit', 'It keeps the same speed', 'It stops right away'], answer: 0, step: 1,
         why: 'The push is bigger than friction, so the forces are unbalanced. The car speeds up.',
         whyNot: ['', 'Slowing down needs friction to be bigger than the push. Here the push is bigger.', 'Keeping the same speed needs balanced forces. Here the push is bigger.', 'The car does not stop. A bigger push makes it go faster.'],
         hint: 'Compare the two arrows. Which one is longer, and do they cancel each other out?' },
-      { q: 'The forces on a rolling car are balanced. What happens?', options: ['It keeps speeding up', 'It slows down bit by bit', 'It keeps the same speed', 'It stops right away'], answer: 2,
+      { q: 'The forces on a rolling car are balanced. What happens?', options: ['It keeps speeding up', 'It slows down bit by bit', 'It keeps the same speed', 'It stops right away'], answer: 2, step: 1,
         why: 'Balanced forces cancel out. The car keeps doing what it was doing.',
         whyNot: ['Speeding up needs a bigger push. Balanced forces cancel out.', 'Slowing down needs friction to be bigger. Balanced forces cancel out.', '', 'Balanced forces do not stop a car. It keeps doing what it was doing.'],
         hint: 'Balanced means the arrows cancel out. If neither one wins, does the car’s motion change?' },
-      { q: 'The fans are on, but the car does not move. Why?', options: ['The wind’s push is stronger than friction', 'Friction has stopped working', 'The wind’s push is weaker than friction', 'Gravity is pulling the car sideways'], answer: 2,
+      { q: 'The fans are on, but the car does not move. Why?', options: ['The wind’s push is stronger than friction', 'Friction has stopped working', 'The wind’s push is weaker than friction', 'Gravity is pulling the car sideways'], answer: 2, step: 2,
         why: 'A car only starts to roll when the wind’s push is stronger than friction. If it is weaker, the car stays still.',
         whyNot: ['If the push were stronger, the car would start to roll.', 'Friction is always there. It never turns off.', '', 'Gravity pulls down, not sideways.'],
         hint: 'Compare the two arrows. What must the wind’s push do before the car can start?' },
-      { q: 'A car sits still with the fans off. Which two forces are balanced?', options: ['Gravity pulling down and the floor pushing up', 'Gravity pulling down and friction at the wheels', 'The wind pushing and gravity pulling', 'Drag and the floor pushing up'], answer: 0,
+      { q: 'A car sits still with the fans off. Which two forces are balanced?', options: ['Gravity pulling down and the floor pushing up', 'Gravity pulling down and friction at the wheels', 'The wind pushing and gravity pulling', 'Drag and the floor pushing up'], answer: 0, step: 0,
         why: 'Gravity pulls the car down. The floor pushes up just as hard. The arrows are the same length.',
         whyNot: ['', 'Friction acts along the floor, not up. It does not cancel gravity.', 'One force is sideways and one is down. They do not work against each other.', 'Drag is air pushing back. It does not cancel the floor’s push.'],
         hint: 'Balanced forces point opposite ways along one line. Which pair does that?' },
-      { q: 'A car is rolling when the fans turn off. What happens next?', options: ['It stops the moment the fans turn off', 'It slows down bit by bit, then stops', 'It keeps rolling forever at the same speed', 'It rolls back toward the fans'], answer: 1,
+      { q: 'A car is rolling when the fans turn off. What happens next?', options: ['It stops the moment the fans turn off', 'It slows down bit by bit, then stops', 'It keeps rolling forever at the same speed', 'It rolls back toward the fans'], answer: 1, step: 1,
         why: 'Friction and air drag push back on the moving car. They slow it down bit by bit.',
         whyNot: ['Friction slows the car bit by bit. It does not stop it right away.', '', 'Friction and drag keep pushing back. The car cannot keep going forever.', 'Friction only slows the car down. It never pulls it back toward the fans.'],
         hint: 'Once the fans turn off, which forces are still working on the rolling car?' },
-      { q: 'A car rolls on a very smooth floor with almost no friction. What does it do?', options: ['It keeps rolling at nearly the same speed', 'It stops right away', 'It speeds up all by itself', 'It rolls backward'], answer: 0,
+      { q: 'A car rolls on a very smooth floor with almost no friction. What does it do?', options: ['It keeps rolling at nearly the same speed', 'It stops right away', 'It speeds up all by itself', 'It rolls backward'], answer: 0, step: 1,
         why: 'With almost nothing pushing back, the car’s motion hardly changes. This is Newton’s First Law.',
         whyNot: ['', 'Something has to push back to stop a car. Here almost nothing does.', 'Speeding up needs a forward push. There is none.', 'Nothing pushes it backward.'],
         hint: 'Think of the balanced-arrows step. If nothing pushes back, does the car’s motion change?' },
-      { q: 'In this lab’s force pictures, what does a longer arrow mean?', options: ['It shows a faster car', 'It shows a bigger force', 'The push lasts longer', 'It shows a heavier car'], answer: 1,
+      { q: 'In this lab’s force pictures, what does a longer arrow mean?', options: ['It shows a faster car', 'It shows a bigger force', 'The push lasts longer', 'It shows a heavier car'], answer: 1, step: 0,
         why: 'An arrow’s length shows how big the force is. A longer arrow means a bigger force.',
         whyNot: ['Arrow length shows force size. It does not show how fast the car goes.', '', 'Arrow length shows how big a force is. It does not show time.', 'Arrow length shows the force. It does not show how heavy the car is.'],
         hint: 'Look at the arrows in the pictures. What does their length let you compare?' },
-      { q: 'The fans stay on, but far down the hall your car slows down and stops. Why?', options: ['The wind fades, so friction wins', 'Gravity is stronger at the far end', 'The car gets heavier the farther it goes', 'Moving things always stop on their own'], answer: 0,
+      { q: 'The fans stay on, but far down the hall your car slows down and stops. Why?', options: ['The wind fades, so friction wins', 'Gravity is stronger at the far end', 'The car gets heavier the farther it goes', 'Moving things always stop on their own'], answer: 0, step: 2,
         why: 'The wind is strongest near the fans and fades down the hall. Once its push is smaller than friction, the car slows down.',
         whyNot: ['', 'Gravity is the same all down the hall. The wind fading is what changes.', 'The car does not get heavier. It stays the same all the way.', 'Things only stop when a force like friction slows them. Friction wins here.'],
         hint: 'Where is the wind strongest? Far from the fans, how does its push compare to friction?' },
-      { q: 'Which change would most likely make your car roll farther?', options: ['More push and wheels that spin freely', 'A weaker fan and wheels that rub badly', 'Wheels that rub, so they grip the floor', 'Nothing, because all cars roll the same'], answer: 0,
+      { q: 'Which change would most likely make your car roll farther?', options: ['More push and wheels that spin freely', 'A weaker fan and wheels that rub badly', 'Wheels that rub, so they grip the floor', 'Nothing, because all cars roll the same'], answer: 0, step: 2,
         why: 'More push makes the car speed up more. Less friction lets the wind keep it rolling longer.',
         whyNot: ['', 'A weaker fan means less push. Bad wheels mean more friction. The car stops sooner.', 'Rubbing wheels have more friction. That slows the car and stops it sooner.', 'Cars do not all roll the same. Push and friction change how far they go.'],
         hint: 'Which changes help the push win over friction for longer? Check each choice.' }
