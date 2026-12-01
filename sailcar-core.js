@@ -867,6 +867,21 @@
     Object.keys(localMods || {}).forEach(function (k) { if (isGraded(k)) { const r = mergeRec(out[k], localMods[k]); if (r) out[k] = r; } });
     return out;
   }
+  // A pass the teacher gave ('overrides' in the database copy) must never be kept in this device's backup: the backup
+  // is merged back into the database copy on every save ("a pass never goes backwards"), so it would put the pass
+  // back after the teacher undid it. Such a module is kept in the backup with the student's own result only: passed
+  // there only if the best score really reached the pass mark.
+  let knownOv = {};                                  // the 'overrides' of the last database copy read
+  function genuinePass(r) { return !!(r && r.passed && r.best * QUIZ_SIZE >= r.total * PASS_COUNT); }
+  function ownResults(mods) {
+    const out = {};
+    Object.keys(mods || {}).forEach(function (k) {
+      const r = cleanRec(mods[k]);
+      if (!r) return;
+      out[k] = knownOv && knownOv[k] && r.passed && !genuinePass(r) ? { attempts: r.attempts, best: r.best, total: r.total, passed: false, passedAt: null } : mods[k];
+    });
+    return out;
+  }
   function modsSig(mods) {
     return JSON.stringify(Object.keys(mods || {}).sort().map(function (k) { return [k, cleanRec(mods[k])]; }));
   }
@@ -889,6 +904,7 @@
   function writeLocal(change) {
     const l = readLocal();
     change(l);
+    l.modules = ownResults(l.modules);
     memLocal = l;
     if (storageOk) { try { localStorage.setItem(progress.key(), JSON.stringify({ v: 2, modules: l.modules, pending: l.pending, sending: l.sending })); } catch (e) { storageOk = false; } }
     return l;
@@ -966,6 +982,7 @@
     });
     // runs whenever the transaction ends well, even if we stopped waiting for it
     return tx.then(function () {
+      knownOv = (server && server.overrides && typeof server.overrides === 'object') ? server.overrides : {};
       const l = writeLocal(function (l) {
         const mine = id && l.sending.filter(function (f) { return f.id === id; })[0];
         if (mine) landed(l, mine);       // (not listed any more: a later read already found it and took it out)
@@ -1052,7 +1069,7 @@
     // device's copy is shown and the database copy arrives through onChange).
     load: function (user) {
       progress.user = user;
-      memLocal = null; storageOk = true;
+      memLocal = null; storageOk = true; knownOv = {};
       progress.mode = 'loading';
       progress.data = { modules: combine(null, readLocal().modules, null) };
       if (!onlineHooked && typeof window.addEventListener === 'function') {
@@ -1713,9 +1730,17 @@
     // ── "Mark complete (by teacher)": lets a student move on without passing the quiz ──
     // A transaction reads the student's progress doc and changes only that module's record and its entry in
     // 'overrides' (the database accepts nothing else from a teacher, and only for a student in the teacher's class).
+    // The database owner can write any progress doc even before the new rules are published, and a student's own
+    // saves would then be refused (their doc would carry a field the old rules do not know). So the first thing is a
+    // read that only the new rules answer: with the old rules it is refused and nothing is written.
+    let rulesOk = false;
+    function rulesReady() {
+      if (rulesOk) return Promise.resolve();
+      return db.collection('sailcar_rules_probe').doc('v1').get({ source: 'server' }).then(function () { rulesOk = true; });
+    }
     function saveOverride(uid, m, mark) {
       const ref = db.collection('sailcar_progress').doc(uid);
-      return db.runTransaction(function (t) {
+      return rulesReady().then(function () { return db.runTransaction(function (t) {
         return t.get(ref).then(function (snap) {
           if (!snap.exists) throw { code: 'no-doc' };
           const data = snap.data() || {}, old = cleanRec((data.modules || {})[m.id]), ov = data.overrides || {}, upd = {};
@@ -1733,7 +1758,7 @@
           }
           t.update(ref, upd);
         });
-      });
+      }); });
     }
     function say(text, bad) { actNote.textContent = text; actNote.className = 'sl-act-note' + (bad ? ' sl-act-bad' : ''); if (!bad) toast(text); }
     function failText(err, mark) {

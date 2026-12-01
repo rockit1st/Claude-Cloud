@@ -76,6 +76,7 @@
 //    when the student never really passed the quiz (best below the pass mark), turns the module
 //    back to not passed. A module marked this way earns NO Tech Bucks: the quiz award's proof
 //    (sailcarPassed below) requires that the module is not in "overrides".
+//    (sailcar_rules_probe is a read-only marker the lab uses to tell these rules are published.)
 //  - Sail Car Lab quiz counts (quizstats): when a student checks a quiz, the lab adds 1 to a
 //    "shown" and a "missed" counter per question in their own small document, so the owner can
 //    see which questions are too hard (see QUIZ STATS below). No names, no answers.
@@ -498,6 +499,13 @@ service cloud.firestore {
                     || (signedIn() && request.auth.uid == uid && validProgress(uid))
                     || teacherOverride(uid);
       allow delete: if isOwner();
+    }
+    // A marker that tells the Sail Car Lab these rules are published. Nothing is ever stored here (no
+    // one can write to it): the teacher's "Mark complete" reads it first, and is refused by the old rules
+    // (no rule for it) but answered by these. The owner can write any progress doc, so without this check
+    // a mark written before the rules were published would stop that student's own saves.
+    match /sailcar_rules_probe/{id} {
+      allow get: if signedIn();
     }
     // Real hallway runs: visible to the student, their class, the owner, and
     // the teacher whose class the run was saved for. That teacher can also
