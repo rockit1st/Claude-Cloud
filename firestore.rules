@@ -67,6 +67,16 @@
 //    sailcar_runs (real hallway runs, private to the class like the altitude
 //    boards). A student can save only their own progress and runs, only in the
 //    shape the lab saves them and under their own Google name.
+//    TEACHER MODULE OVERRIDE: a teacher can mark one module of a student in their own class as
+//    complete ("advance this student"): the student's record for that module becomes passed and
+//    the progress doc gets an entry in "overrides" ({at, by}: when, and the teacher's email). The
+//    owner can do it for any student; an added teacher only for a student whose classIds name one
+//    of their classes. The student can never add, change or remove an "overrides" entry (their
+//    saves must leave it exactly as it is). A teacher can undo it: that removes the entry and,
+//    when the student never really passed the quiz (best below the pass mark), turns the module
+//    back to not passed. A module marked this way earns NO Tech Bucks: the quiz award's proof
+//    (sailcarPassed below) requires that the module is not in "overrides".
+//    (sailcar_rules_probe is a read-only marker the lab uses to tell these rules are published.)
 //  - Sail Car Lab quiz counts (quizstats): when a student checks a quiz, the lab adds 1 to a
 //    "shown" and a "missed" counter per question in their own small document, so the owner can
 //    see which questions are too hard (see QUIZ STATS below). No names, no answers.
@@ -331,9 +341,12 @@ service cloud.firestore {
     // Design Studio's design (sailcar-studio.js writes design + updatedAt).
     // Both save with "merge", and the rules check the whole document as it
     // will be after the merge, so each save must leave the whole doc valid.
+    // "overrides" (a teacher's mark, see the TEACHER MODULE OVERRIDE note above) belongs to the
+    // teacher: a student's save must leave it exactly as it is (and cannot start one).
     function validProgress(id) {
       let d = request.resource.data;
-      return d.keys().hasOnly(['uid', 'name', 'email', 'updatedAt', 'modules', 'design', 'classIds'])
+      return d.keys().hasOnly(['uid', 'name', 'email', 'updatedAt', 'modules', 'design', 'classIds', 'overrides'])
+             && (resource == null ? !('overrides' in d) : d.get('overrides', null) == resource.data.get('overrides', null))
              && d.get('uid', id) == id
              && d.get('name', '') is string && d.get('name', '').size() <= 100
              && d.get('email', '') is string && d.get('email', '').size() <= 100
@@ -377,6 +390,72 @@ service cloud.firestore {
              && (teachesClassIdAt(n, 0, uid) || teachesClassIdAt(n, 1, uid)
                  || teachesClassIdAt(n, 2, uid) || teachesClassIdAt(n, 3, uid));
     }
+    // A teacher's write on a student's progress doc: only 'modules' and 'overrides' change, and
+    // exactly one graded module (m) changes in each, either as a mark or as an undo.
+    function overrideEntryOk(e) {
+      return e is map && e.keys().hasOnly(['at', 'by']) && e.keys().hasAll(['at', 'by'])
+             && e.at is number && e.at > 0
+             && e.by is string && e.by == request.auth.token.email.lower();
+    }
+    // The module's record as a teacher may leave it: the five fields the lab saves, ints in range.
+    function overrideRecShape(r) {
+      return r is map && r.keys().hasOnly(['attempts', 'best', 'total', 'passed', 'passedAt'])
+             && r.keys().hasAll(['attempts', 'best', 'total', 'passed', 'passedAt'])
+             && r.attempts is int && r.attempts >= 0 && r.attempts <= 100000
+             && r.best is int && r.best >= 0 && r.best <= 100
+             && r.total is int && r.total >= 1 && r.total <= 100
+             && r.passed is bool;
+    }
+    // The one module (m) in which a teacher's write changes things. od and md are the diffs of the
+    // overrides and of the modules; the cheap test (m is the only key of od) comes first so that the
+    // five other module ids cost almost nothing (the rules allow 1000 expressions per request).
+    function overrideChange(m, od, md, ov, mo, o) {
+      return od.affectedKeys().hasOnly([m]) && od.affectedKeys().size() == 1
+             && (od.addedKeys().size() == 1 ? overrideMark(m, md, ov, mo, o) : overrideUndo(m, od, md, mo, o));
+    }
+    // a mark: the entry is new, the record becomes passed (nothing else in it changes)
+    function overrideMark(m, md, ov, mo, o) {
+      let old = o.get('modules', {}).get(m, {});
+      return md.affectedKeys().hasOnly([m]) && md.affectedKeys().size() == 1
+             && old.get('passed', false) != true
+             && overrideEntryOk(ov[m])
+             && overrideRecShape(mo[m])
+             && mo[m].passed == true && mo[m].passedAt == ov[m].at
+             && mo[m].attempts == old.get('attempts', 0)
+             && mo[m].best == old.get('best', 0)
+             && mo[m].total == old.get('total', 5);
+    }
+    // an undo: the entry goes. A student who never really passed (best below 4 of 5, in whole numbers:
+    // best * 5 < total * 4) goes back to not passed; a real pass is left alone.
+    function overrideUndo(m, od, md, mo, o) {
+      let old = o.get('modules', {}).get(m, {});
+      return od.removedKeys().size() == 1
+             && (old.get('passed', false) == true && old.get('best', 0) * 5 < old.get('total', 5) * 4
+                 ? (md.affectedKeys().hasOnly([m]) && md.affectedKeys().size() == 1
+                    && overrideRecShape(mo[m])
+                    && mo[m].passed == false && mo[m].passedAt == null
+                    && mo[m].attempts == old.get('attempts', 0)
+                    && mo[m].best == old.get('best', 0)
+                    && mo[m].total == old.get('total', 5))
+                 : md.affectedKeys().size() == 0);
+    }
+    function teacherOverride(uid) {
+      let d = request.resource.data;
+      let o = resource.data;
+      return signedIn() && resource != null && teachesProgress(uid)
+             && d.diff(o).affectedKeys().hasOnly(['modules', 'overrides'])
+             && d.get('modules', {}) is map && d.get('overrides', {}) is map
+             && o.get('modules', {}) is map && o.get('overrides', {}) is map
+             && d.get('modules', {}).size() <= 12
+             && teacherOverrideOne(d.get('overrides', {}), o.get('overrides', {}), d.get('modules', {}), o);
+    }
+    function teacherOverrideOne(ov, ovOld, mo, o) {
+      let od = ov.diff(ovOld);
+      let md = mo.diff(o.get('modules', {}));
+      return overrideChange('forces', od, md, ov, mo, o) || overrideChange('thrust', od, md, ov, mo, o)
+             || overrideChange('drag', od, md, ov, mo, o) || overrideChange('friction', od, md, ov, mo, o)
+             || overrideChange('mass', od, md, ov, mo, o) || overrideChange('balance', od, md, ov, mo, o);
+    }
     // A real hallway run, exactly as the Design Studio logs it: only these
     // fields, under the student's own account, stamped with the server's time.
     // The name on the board is the student's own Google name (the sign-in's
@@ -414,9 +493,19 @@ service cloud.firestore {
     match /sailcar_progress/{uid} {
       allow read: if isOwner() || (signedIn() && request.auth.uid == uid)
                   || (signedIn() && teachesProgress(uid));
-      allow create, update: if isOwner()
-                            || (signedIn() && request.auth.uid == uid && validProgress(uid));
+      allow create: if isOwner()
+                    || (signedIn() && request.auth.uid == uid && validProgress(uid));
+      allow update: if isOwner()
+                    || (signedIn() && request.auth.uid == uid && validProgress(uid))
+                    || teacherOverride(uid);
       allow delete: if isOwner();
+    }
+    // A marker that tells the Sail Car Lab these rules are published. Nothing is ever stored here (no
+    // one can write to it): the teacher's "Mark complete" reads it first, and is refused by the old rules
+    // (no rule for it) but answered by these. The owner can write any progress doc, so without this check
+    // a mark written before the rules were published would stop that student's own saves.
+    match /sailcar_rules_probe/{id} {
+      allow get: if signedIn();
     }
     // Real hallway runs: visible to the student, their class, the owner, and
     // the teacher whose class the run was saved for. That teacher can also
@@ -526,10 +615,12 @@ service cloud.firestore {
            : key.matches('^ruler_race_[A-Za-z0-9]{1,40}$') ? 2
            : -1;
     }
-    // The module's quiz is marked passed in the student's own Sail Car progress.
+    // The module's quiz is marked passed in the student's own Sail Car progress, and a teacher did
+    // not mark it complete for them (a module in "overrides" earns no Tech Bucks).
     function sailcarPassed(uid, mod) {
       return exists(/databases/$(database)/documents/sailcar_progress/$(uid))
-             && get(/databases/$(database)/documents/sailcar_progress/$(uid)).data.get('modules', {}).get(mod, {}).get('passed', false) == true;
+             && get(/databases/$(database)/documents/sailcar_progress/$(uid)).data.get('modules', {}).get(mod, {}).get('passed', false) == true
+             && !(mod in get(/databases/$(database)/documents/sailcar_progress/$(uid)).data.get('overrides', {}));
     }
     // The race exists (only the owner makes races), the student played in it, and scored.
     function racePlayed(uid, raceId) {

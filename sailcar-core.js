@@ -795,7 +795,9 @@
   // ── PROGRESS ──────────────────────────────────────────────────────────────
   // sailcar_progress/{uid} = { uid, name, email, updatedAt,
   //                            modules: { <moduleId>: { attempts, best, total, passed, passedAt } },
-  //                            design }   ← written only by the Design Studio; never touched here
+  //                            design,    ← written only by the Design Studio; never touched here
+  //                            overrides: { <moduleId>: { at, by } } }   ← written only by a teacher ("Mark complete");
+  //   a student's save never includes it (every save here merges only PROGRESS_FIELDS), so it always survives
   // The database copy is the truth. Every save is a TRANSACTION that reads the database copy and adds
   // this device's news to it (a pass never goes backwards, best = highest, attempts add up), so a
   // second Chromebook or an old tab can never erase a pass. This browser keeps a backup copy
@@ -865,6 +867,21 @@
     Object.keys(localMods || {}).forEach(function (k) { if (isGraded(k)) { const r = mergeRec(out[k], localMods[k]); if (r) out[k] = r; } });
     return out;
   }
+  // A pass the teacher gave ('overrides' in the database copy) must never be kept in this device's backup: the backup
+  // is merged back into the database copy on every save ("a pass never goes backwards"), so it would put the pass
+  // back after the teacher undid it. Such a module is kept in the backup with the student's own result only: passed
+  // there only if the best score really reached the pass mark.
+  let knownOv = {};                                  // the 'overrides' of the last database copy read
+  function genuinePass(r) { return !!(r && r.passed && r.best * QUIZ_SIZE >= r.total * PASS_COUNT); }
+  function ownResults(mods) {
+    const out = {};
+    Object.keys(mods || {}).forEach(function (k) {
+      const r = cleanRec(mods[k]);
+      if (!r) return;
+      out[k] = knownOv && knownOv[k] && r.passed && !genuinePass(r) ? { attempts: r.attempts, best: r.best, total: r.total, passed: false, passedAt: null } : mods[k];
+    });
+    return out;
+  }
   function modsSig(mods) {
     return JSON.stringify(Object.keys(mods || {}).sort().map(function (k) { return [k, cleanRec(mods[k])]; }));
   }
@@ -887,6 +904,7 @@
   function writeLocal(change) {
     const l = readLocal();
     change(l);
+    l.modules = ownResults(l.modules);
     memLocal = l;
     if (storageOk) { try { localStorage.setItem(progress.key(), JSON.stringify({ v: 2, modules: l.modules, pending: l.pending, sending: l.sending })); } catch (e) { storageOk = false; } }
     return l;
@@ -964,6 +982,7 @@
     });
     // runs whenever the transaction ends well, even if we stopped waiting for it
     return tx.then(function () {
+      knownOv = (server && server.overrides && typeof server.overrides === 'object') ? server.overrides : {};
       const l = writeLocal(function (l) {
         const mine = id && l.sending.filter(function (f) { return f.id === id; })[0];
         if (mine) landed(l, mine);       // (not listed any more: a later read already found it and took it out)
@@ -982,7 +1001,8 @@
     try {
       if (!window.TechBucks || typeof window.TechBucks.award !== 'function') return;
       modules.forEach(function (m) {
-        if (!m.noQuiz && progress.passed(m.id)) window.TechBucks.award('sailcar_quiz_' + m.id, 'Passed the ' + m.title + ' quiz');
+        // (a module the teacher marked complete earns nothing: the database refuses that award too)
+        if (!m.noQuiz && progress.passed(m.id) && !progress.override(m.id)) window.TechBucks.award('sailcar_quiz_' + m.id, 'Passed the ' + m.title + ' quiz');
       });
     } catch (e) { /* never get in the way of the lab */ }
   }
@@ -1049,7 +1069,7 @@
     // device's copy is shown and the database copy arrives through onChange).
     load: function (user) {
       progress.user = user;
-      memLocal = null; storageOk = true;
+      memLocal = null; storageOk = true; knownOv = {};
       progress.mode = 'loading';
       progress.data = { modules: combine(null, readLocal().modules, null) };
       if (!onlineHooked && typeof window.addEventListener === 'function') {
@@ -1064,6 +1084,8 @@
     },
     passed: function (id) { const m = progress.data.modules[id]; return !!(m && m.passed); },
     get: function (id) { return progress.data.modules[id] || null; },
+    // the teacher's mark on a module ({ at, by }), or null: the module was marked complete by the teacher
+    override: function (id) { const o = progress.data.overrides, e = o && typeof o === 'object' ? o[id] : null; return e && typeof e === 'object' ? e : null; },
     // Saves on this device at once and resolves with passed-or-not straight away; the upload runs
     // in the background (progress.lastSync tells how it went).
     record: function (id, score, total) {
@@ -1250,7 +1272,8 @@
       card.appendChild(h('div', { class: 'sl-card-icon', text: open ? m.icon : '🔒' }));
       card.appendChild(h('div', { class: 'sl-card-title', text: m.title }));
       card.appendChild(h('div', { class: 'sl-card-blurb', text: m.blurb || '' }));
-      card.appendChild(h('div', { class: 'sl-card-status', text: passed ? '✓ Passed (' + rec.best + '/' + (rec.total || QUIZ_SIZE) + ')' : open ? (rec && rec.attempts ? 'Best score ' + rec.best + '/' + (rec.total || QUIZ_SIZE) + '. Try again!' : (m.minutes ? 'About ' + m.minutes + ' min' : 'Start')) : 'Pass module ' + (m.num - 1) + ' to open this' }));
+      card.appendChild(h('div', { class: 'sl-card-status', text: passed ? '✓ Passed' + (progress.override(m.id) && !(rec.best >= Math.ceil((rec.total || QUIZ_SIZE) * PASS_COUNT / QUIZ_SIZE)) ? '' : ' (' + rec.best + '/' + (rec.total || QUIZ_SIZE) + ')') : open ? (rec && rec.attempts ? 'Best score ' + rec.best + '/' + (rec.total || QUIZ_SIZE) + '. Try again!' : (m.minutes ? 'About ' + m.minutes + ' min' : 'Start')) : 'Pass module ' + (m.num - 1) + ' to open this' }));
+      if (passed && progress.override(m.id)) card.appendChild(h('div', { class: 'sl-card-teacher', text: 'Marked complete by your teacher' }));
       if (open) card.addEventListener('click', function () { navigate(i, 0, { push: true }); });
       grid.appendChild(card);
     });
@@ -1682,8 +1705,9 @@
     if (state.role.isOwner) box.appendChild(h('p', {}, [h('a', { href: 'sailcar-quiz-stats.html', text: '📊 Quiz question counts: which questions are missed most' })]));
     const sel = h('select', { id: 'sl-class', 'aria-label': 'Class' }, [h('option', { value: '', text: 'Loading classes…' })]);
     const status = h('div');                       // a problem loading the classes stays visible here
+    const actNote = h('p', { class: 'sl-act-note', role: 'status', 'aria-live': 'polite' });   // what the last "Mark complete" did
     const table = h('div', { class: 'sl-table-wrap' });
-    box.appendChild(sel); box.appendChild(status); box.appendChild(table);
+    box.appendChild(sel); box.appendChild(status); box.appendChild(actNote); box.appendChild(table);
     const db = firebase.firestore();
     const myEmail = String(state.role.email || '').toLowerCase();
     let classes = [], ticket = 0, loads = 0;
@@ -1702,6 +1726,103 @@
       }, function (err) { return err && err.code === 'permission-denied' ? { denied: true } : { failed: true }; });
     }
     sel.addEventListener('change', function () { showClass(sel.value); });
+
+    // ── "Mark complete (by teacher)": lets a student move on without passing the quiz ──
+    // A transaction reads the student's progress doc and changes only that module's record and its entry in
+    // 'overrides' (the database accepts nothing else from a teacher, and only for a student in the teacher's class).
+    // The database owner can write any progress doc even before the new rules are published, and a student's own
+    // saves would then be refused (their doc would carry a field the old rules do not know). So the first thing is a
+    // read that only the new rules answer: with the old rules it is refused and nothing is written.
+    let rulesOk = false;
+    function rulesReady() {
+      if (rulesOk) return Promise.resolve();
+      return db.collection('sailcar_rules_probe').doc('v1').get({ source: 'server' }).then(function () { rulesOk = true; });
+    }
+    function saveOverride(uid, m, mark) {
+      const ref = db.collection('sailcar_progress').doc(uid);
+      return rulesReady().then(function () { return db.runTransaction(function (t) {
+        return t.get(ref).then(function (snap) {
+          if (!snap.exists) throw { code: 'no-doc' };
+          const data = snap.data() || {}, old = cleanRec((data.modules || {})[m.id]), ov = data.overrides || {}, upd = {};
+          if (mark) {
+            if (old && old.passed) throw { code: 'already' };
+            if (ov[m.id]) throw { code: 'already' };
+            const now = Date.now();
+            upd['modules.' + m.id] = { attempts: old ? old.attempts : 0, best: old ? old.best : 0, total: old ? old.total : QUIZ_SIZE, passed: true, passedAt: now };
+            upd['overrides.' + m.id] = { at: now, by: myEmail };
+          } else {
+            if (!ov[m.id]) throw { code: 'already' };
+            upd['overrides.' + m.id] = firebase.firestore.FieldValue.delete();
+            // never really passed (best below 4 of 5): back to not passed; a real pass stays
+            if (old && old.passed && old.best * QUIZ_SIZE < old.total * PASS_COUNT) upd['modules.' + m.id] = { attempts: old.attempts, best: old.best, total: old.total, passed: false, passedAt: null };
+          }
+          t.update(ref, upd);
+        });
+      }); });
+    }
+    function say(text, bad) { actNote.textContent = text; actNote.className = 'sl-act-note' + (bad ? ' sl-act-bad' : ''); if (!bad) toast(text); }
+    function failText(err, mark) {
+      const code = err && err.code;
+      if (code === 'permission-denied') return 'Could not ' + (mark ? 'mark it' : 'undo it') + '. The new rules may not be published yet.';
+      if (code === 'already') return 'Nothing changed: this module was already ' + (mark ? 'passed or marked' : 'unmarked') + ' when you checked. The table is refreshed.';
+      if (code === 'no-doc') return 'Could not ' + (mark ? 'mark it' : 'undo it') + ': this student has not opened the Sail Car Lab yet.';
+      return 'Could not ' + (mark ? 'mark it' : 'undo it') + ' — check Wi-Fi and try again.';
+    }
+    let pop = null;
+    function closePop(refocus) {
+      if (!pop) return;
+      const p = pop; pop = null;
+      document.removeEventListener('mousedown', p.away, true); document.removeEventListener('keydown', p.key, true); window.removeEventListener('resize', p.close);
+      try { p.el.remove(); } catch (e) {}
+      if (refocus) { try { p.opener.focus(); } catch (e) {} }
+    }
+    // one small menu under the tapped cell: a line saying what the cell is, and the one action that makes sense
+    function openPop(opener, kid, m, rec, ov, classId) {
+      closePop(false);
+      const marked = !!ov, who = kid.name || kid.email || 'this student';
+      const info = marked ? 'Marked complete by ' + (String(ov.by || '').toLowerCase() === myEmail ? 'you' : (ov.by || 'a teacher')) + '.'
+                          : rec && rec.attempts ? 'Best score ' + (rec.best || 0) + '/' + (rec.total || QUIZ_SIZE) + ', ' + rec.attempts + ' attempt(s).' : 'Not started.';
+      const act = h('button', { type: 'button', class: 'sl-btn sl-pop-act', text: marked ? 'Undo teacher completion' : 'Mark complete (by teacher)' });
+      const cancel = h('button', { type: 'button', class: 'sl-btn sl-pop-cancel', text: 'Close' });
+      const el = h('div', { class: 'sl-pop', role: 'dialog', 'aria-label': m.title + ' for ' + who }, [
+        h('div', { class: 'sl-pop-title', text: who + ' · ' + m.icon + ' ' + m.title }), h('div', { class: 'sl-pop-info', text: info }), act, cancel]);
+      document.body.appendChild(el);
+      const r = opener.getBoundingClientRect(), w = el.offsetWidth, vw = document.documentElement.clientWidth;
+      el.style.left = Math.max(8, Math.min(vw - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+      const below = r.bottom + 6, top = below + el.offsetHeight > window.innerHeight - 8 ? Math.max(8, r.top - el.offsetHeight - 6) : below;
+      el.style.top = top + 'px';
+      const p = { el: el, opener: opener,
+        away: function (e) { if (!el.contains(e.target) && e.target !== opener) closePop(false); },
+        key: function (e) {
+          if (e.key === 'Escape') { e.preventDefault(); closePop(true); }
+          else if (e.key === 'Tab') {                          // keep Tab inside the little menu
+            const f = [act, cancel], i = f.indexOf(document.activeElement);
+            if (e.shiftKey && i <= 0) { e.preventDefault(); cancel.focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); act.focus(); }
+          }
+        },
+        close: function () { closePop(false); } };
+      pop = p;
+      document.addEventListener('mousedown', p.away, true); document.addEventListener('keydown', p.key, true); window.addEventListener('resize', p.close);
+      cancel.addEventListener('click', function () { closePop(true); });
+      act.addEventListener('click', function () {
+        closePop(false);
+        const mark = !marked;
+        const ask = mark
+          ? 'Mark ' + m.title + ' (Module ' + m.num + ') complete for ' + who + '?\n\nThey will be able to open the next module. It shows as ✓ T in your table and does not earn them Tech Bucks.'
+          : 'Undo your completion of ' + m.title + ' (Module ' + m.num + ') for ' + who + '?\n\nIf they never passed the quiz, the module goes back to not passed.';
+        if (!window.confirm(ask)) { try { opener.focus(); } catch (e) {} return; }
+        actNote.textContent = 'Saving…'; actNote.className = 'sl-act-note';
+        saveOverride(String(kid.uid), m, mark).then(function () {
+          say(mark ? who + ': ' + m.title + ' marked complete. They can open the next module the next time they open the lab.' : who + ': teacher completion of ' + m.title + ' undone.');
+          showClass(classId);
+        }, function (err) {
+          console.warn('Sail Car Lab: teacher completion not saved (' + ((err && err.code) || err) + ')');
+          say(failText(err, mark), true);
+          if (err && err.code === 'already') showClass(classId);
+        });
+      });
+      act.focus();
+    }
     function load() {
       const run = ++loads;
       classes = []; ++ticket;
@@ -1750,17 +1871,33 @@
           if (g.failed) anyFailed = true;
           const p = (g.doc && g.doc.modules) || {};
           let n = 0;
+          const ovs = (g.doc && g.doc.overrides && typeof g.doc.overrides === 'object') ? g.doc.overrides : {};
+          const canMark = !!g.doc;               // a student with no progress doc yet (or one this teacher cannot read) has nothing to mark
+          // a cell the teacher can act on becomes a button (keyboard: Tab, then Enter or Space)
+          function cell(cls, title, kids, m, r, o) {
+            const td = h('td', { class: cls + (o ? ' tmark' : ''), title: title });
+            if (!canMark || (r && r.passed && !o)) { kids.forEach(function (c) { td.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); }); return td; }
+            const b = h('button', { type: 'button', class: 'sl-cellbtn', 'aria-haspopup': 'dialog',
+              'aria-label': (k.name || k.email) + ', ' + m.title + ': ' + (o ? 'marked complete by teacher' : r && r.attempts ? 'best ' + (r.best || 0) + ' of ' + (r.total || QUIZ_SIZE) : 'not started') + '. Open actions' }, kids);
+            b.addEventListener('click', function () { openPop(b, k, m, r, o, classId); });
+            td.appendChild(b);
+            return td;
+          }
           const cells = graded.map(function (m) {
-            const r = p[m.id];
-            if (r && r.passed) { n++; return h('td', { class: 'ok', title: 'Best ' + (r.best || 0) + '/' + (r.total || QUIZ_SIZE) + ', ' + (r.attempts || 0) + ' attempt(s)', text: '✓' }); }
-            if (r && r.attempts) return h('td', { class: 'try', title: 'Best ' + (r.best || 0) + '/' + (r.total || QUIZ_SIZE) + ', ' + r.attempts + ' attempt(s)', text: (r.best || 0) + '/' + (r.total || QUIZ_SIZE) });
-            return h('td', { class: 'none', title: g.denied ? 'Not started, or has not opened the lab since the update' : g.failed ? 'Could not load' : null, text: g.failed ? '?' : '·' });
+            const r = p[m.id], o = ovs[m.id] && typeof ovs[m.id] === 'object' ? ovs[m.id] : null;
+            if (r && r.passed) {
+              n++;
+              if (o) return cell('ok', 'Marked complete by ' + (String(o.by || '').toLowerCase() === myEmail ? 'you' : (o.by || 'a teacher')) + '. Best ' + (r.best || 0) + '/' + (r.total || QUIZ_SIZE) + ', ' + (r.attempts || 0) + ' attempt(s)', ['✓', h('span', { class: 'sl-t', text: 'T' })], m, r, o);
+              return cell('ok', 'Best ' + (r.best || 0) + '/' + (r.total || QUIZ_SIZE) + ', ' + (r.attempts || 0) + ' attempt(s)', ['✓'], m, r, null);
+            }
+            if (r && r.attempts) return cell('try', 'Best ' + (r.best || 0) + '/' + (r.total || QUIZ_SIZE) + ', ' + r.attempts + ' attempt(s)', [(r.best || 0) + '/' + (r.total || QUIZ_SIZE)], m, r, null);
+            return cell('none', g.denied ? 'Not started, or has not opened the lab since the update' : g.failed ? 'Could not load' : null, [g.failed ? '?' : '·'], m, r, null);
           });
           tb.appendChild(h('tr', null, [h('td', { text: k.name || k.email })].concat(cells).concat([h('td', { text: n + '/' + graded.length })])));
         });
         t.appendChild(tb);
         table.appendChild(t);
-        table.appendChild(h('p', { class: 'sl-muted', text: '✓ = passed · 3/5 = best score so far (not passed yet) · · = not started. Hover a cell to see attempts.' +
+        table.appendChild(h('p', { class: 'sl-muted', text: '✓ = passed · ✓T = marked complete by a teacher · 3/5 = best score so far (not passed yet) · · = not started. Tap a cell to mark a module complete for that student, or to undo it.' +
           (anyDenied ? ' A student’s progress shows up here after they open the Sail Car Lab once.' : '') }));
         if (anyFailed) retryNote(table, '? = couldn’t load that student — check Wi-Fi and tap Retry.', function () { showClass(classId); });
       }).catch(function (err) {

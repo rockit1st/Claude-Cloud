@@ -205,6 +205,19 @@
     .sl-table td.ok { color: #40e080; font-weight: 900; }
     .sl-table td.try { color: #ffb060; }
     .sl-table td.none { color: #6a5a8a; }
+    .sl-cellbtn { font: inherit; color: inherit; background: none; border: 1px solid transparent; border-radius: 8px; min-width: 40px; min-height: 40px; padding: 2px 8px; cursor: pointer; }
+    .sl-cellbtn:hover { border-color: rgba(0,245,255,0.5); background: rgba(0,245,255,0.08); }
+    .sl-cellbtn:focus-visible { outline: 3px solid #00f5ff; outline-offset: 1px; }
+    .sl-t { display: inline-block; margin-left: 2px; padding: 0 4px; font-size: 0.68rem; line-height: 1.5; border-radius: 4px; background: #40e080; color: #0b0020; vertical-align: 1px; }
+    .sl-act-note { margin: 0 0 10px; min-height: 0; font-size: 0.9rem; color: #40e080; font-weight: 700; }
+    .sl-act-note:empty { display: none; }
+    .sl-act-note.sl-act-bad { color: #ffb060; }
+    .sl-pop { position: fixed; z-index: 150; width: 260px; max-width: calc(100vw - 16px); padding: 12px; border-radius: 12px; background: #1a0035; border: 1px solid #00f5ff; box-shadow: 0 10px 30px rgba(0,0,0,0.6); display: flex; flex-direction: column; gap: 8px; text-align: left; white-space: normal; }
+    .sl-pop-title { font-weight: 800; color: #d8a8ff; font-size: 0.9rem; }
+    .sl-pop-info { font-size: 0.82rem; color: #b0a0d0; }
+    .sl-pop .sl-btn { padding: 10px 12px; min-height: 44px; font-size: 0.88rem; text-align: center; }
+    .sl-pop-act { background: linear-gradient(135deg, #b44fff, #7a20d0); border: none; color: #fff; }
+    .sl-card-teacher { margin-top: 4px; font-size: 0.72rem; color: #9080b0; font-weight: 600; }
 
     #sl-loading { text-align: center; color: #9080b0; padding: 50px 0; }
     footer { text-align: center; padding: 30px; color: rgba(144,128,176,0.4); font-size: 0.8rem; border-top: 1px solid rgba(180,79,255,0.1); }
