@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Scoreboard | Tech Class Hub</title>
+  <title>Leaderboard | Tech Class Hub</title>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -162,7 +162,25 @@
     .theme-toggle { position:fixed; bottom:24px; right:24px; z-index:200; width:50px; height:50px; border-radius:50%; border:1px solid rgba(180,79,255,0.4); background:rgba(20,0,40,0.85); backdrop-filter:blur(10px); cursor:pointer; font-size:1.4rem; display:flex; align-items:center; justify-content:center; transition:transform 0.2s, box-shadow 0.2s; box-shadow:0 4px 18px rgba(0,0,0,0.4); }
     .theme-toggle:hover { transform:scale(1.12); box-shadow:0 6px 28px rgba(180,79,255,0.5); }
     body.light-mode .theme-toggle { background:rgba(255,255,255,0.92); border-color:rgba(180,79,255,0.25); box-shadow:0 4px 18px rgba(180,79,255,0.15); }
-  </style>
+      /* Hallway Leaderboard card (students; sailcar-board.js) */
+    #sl-board { margin-top: 26px; }
+    .sl-lb { padding: 18px; border-radius: 16px; border: 1px solid rgba(240,192,64,0.45); background: rgba(240,192,64,0.06); }
+    .sl-lb-title { font-family: 'Orbitron', sans-serif; font-size: 1rem; color: #f0c040; letter-spacing: 1px; margin-bottom: 12px; }
+    .sl-lb-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 12px; }
+    .sl-lb-bar label { font-weight: 700; color: #c8b8ea; font-size: 0.9rem; }
+    .sl-lb-bar select { min-height: 44px; max-width: 100%; padding: 8px 12px; background: rgba(255,255,255,0.08); color: #f0e6ff; border: 1px solid rgba(255,255,255,0.3); border-radius: 8px; font-family: inherit; font-size: 0.95rem; }
+    .sl-lb-bar select option { background: #1a0035; }
+    .sl-lb-ol { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+    .sl-lb-row { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,0.05); }
+    .sl-lb-row.first { background: rgba(240,192,64,0.16); border: 1px solid rgba(240,192,64,0.5); }
+    .sl-lb-rank { flex: none; width: 2.2em; font-family: 'Orbitron', sans-serif; font-weight: 900; color: #f0c040; text-align: center; }
+    .sl-lb-who { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+    .sl-lb-who b { color: #fff; }
+    .sl-lb-class { font-size: 0.8rem; color: #b0a0d0; }
+    .sl-lb-ft { flex: none; font-weight: 800; color: #00f5ff; white-space: nowrap; }
+    .sl-lb-empty { color: #b0a0d0; }
+
+</style>
 </head>
 <body style="visibility:hidden">
 
@@ -173,7 +191,7 @@
     <a href="measuring.html" class="nav-link">&#128208; Measuring</a>
     <a href="sailboat.html" class="nav-link">&#9973; Sail Cars</a>
     <a href="dashboard.html" class="nav-link">📊 Dashboard</a>
-    <a href="scoreboard.html" class="nav-link active">🏆 Scoreboard</a>
+    <a href="scoreboard.html" class="nav-link active">🏆 Leaderboard</a>
     <a href="classes.html" class="nav-link">👥 Classes</a>
     <a href="tech-bucks.html" class="nav-link">🪙 Tech Bucks</a>
     <a href="avatar.html" class="nav-link">🧑‍🚀 Avatar</a>
@@ -188,12 +206,12 @@
 
 <div class="banner">
   <div class="banner-icon">🏆</div>
-  <div class="banner-title">SCOREBOARD</div>
+  <div class="banner-title">LEADERBOARD</div>
   <div class="banner-sub">Top Scores &bull; All Games &bull; Opted-In Only</div>
 </div>
 
 <div class="content">
-  <div class="breadcrumb"><a href="index.html">← Hub</a> / Scoreboard</div>
+  <div class="breadcrumb"><a href="index.html">← Hub</a> / Leaderboard</div>
 
   <div class="period-filter" id="class-filter">
     <span class="period-label">Class:</span>
@@ -215,11 +233,13 @@
       <input type="number" id="tp-streak" placeholder="Best streak" />
     </div>
     <div class="tp-actions">
-      <button class="tp-save" id="tp-save" onclick="saveEntry()">Add to Scoreboard</button>
+      <button class="tp-save" id="tp-save" onclick="saveEntry()">Add to Leaderboard</button>
       <button class="tp-cancel" id="tp-cancel" onclick="cancelEdit()" style="display:none">Cancel Edit</button>
       <span class="tp-msg" id="tp-msg"></span>
     </div>
   </div>
+
+  <div id="sl-board" style="display:none"></div>
 
   <div id="scoreboard-content">
     <div class="loading-state"><span class="loading-dot">⏳</span> Loading scores...</div>
@@ -237,6 +257,7 @@
 <script src="auth.js"></script>
 <script src="teacher-role.js"></script>
 <script src="student-classes.js"></script>
+<script src="sailcar-grades-logic.js"></script>
 <script>
   const GAMES = [
     { key: 'inclinometer', label: 'Inclinometer', icon: '📐' },
@@ -487,7 +508,7 @@
   function deleteEntry(id) {
     const row = allScores.find(function(s) { return s.id === id; });
     const who = row ? (row.name || 'this entry') : 'this entry';
-    if (!confirm('Remove ' + who + ' from the scoreboard? This cannot be undone.')) return;
+    if (!confirm('Remove ' + who + ' from the leaderboard? This cannot be undone.')) return;
     firebase.firestore().collection('game-results').doc(id).delete()
       .catch(function(e) { console.error(e); alert('Delete failed: ' + e.message); });
   }
@@ -498,7 +519,7 @@
     document.getElementById('tp-class').value = '';
     document.getElementById('tp-score').value = '';
     document.getElementById('tp-streak').value = '';
-    document.getElementById('tp-save').textContent = 'Add to Scoreboard';
+    document.getElementById('tp-save').textContent = 'Add to Leaderboard';
     document.getElementById('tp-cancel').style.display = 'none';
     document.getElementById('tp-title-mode').textContent = '';
   }
@@ -528,5 +549,6 @@
     });
   });
 </script>
+<script src="sailcar-board.js"></script>
 </body>
 </html>
