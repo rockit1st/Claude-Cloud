@@ -319,7 +319,7 @@
     <a href="measuring.html" class="nav-link active">&#128208; Measuring</a>
     <a href="sailboat.html" class="nav-link">&#9973; Sail Cars</a>
     <a href="dashboard.html" class="nav-link">📊 Dashboard</a>
-    <a href="scoreboard.html" class="nav-link">🏆 Scoreboard</a>
+    <a href="scoreboard.html" class="nav-link">🏆 Leaderboard</a>
     <a href="classes.html" class="nav-link">👥 Classes</a>
     <a href="tech-bucks.html" class="nav-link">🪙 Tech Bucks</a>
     <a href="avatar.html" class="nav-link">🧑‍🚀 Avatar</a>
@@ -434,7 +434,7 @@
     <div class="post-popup" id="post-popup">
       <div class="pp-answer" id="pp-answer"></div>
       <div class="pp-streak" id="pp-streak"></div>
-      <div class="pp-sub" id="pp-sub">Add your score to the class scoreboard?</div>
+      <div class="pp-sub" id="pp-sub">Add your score to the class leaderboard?</div>
       <button class="pp-post" id="pp-post" onclick="postFromPopup()">📊 POST MY SCORE</button>
       <button class="pp-keep" id="pp-keep" onclick="closePostPopup()">Keep playing →</button>
     </div>
@@ -805,7 +805,7 @@
   function showPostPopup(context) {
     document.getElementById('pp-answer').textContent = context === 'gameover' ? '💔 Out of hearts!' : '🏁 Nice run!';
     document.getElementById('pp-streak').textContent = 'You scored ' + score + '  •  🔥 Best streak: ' + bestStreak;
-    document.getElementById('pp-sub').textContent = 'Add your score to the class scoreboard?';
+    document.getElementById('pp-sub').textContent = 'Add your score to the class leaderboard?';
     const pb = document.getElementById('pp-post');
     pb.style.display = ''; pb.disabled = false; pb.textContent = '📊 POST MY SCORE';
     document.getElementById('pp-keep').textContent = 'Play Again';
@@ -816,7 +816,7 @@
   function postFromPopup() {
     if (window.saveScore) window.saveScore('ruler-game', { score, streak: bestStreak, mode, difficulty, inputMode, result: 'posted' }, true);
     document.getElementById('pp-answer').textContent = '';
-    document.getElementById('pp-streak').textContent = '✓ Posted to the scoreboard!';
+    document.getElementById('pp-streak').textContent = '✓ Posted to the leaderboard!';
     document.getElementById('pp-sub').textContent = 'Your score is on the class leaderboard.';
     document.getElementById('pp-post').style.display = 'none';
   }
