@@ -462,7 +462,7 @@
   // outside the drawn edge a lash starts (a closed wink arc is a thick stroke, so its lashes start a little outside it).
   // Each lash is a thin curved stroke that leaves the eyelid along its normal and curls up and out; the lid line and
   // the outer flick are what stay readable at thumbnail size. Robots, aliens and the golden robot get a darker tone of their own colour.
-  var LASH_INK = { 'skin-alien': '#1b4a2b', 'skin-robot': '#2a3341', 'skin-gold': '#6b4708' };
+  var LASH_INK = { 'skin-alien': '#1b4a2b', 'skin-robot': '#2a3341', 'skin-gold': '#593a05' };
   var LASH_STYLE = {
     // lid = width of the thin liner along the lid (0 = none), w = lash width, k = how much each lash curls, l = [angle, length] of each lash
     'lashes-natural': { lid: 0.7, w: 0.85, k: 0.8, l: [[6, 2.5], [30, 2.8], [56, 2.4]] },
@@ -478,7 +478,7 @@
   // a star eye (r 5.8 like faceSvg's star): the lashes grow from its upper outline, outer tip first
   function lashStar(cx, cy, sgn) {
     var P = [[-5.5, -1.8], [-2.1, -1.5], [0, -5.8], [2.1, -1.5], [5.5, -1.8]];
-    return { f: function (a) { var t = Math.min(3.999, Math.max(0, a / 45)), i = Math.floor(t), u = t - i; return [cx - sgn * (P[i][0] + (P[i + 1][0] - P[i][0]) * u), cy + P[i][1] + (P[i + 1][1] - P[i][1]) * u]; }, c: [cx, cy], o: 0.15, sgn: sgn, star: true };
+    return { f: function (a) { var t = Math.min(3.999, Math.max(0, a / 36)), i = Math.floor(t), u = t - i; return [cx - sgn * (P[i][0] + (P[i + 1][0] - P[i][0]) * u), cy + P[i][1] + (P[i + 1][1] - P[i][1]) * u]; }, c: [cx, cy], o: 0.15, sgn: sgn, star: true };
   }
   // the two eyes of a face, left then right: the same numbers as faceSvg uses
   function eyeShapes(face, robotish) {
@@ -489,12 +489,12 @@
     return [face === 'face-wink' ? lashArc(37, 51.4, 41, 46.4, 45, 51.4, -1) : lashEll(41, 50.4, 3.1 * k, 3.7 * k, -1, -0.1), lashEll(59, 50.4, 3.1 * k, 3.7 * k, 1, -0.1)];
   }
   function r1(v) { return Math.round(v * 10) / 10; }
-  // px = how many drawing units one screen pixel is (a 40px avatar: 2.5): small pictures get fewer, slightly heavier strokes
+  // px = how many drawing units one screen pixel is (a 40px avatar: 2.5; the Moon Mission helmet, which asks for no size: about 2.7): small pictures get fewer, heavier strokes
   function lashSvg(id, face, skin, robotish, px) {
     var st = has(LASH_STYLE, id) ? LASH_STYLE[id] : null;
     if (!st) return '';
     var small = px > 1.7, ink = has(LASH_INK, skin) ? LASH_INK[skin] : '#17100c', out = '', i;
-    var boost = Math.max(1, Math.min(2.2, px * 0.55)), lw = r1(st.w * boost * 10) / 10, lid = st.lid ? r1(Math.max(st.lid, small ? 0.45 * px : 0) * 10) / 10 : 0;
+    var boost = Math.max(1, Math.min(2.2, px * 0.6)), lw = r1(st.w * boost * 10) / 10, lid = st.lid ? r1(Math.max(st.lid, small ? 0.45 * px : 0) * 10) / 10 : 0;
     eyeShapes(face, robotish).forEach(function (sh) {
       var d = '', ld = '', pts = [];
       // the lid line (not on a closed eye: the closed eye is itself a line)
@@ -503,12 +503,13 @@
       }
       st.l.forEach(function (L, idx) {
         if (small && idx % 2 === 1) return;                 // thumbnails keep every other lash
+        if (sh.star && L[0] > 66) return;                   // a star eye keeps its lashes on the outer half
         var a = L[0], len = L[1], p = sh.f(a), p1 = sh.f(a - 2), p2 = sh.f(a + 2), tx = p2[0] - p1[0], ty = p2[1] - p1[1], tl = Math.sqrt(tx * tx + ty * ty) || 1;
         var nx = ty / tl, ny = -tx / tl;
         if ((p[0] - sh.c[0]) * nx + (p[1] - sh.c[1]) * ny < 0) { nx = -nx; ny = -ny; }
         var sx = p[0] + nx * sh.o, sy = p[1] + ny * sh.o;
         var dx = sh.sgn * 0.74, dy = -0.67;                 // the curl goes up and out
-        var len2 = (small ? len * 0.9 : len) * (sh.star ? 0.8 : 1);
+        var len2 = (small ? len * 0.9 : len) * (sh.star ? 0.9 : 1);
         var qx = sx + nx * len2 * 0.62, qy = sy + ny * len2 * 0.62;
         var ex = sx + nx * len2 * 0.78 + dx * len2 * st.k * 0.7, ey = sy + ny * len2 * 0.78 + dy * len2 * st.k * 0.7;
         d += 'M' + r1(sx) + ' ' + r1(sy) + 'Q' + r1(qx) + ' ' + r1(qy) + ' ' + r1(ex) + ' ' + r1(ey);
@@ -798,10 +799,10 @@
     if (isHijab(n.hat)) {
       // a hijab (the only hat that is drawn here): the same scarf as the shop, over the face and the outfit, and no hair at all. The picture is
       // zoomed out a little (90 x 85 units around the same centre, drawn at the same pixel size) so the fabric ring fits inside a round visor.
-      var hin = '<g stroke-linejoin="round" stroke-linecap="round">' + bodySvg(n.skin, n.hair, n.hat, n.outfit, n.haircolor) + faceSvg(n.face, robotish) + lashSvg(n.lashes, n.face, n.skin, robotish, 90 / w) + HAT[n.hat] + '</g>';
+      var hin = '<g stroke-linejoin="round" stroke-linecap="round">' + bodySvg(n.skin, n.hair, n.hat, n.outfit, n.haircolor) + faceSvg(n.face, robotish) + lashSvg(n.lashes, n.face, n.skin, robotish, size ? 90 / w : 3.4) + HAT[n.hat] + '</g>';
       return '<svg xmlns="' + NS + '" viewBox="5 2.5 90 85" width="' + w + '" height="' + Math.round(w * 68 / 72) + '">' + finishMarkup(hin) + '</svg>';
     }
-    var inner = '<g stroke-linejoin="round" stroke-linecap="round">' + bodySvg(n.skin, n.hair, null, n.outfit, n.haircolor) + faceSvg(n.face, robotish) + lashSvg(n.lashes, n.face, n.skin, robotish, 72 / w) + '</g>';
+    var inner = '<g stroke-linejoin="round" stroke-linecap="round">' + bodySvg(n.skin, n.hair, null, n.outfit, n.haircolor) + faceSvg(n.face, robotish) + lashSvg(n.lashes, n.face, n.skin, robotish, size ? 72 / w : 2.7) + '</g>';
     return '<svg xmlns="' + NS + '" viewBox="14 12 72 68" width="' + w + '" height="' + Math.round(w * 68 / 72) + '">' + finishMarkup(inner) + '</svg>';
   }
   function petSvg(petId, size) {
