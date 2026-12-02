@@ -56,6 +56,38 @@
     .sl-card.passed .sl-card-status { color: #40e080; }
     .sl-card.locked .sl-card-status { color: #9080b0; }
 
+    /* "My group" box under the module grid (students only; sailcar-teams.js) */
+    #sl-teams { display: none; margin-top: 22px; }
+    .sl-team { background: rgba(0,245,255,0.05); border: 1px solid rgba(0,245,255,0.35); border-radius: 16px; padding: 18px; }
+    .sl-team-title { font-family: 'Orbitron', sans-serif; font-size: 1.05rem; color: #00f5ff; letter-spacing: 1px; margin-bottom: 10px; }
+    .sl-team-sub { font-size: 1.05rem; color: #f0e6ff; margin-bottom: 10px; }
+    .sl-team-help { color: #c8b8ea; font-size: 0.98rem; line-height: 1.5; margin: 8px 0; }
+    .sl-team-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .sl-team-row .sl-btn, .sl-team-leave { min-height: 44px; font-size: 1rem; }
+    .sl-team-box { border: 1px solid rgba(180,79,255,0.35); background: rgba(180,79,255,0.06); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+    .sl-team-box.new { border-color: #40e080; background: rgba(64,224,128,0.08); }
+    .sl-team-class { font-size: 0.8rem; letter-spacing: 1px; color: #9080b0; text-transform: uppercase; }
+    .sl-team-name { font-weight: 800; font-size: 1.2rem; color: #fff; margin-bottom: 6px; overflow-wrap: anywhere; }
+    .sl-team-coderow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+    .sl-team-codelbl { color: #c8b8ea; font-weight: 700; }
+    .sl-team-code { font-family: 'Orbitron', monospace; font-size: clamp(2.2rem, 11vw, 3.2rem); font-weight: 900; letter-spacing: 0.3em; color: #f0c040; padding: 2px 4px 2px 12px; border: 2px dashed rgba(240,192,64,0.6); border-radius: 12px; line-height: 1.15; }
+    .sl-team-who { margin-top: 8px; color: #e0d6f5; }
+    .sl-team-wholbl { font-weight: 700; color: #c8b8ea; }
+    .sl-team-members { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .sl-team-members li { padding: 4px 12px; border-radius: 99px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); overflow-wrap: anywhere; }
+    .sl-team-leave { margin-top: 12px; border-color: rgba(255,120,120,0.5); color: #ffb0b0; }
+    .sl-team-lock { margin-top: 10px; font-weight: 700; color: #ffd9a8; }
+    .sl-team-form { display: flex; flex-direction: column; gap: 6px; max-width: 420px; }
+    .sl-team-form label { font-weight: 700; color: #c8b8ea; margin-top: 6px; }
+    .sl-team-form input, .sl-team-form select { min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(180,79,255,0.5); background: rgba(255,255,255,0.08); color: #f0e6ff; font-family: inherit; font-size: 1.05rem; width: 100%; }
+    .sl-team-form select option { background: #1a0035; color: #f0e6ff; }
+    .sl-team-form input[aria-invalid="true"] { border-color: #ff5a5a; }
+    .sl-team-codein { font-family: 'Orbitron', monospace; font-size: 1.6rem !important; letter-spacing: 0.3em; text-transform: uppercase; max-width: 240px; }
+    .sl-team-msg:empty { display: none; }
+    .sl-team-msg { margin-top: 8px; padding: 9px 12px; border-radius: 10px; font-weight: 700; font-size: 1rem; }
+    .sl-team-msg.bad { background: rgba(255,90,90,0.12); border-left: 4px solid #ff5a5a; color: #ffc0c0; }
+    .sl-team-msg.good { background: rgba(64,224,128,0.1); border-left: 4px solid #40e080; color: #b8f5d0; }
+
     /* module player */
     #sl-module { display: none; }
     .sl-mod-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
@@ -261,7 +293,7 @@
 <div class="content">
   <div class="breadcrumb"><a href="index.html">← Hub</a> / <a href="sailboat.html">Sail Cars</a> / Sail Car Lab</div>
   <div id="sl-loading">Loading your progress…</div>
-  <div id="sl-hub-wrap" style="display:none"><div id="sl-hub"></div></div>
+  <div id="sl-hub-wrap" style="display:none"><div id="sl-hub"></div><div id="sl-teams"></div></div>
   <div id="sl-module" role="region" aria-label="Module"></div>
   <div id="sl-teacher"></div>
 </div>
@@ -283,6 +315,7 @@
 <script src="sailcar-m5.js"></script>
 <script src="sailcar-m6.js"></script>
 <script src="sailcar-studio.js"></script>
+<script src="sailcar-teams.js"></script>
 <script>
   firebase.auth().onAuthStateChanged(function (user) {
     if (!user || (user.email || '').split('@')[1] !== ALLOWED_DOMAIN || window.__slStarted) return;
