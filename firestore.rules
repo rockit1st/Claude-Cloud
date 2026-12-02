@@ -130,7 +130,8 @@
 //   group by its code (the code is the secret); only a query for your own groups (members array-contains you) or
 //   the class teacher's query (classId == X) may LIST. A student in the class may join (add exactly themselves at
 //   the end, 3 at most) or leave (remove exactly themselves and their own name) while the group is not locked; the
-//   last member may delete it. The class's teacher and the owner may rename, lock, remove members and delete.
+//   last member may delete it. The class's teacher and the owner may make a group (0 to 3 students they pick from
+//   the roster; the rules do not check each one is enrolled), rename, lock, add or remove members and delete.
 //   The page imports groups into sailcar_grades (key 't' + code); this collection never holds runs or points.
 //   LIMITS: one group per student per class is kept by the page only; a lock is per group, so a student who is in
 //   no group can still make a new one after the teacher locks (the teacher can lock again or delete it).
@@ -1161,10 +1162,12 @@ service cloud.firestore {
       allow get: if signedIn();
       // students: only a query for their own groups (where members array-contains my uid); the class's teacher: where classId == X
       allow list: if signedIn() && (request.auth.uid in resource.data.members || mayGrade(resource.data.classId));
+      // a student makes a group with only themselves in it; the class's teacher (or the owner) may make one with 0 to 3 students
       allow create: if signedIn() && code.matches('^[A-HJKMNP-Z2-9]{4}$') && teamShape(code)
-                    && request.resource.data.members == [request.auth.uid] && request.resource.data.createdBy == request.auth.uid
-                    && request.resource.data.locked == false && request.resource.data.createdAt == request.time
-                    && inClass(request.resource.data.classId);
+                    && request.resource.data.createdBy == request.auth.uid && request.resource.data.createdAt == request.time
+                    && ((request.resource.data.members == [request.auth.uid] && request.resource.data.locked == false
+                         && inClass(request.resource.data.classId))
+                        || mayGrade(request.resource.data.classId));
       allow update: if signedIn() && teamShape(code)
                     && (teamJoinLeave()
                         || (mayGrade(resource.data.classId)
