@@ -908,9 +908,13 @@ service cloud.firestore {
     // avatars/{uid} = {uid, equipped: {slot: itemId, outfitcolor?: 'outfitcolor-<colour>'}, updatedAt}. Any signed-in school account reads;
     // only the student writes their own, with items they may wear.
     // one item in one slot: the right slot, in the catalog, and free or bought. tbl = the price table of
-    // that one slot (prices_<slot>, passed in by validAvatar: it must be the table of the slot named).
+    // that one slot (prices_<slot>, passed in by validAvatar: it must be the table of the slot named). The
+    // table holds only that slot's own ids, so the lookup alone keeps an item in its slot and in the catalog:
+    // any other string (another slot's id, a made-up id, free text) gets -1 and is refused. (There used to be a
+    // pattern check here as well, '^' + slot + '-[a-z]+$'; it repeated what the table already guarantees and
+    // cost expressions that a thirteen-key avatar with outfitcolor needs. `slot` is still used by mayWear.)
     function wearable(uid, slot, v, tbl) {
-      return v is string && v.matches('^' + slot + '-[a-z]+$') && paidOrFree(uid, v, tbl.get(v, -1));
+      return v is string && paidOrFree(uid, v, tbl.get(v, -1));
     }
     // p = the item's price in its slot's table (-1 = not in the catalog): free, or bought (the purchase document exists, or is created in the same batch)
     function paidOrFree(uid, v, p) {

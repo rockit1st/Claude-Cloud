@@ -1114,7 +1114,9 @@
     modules.sort(function (a, b) { return (a.num || 99) - (b.num || 99); });
   }
   function unlocked(i) {
-    if (state.isTeacher || i === 0) return true;
+    if (state.isTeacher) return true;
+    if (modules[i] && modules[i].closed) return false;      // closed by the teacher for now (students only)
+    if (i === 0) return true;
     const prev = modules[i - 1];
     return prev && (prev.noQuiz ? true : progress.passed(prev.id)) && unlocked(i - 1);
   }
@@ -1272,8 +1274,9 @@
       card.appendChild(h('div', { class: 'sl-card-icon', text: open ? m.icon : '🔒' }));
       card.appendChild(h('div', { class: 'sl-card-title', text: m.title }));
       card.appendChild(h('div', { class: 'sl-card-blurb', text: m.blurb || '' }));
-      card.appendChild(h('div', { class: 'sl-card-status', text: passed ? '✓ Passed' + (progress.override(m.id) && !(rec.best >= Math.ceil((rec.total || QUIZ_SIZE) * PASS_COUNT / QUIZ_SIZE)) ? '' : ' (' + rec.best + '/' + (rec.total || QUIZ_SIZE) + ')') : open ? (rec && rec.attempts ? 'Best score ' + rec.best + '/' + (rec.total || QUIZ_SIZE) + '. Try again!' : (m.minutes ? 'About ' + m.minutes + ' min' : 'Start')) : 'Pass module ' + (m.num - 1) + ' to open this' }));
+      card.appendChild(h('div', { class: 'sl-card-status', text: passed ? '✓ Passed' + (progress.override(m.id) && !(rec.best >= Math.ceil((rec.total || QUIZ_SIZE) * PASS_COUNT / QUIZ_SIZE)) ? '' : ' (' + rec.best + '/' + (rec.total || QUIZ_SIZE) + ')') : open ? (rec && rec.attempts ? 'Best score ' + rec.best + '/' + (rec.total || QUIZ_SIZE) + '. Try again!' : (m.minutes ? 'About ' + m.minutes + ' min' : 'Start')) : m.closed ? '' : 'Pass module ' + (m.num - 1) + ' to open this' }));
       if (passed && progress.override(m.id)) card.appendChild(h('div', { class: 'sl-card-teacher', text: 'Marked complete by your teacher' }));
+      if (m.closed) card.appendChild(h('div', { class: 'sl-card-teacher', text: state.isTeacher ? 'Closed to students for now' : 'Closed for now' }));
       if (open) card.addEventListener('click', function () { navigate(i, 0, { push: true }); });
       grid.appendChild(card);
     });
