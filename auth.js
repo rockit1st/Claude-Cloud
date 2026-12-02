@@ -22,7 +22,7 @@ firebase.auth().onAuthStateChanged(function (user) {
     return;
   }
 
-  const domain = user.email.split("@")[1];
+  const domain = String(user.email || "").split("@").pop().toLowerCase();
   if (domain !== ALLOWED_DOMAIN) {
     firebase.auth().signOut().then(function () {
       window.location.replace("login.html?error=domain");

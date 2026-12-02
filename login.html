@@ -182,23 +182,33 @@
   // If already logged in with the right domain, go straight to index
   firebase.auth().onAuthStateChanged(function (user) {
     if (user) {
-      const domain = user.email.split("@")[1];
+      const domain = String(user.email || "").split("@").pop().toLowerCase();
       if (domain === ALLOWED_DOMAIN) {
         window.location.replace("index.html");
       } else {
+        var who = user.email || "another account";
         firebase.auth().signOut();
-        showError("Only @hhh.k12.ny.us Google accounts are allowed.");
+        showError("You signed in as " + who + ". Only @hhh.k12.ny.us school accounts are allowed. Press Sign in and choose your school account.");
       }
     }
   });
 
   function signInWithGoogle() {
     const provider = new firebase.auth.GoogleAuthProvider();
-    provider.setCustomParameters({ hd: ALLOWED_DOMAIN });
+    // select_account: always ask which account, so a personal Gmail on the same Chromebook is not picked by itself
+    provider.setCustomParameters({ hd: ALLOWED_DOMAIN, prompt: "select_account" });
     firebase.auth().signInWithPopup(provider).catch(function (err) {
-      if (err.code !== "auth/popup-closed-by-user") {
-        showError("Sign-in failed. Please try again.");
-      }
+      var code = (err && err.code) || "unknown";
+      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return;
+      var why = {
+        "auth/popup-blocked": "The sign-in window was blocked. Allow pop-ups for this site, then try again.",
+        "auth/user-disabled": "This account is turned off on this site. Show this message to your teacher.",
+        "auth/network-request-failed": "No internet connection. Check the Wi-Fi, then try again.",
+        "auth/web-storage-unsupported": "This browser is blocking sign-in. Try a normal (not incognito) Chrome window.",
+        "auth/too-many-requests": "Too many tries. Wait a few minutes, then try again."
+      }[code] || "Sign-in failed. Please try again.";
+      // the code helps the teacher find out what went wrong
+      showError(why + " (Code: " + code.replace("auth/", "") + ")");
     });
   }
 
