@@ -123,13 +123,13 @@
 // (old pages never touch these two collections). New pages, old rules: the grades page says it is not ready
 // and nothing is saved; the students' Hallway Leaderboard card stays hidden.
 // STUDENT GROUPS (the "My group" box on the Sail Car Lab hub):
-//   sailcar_teams/{code} = {code, classId, className, name, members: [uid <= 4], memberNames: [first name <= 40],
+//   sailcar_teams/{code} = {code, classId, className, name, members: [uid <= 3], memberNames: [first name <= 40],
 //                           createdBy, createdAt, updatedAt, locked}
 //   code is 4 characters from A-Z and 2-9 without 0 O 1 I L, and is the doc id. A student in the class makes one
 //   with only themselves in it (create only: an existing code is never overwritten). Anyone signed in may GET a
 //   group by its code (the code is the secret); only a query for your own groups (members array-contains you) or
 //   the class teacher's query (classId == X) may LIST. A student in the class may join (add exactly themselves at
-//   the end, 4 at most) or leave (remove exactly themselves and their own name) while the group is not locked; the
+//   the end, 3 at most) or leave (remove exactly themselves and their own name) while the group is not locked; the
 //   last member may delete it. The class's teacher and the owner may rename, lock, remove members and delete.
 //   The page imports groups into sailcar_grades (key 't' + code); this collection never holds runs or points.
 //   LIMITS: one group per student per class is kept by the page only; a lock is per group, so a student who is in
@@ -1136,7 +1136,7 @@ service cloud.firestore {
              && d.keys().hasAll(['code', 'classId', 'className', 'name', 'members', 'memberNames', 'createdBy', 'createdAt', 'updatedAt', 'locked'])
              && d.code == code && d.classId is string && d.className is string && d.className.size() <= 60
              && d.name is string && d.name.size() >= 1 && d.name.size() <= 30
-             && d.members is list && d.members.size() <= 4 && d.members.toSet().size() == d.members.size()
+             && d.members is list && d.members.size() <= 3 && d.members.toSet().size() == d.members.size()
              && n is list && n.size() == d.members.size()
              && (n.size() < 1 || (n[0] is string && n[0].size() <= 40)) && (n.size() < 2 || (n[1] is string && n[1].size() <= 40))
              && (n.size() < 3 || (n[2] is string && n[2].size() <= 40)) && (n.size() < 4 || (n[3] is string && n[3].size() <= 40))
@@ -1151,7 +1151,7 @@ service cloud.firestore {
       let p = o.memberNames.concat(['']);
       return d.diff(o).affectedKeys().hasOnly(['members', 'memberNames', 'updatedAt'])
              && o.locked == false && inClass(o.classId)
-             && ((!(me in o.members) && i < 4 && d.members == o.members.concat([me]) && d.memberNames[0:i] == o.memberNames)
+             && ((!(me in o.members) && i < 3 && d.members == o.members.concat([me]) && d.memberNames[0:i] == o.memberNames)
                  || ((me in o.members) && d.members == o.members.removeAll([me])
                      && ((o.members[0] == me && d.memberNames == p[1:i])
                          || (i > 1 && o.members[1] == me && d.memberNames == p[0:1].concat(p[2:i]))

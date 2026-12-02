@@ -1,6 +1,6 @@
 // The "My group" box on the Sail Car Lab hub (students only).
 //
-// Students make their own sail car group (up to 4) and their partners join it with a 4-character code.
+// Students make their own sail car group (up to 3) and their partners join it with a 4-character code.
 // Data: sailcar_teams/{code} (see firestore.rules, "STUDENT GROUPS"). The teacher brings the groups into the
 // performance grades on sailcar-grades.html; nothing here ever shows runs or points.
 // One group per student per class is kept here (the rules cannot check it).
@@ -9,7 +9,7 @@
 (function () {
   var ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';     // no 0 O 1 I L: easy to read off a screen
   var CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4}$/;
-  var MAX_MEMBERS = 4, NAME_MAX = 30;
+  var MAX_MEMBERS = 3, NAME_MAX = 30;
   // a small list of words a group name may not contain (checked without spaces, dots or look-alike numbers)
   // (parts are found anywhere, even inside a longer word; words only on their own, so "Grass" or "Peacock Racers" are fine)
   var BAD_PARTS = ['fuck', 'shit', 'bitch', 'cunt', 'pussy', 'nigg', 'faggot', 'slut', 'whore', 'porn', 'penis', 'vagina',

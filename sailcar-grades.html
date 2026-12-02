@@ -205,7 +205,7 @@
 
         <div id="teams-sec" class="no-print">
           <div class="sechead"><h2 id="h-teams">Student groups</h2><span class="muted" id="team-count"></span></div>
-          <p class="muted" style="margin-bottom:10px">Students can make their own groups (up to 4) on the Sail Car Lab page and share a 4-letter group code. Press “Add to my groups” to bring them into Groups and runs below. Runs you already entered stay. Lock the groups when they are final, so students cannot join or leave.</p>
+          <p class="muted" style="margin-bottom:10px">Students can make their own groups (up to 3) on the Sail Car Lab page and share a 4-letter group code. Press “Add to my groups” to bring them into Groups and runs below. Runs you already entered stay. Lock the groups when they are final, so students cannot join or leave.</p>
           <div class="toolbar">
             <button type="button" class="btn" id="team-import">Add to my groups</button>
             <button type="button" class="btn" id="team-lock">Lock groups</button>
@@ -500,7 +500,7 @@ function loadTeams(id) {
   return db.collection('sailcar_teams').where('classId', '==', id).get().then(function (snap) {
     c.teams = snap.docs.map(function (d) {
       var x = d.data() || {};
-      return { code: d.id, name: G.cleanName(x.name) || 'Group', members: (Array.isArray(x.members) ? x.members : []).filter(function (u) { return typeof u === 'string' && u; }).slice(0, 4),
+      return { code: d.id, name: G.cleanName(x.name) || 'Group', members: (Array.isArray(x.members) ? x.members : []).filter(function (u) { return typeof u === 'string' && u; }).slice(0, 3),
         memberNames: Array.isArray(x.memberNames) ? x.memberNames.map(function (n) { return String(n).slice(0, 40); }) : [], locked: x.locked === true };
     }).sort(function (a, b) { return a.name.localeCompare(b.name) || (a.code < b.code ? -1 : 1); });
     if (cur === id) renderTeams();
