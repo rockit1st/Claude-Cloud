@@ -758,6 +758,12 @@ service cloud.firestore {
     function mayWearLashes(e) {
       return !('lashes' in e) || (e.lashes is string && e.lashes.matches('^lashes-(none|natural|long|bold)$'));
     }
+    // outfitcolor: not a slot and not an item (no price, no table): the colour of the outfit, free for anyone who may wear
+    // the outfit. One fixed pattern (the same ids as OUTFIT_COLORS in avatar.js; a test checks they agree), so no free text
+    // is ever stored and the check costs only a few expressions.
+    function mayWearColor(e) {
+      return !('outfitcolor' in e) || (e.outfitcolor is string && e.outfitcolor.matches('^outfitcolor-(original|red|orange|yellow|green|teal|blue|purple|pink|black|white)$'));
+    }
     function mayWearHat(uid, e) {
       return !('hat' in e) || wearable(uid, 'hat', e.hat, e.hat is string && e.hat.matches('^hat-hijab[a-z]*$') ? prices_hijab() : prices_hat());
     }
@@ -899,12 +905,16 @@ service cloud.firestore {
     }
 
     // ── Avatars (stage B) ──
-    // avatars/{uid} = {uid, equipped: {slot: itemId}, updatedAt}. Any signed-in school account reads;
+    // avatars/{uid} = {uid, equipped: {slot: itemId, outfitcolor?: 'outfitcolor-<colour>'}, updatedAt}. Any signed-in school account reads;
     // only the student writes their own, with items they may wear.
     // one item in one slot: the right slot, in the catalog, and free or bought. tbl = the price table of
-    // that one slot (prices_<slot>, passed in by validAvatar: it must be the table of the slot named).
+    // that one slot (prices_<slot>, passed in by validAvatar: it must be the table of the slot named). The
+    // table holds only that slot's own ids, so the lookup alone keeps an item in its slot and in the catalog:
+    // any other string (another slot's id, a made-up id, free text) gets -1 and is refused. (There used to be a
+    // pattern check here as well, '^' + slot + '-[a-z]+$'; it repeated what the table already guarantees and
+    // cost expressions that a thirteen-key avatar with outfitcolor needs. `slot` is still used by mayWear.)
     function wearable(uid, slot, v, tbl) {
-      return v is string && v.matches('^' + slot + '-[a-z]+$') && paidOrFree(uid, v, tbl.get(v, -1));
+      return v is string && paidOrFree(uid, v, tbl.get(v, -1));
     }
     // p = the item's price in its slot's table (-1 = not in the catalog): free, or bought (the purchase document exists, or is created in the same batch)
     function paidOrFree(uid, v, p) {
@@ -920,8 +930,8 @@ service cloud.firestore {
              && d.keys().hasAll(['uid', 'equipped', 'updatedAt'])
              && d.uid == uid && d.updatedAt == request.time
              && e is map
-             && e.keys().hasOnly(['skin', 'hair', 'haircolor', 'face', 'lashes', 'outfit', 'hat', 'gear', 'pet', 'back', 'fx', 'bg'])
-             && mayWearLashes(e)
+             && e.keys().hasOnly(['skin', 'hair', 'haircolor', 'face', 'lashes', 'outfit', 'hat', 'gear', 'pet', 'back', 'fx', 'bg', 'outfitcolor'])
+             && mayWearLashes(e) && mayWearColor(e)
              && mayWear(uid, e, 'skin', prices_skin()) && mayWear(uid, e, 'hair', prices_hair()) && mayWear(uid, e, 'haircolor', prices_haircolor()) && mayWear(uid, e, 'face', prices_face())
              && mayWear(uid, e, 'outfit', prices_outfit()) && mayWearHat(uid, e) && mayWear(uid, e, 'gear', prices_gear()) && mayWear(uid, e, 'pet', prices_pet())
              && mayWear(uid, e, 'back', prices_back()) && mayWear(uid, e, 'fx', prices_fx()) && mayWear(uid, e, 'bg', prices_bg());

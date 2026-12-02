@@ -920,6 +920,7 @@
     icon: '🏁',
     blurb: 'Design your own car. Test it in the simulator. Then race it in the real hallway!',
     noQuiz: true,
+    closed: true,                 // closed to students for now (the teacher can still open it); delete this line to reopen
     steps: [
       { title: 'Design your car',
         job: 'Design a car that will not tip over or get stuck.',

@@ -1114,7 +1114,9 @@
     modules.sort(function (a, b) { return (a.num || 99) - (b.num || 99); });
   }
   function unlocked(i) {
-    if (state.isTeacher || i === 0) return true;
+    if (state.isTeacher) return true;
+    if (modules[i] && modules[i].closed) return false;      // closed by the teacher for now (students only)
+    if (i === 0) return true;
     const prev = modules[i - 1];
     return prev && (prev.noQuiz ? true : progress.passed(prev.id)) && unlocked(i - 1);
   }
@@ -1267,13 +1269,17 @@
     const grid = h('div', { class: 'sl-grid' });
     modules.forEach(function (m, i) {
       const open = unlocked(i), rec = progress.get(m.id), passed = progress.passed(m.id);
-      const card = h('button', { type: 'button', class: 'sl-card' + (open ? '' : ' locked') + (passed ? ' passed' : ''), disabled: !open, 'aria-label': 'Module ' + m.num + ': ' + m.title + (open ? '' : ' (locked)') });
+      const card = h('button', { type: 'button', class: 'sl-card' + (open ? '' : ' locked') + (passed ? ' passed' : '') + (m.closed ? ' closed' : ''), disabled: !open, 'aria-label': 'Module ' + m.num + ': ' + m.title + (m.closed ? ' (under construction)' : open ? '' : ' (locked)') });
       card.appendChild(h('div', { class: 'sl-card-num', text: m.noQuiz ? 'FINAL' : 'MODULE ' + m.num }));
       card.appendChild(h('div', { class: 'sl-card-icon', text: open ? m.icon : '🔒' }));
       card.appendChild(h('div', { class: 'sl-card-title', text: m.title }));
       card.appendChild(h('div', { class: 'sl-card-blurb', text: m.blurb || '' }));
-      card.appendChild(h('div', { class: 'sl-card-status', text: passed ? '✓ Passed' + (progress.override(m.id) && !(rec.best >= Math.ceil((rec.total || QUIZ_SIZE) * PASS_COUNT / QUIZ_SIZE)) ? '' : ' (' + rec.best + '/' + (rec.total || QUIZ_SIZE) + ')') : open ? (rec && rec.attempts ? 'Best score ' + rec.best + '/' + (rec.total || QUIZ_SIZE) + '. Try again!' : (m.minutes ? 'About ' + m.minutes + ' min' : 'Start')) : 'Pass module ' + (m.num - 1) + ' to open this' }));
+      card.appendChild(h('div', { class: 'sl-card-status', text: passed ? '✓ Passed' + (progress.override(m.id) && !(rec.best >= Math.ceil((rec.total || QUIZ_SIZE) * PASS_COUNT / QUIZ_SIZE)) ? '' : ' (' + rec.best + '/' + (rec.total || QUIZ_SIZE) + ')') : open ? (rec && rec.attempts ? 'Best score ' + rec.best + '/' + (rec.total || QUIZ_SIZE) + '. Try again!' : (m.minutes ? 'About ' + m.minutes + ' min' : 'Start')) : m.closed ? '' : 'Pass module ' + (m.num - 1) + ' to open this' }));
       if (passed && progress.override(m.id)) card.appendChild(h('div', { class: 'sl-card-teacher', text: 'Marked complete by your teacher' }));
+      if (m.closed) {
+        card.appendChild(h('div', { class: 'sl-card-sign', 'aria-hidden': 'true' }, [h('span', { text: '🚧 UNDER CONSTRUCTION 🚧' })]));
+        if (state.isTeacher) card.appendChild(h('div', { class: 'sl-card-teacher', text: 'Closed to students for now' }));
+      }
       if (open) card.addEventListener('click', function () { navigate(i, 0, { push: true }); });
       grid.appendChild(card);
     });
