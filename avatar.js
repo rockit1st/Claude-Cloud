@@ -18,6 +18,13 @@
 //                 student asks their device for reduced motion.
 //   isHijab(id)   true for the five hijab hats (free, hat slot). With one on, the hair layer is not drawn (the scarf
 //                 covers it) and the face stays clear; other code (a helmet sprite) can use this to match.
+//   HIJABS        [{ id, name }] the five hijabs in menu order (black first), name = the colour word. The shop shows ONE
+//                 "Hijab" card with a colour menu; the five ids stay separate items (nothing changes in the data or rules).
+//   OUTFIT_COLORS [{ id, name }] the outfit colour menu: outfitcolor-original first, then ten colours. The chosen one is kept
+//                 in equipped.outfitcolor (not a slot: no tab, no price, free once the outfit may be worn). Absent or
+//                 outfitcolor-original = the outfit's own colours. One colour for whatever outfit is worn; it is drawn
+//                 only on the outfits where hasOutfitColor(id) is true and ignored on the others.
+//   hasOutfitColor(id)  true for the five outfits with a colour menu (T-shirt, Hoodie, Overalls, Party outfit, Team jersey).
 //   describe(e)   a short plain sentence for screen readers
 //   attach(el, uid, size, animate)  put a small avatar in el now (the default one) and swap in the student's real
 //                 one once it has been read. Reads are batched and cached; it never blocks and never throws.
@@ -53,7 +60,7 @@
     ['back-backpack', 'Backpack', 15], ['back-cape', 'Hero cape', 25], ['back-jetpack', 'Jetpack', 45], ['back-wings', 'Star wings', 55, true],
     ['bg-sky', 'Blue sky', 0], ['bg-stars', 'Starry night', 15], ['bg-hallway', 'School hallway', 15], ['bg-lab', 'Science lab', 20],
     ['bg-launchpad', 'Launch pad', 30], ['bg-moon', 'The Moon', 40], ['bg-blackhole', 'Black hole', 55, true],
-    ['outfit-shirt', 'Blue shirt', 0], ['outfit-hoodie', 'Red hoodie', 0], ['outfit-labcoat', 'Lab coat', 10], ['outfit-overalls', 'Overalls', 12], ['outfit-jersey', 'Team jersey', 15],
+    ['outfit-shirt', 'T-shirt', 0], ['outfit-hoodie', 'Hoodie', 0], ['outfit-labcoat', 'Lab coat', 10], ['outfit-overalls', 'Overalls', 12], ['outfit-jersey', 'Team jersey', 15],
     ['outfit-party', 'Party outfit', 15], ['outfit-spacesuit', 'Space suit', 25], ['outfit-hero', 'Hero suit', 30], ['outfit-armor', 'Golden armor', 45, true],
     ['haircolor-auto', 'Normal hair', 0], ['haircolor-black', 'Black hair', 0], ['haircolor-brown', 'Brown hair', 0], ['haircolor-blond', 'Blond hair', 0], ['haircolor-red', 'Red hair', 0], ['haircolor-grey', 'Grey hair', 0],
     ['haircolor-blue', 'Blue hair', 5], ['haircolor-pink', 'Pink hair', 5], ['haircolor-green', 'Green hair', 5], ['haircolor-purple', 'Purple hair', 5], ['haircolor-silver', 'Silver hair', 10], ['haircolor-rainbow', 'Rainbow hair', 20, true],
@@ -71,8 +78,19 @@
   // the five hijabs (hat slot, free): other code (the hair layer here, a helmet sprite elsewhere) asks this
   var HIJAB_COL = { 'hat-hijab': '#2b2b35', 'hat-hijabwhite': '#faf7f0', 'hat-hijabnavy': '#27407f', 'hat-hijabrose': '#dc6f8d', 'hat-hijabteal': '#1f9a93' };
   function isHijab(id) { return typeof id === 'string' && has(HIJAB_COL, id); }
+  var HIJABS = [['hat-hijab', 'Black'], ['hat-hijabwhite', 'White'], ['hat-hijabnavy', 'Navy'], ['hat-hijabrose', 'Rose'], ['hat-hijabteal', 'Teal']].map(function (r) { return { id: r[0], name: r[1] }; });
+  // the outfit colour menu (equipped.outfitcolor). Fixed ids only: firestore.rules accepts exactly these (one pattern, see mayWearColor).
+  var OCOL_LIST = [['outfitcolor-original', 'Original', ''], ['outfitcolor-red', 'Red', '#d6283b'], ['outfitcolor-orange', 'Orange', '#f07a1a'], ['outfitcolor-yellow', 'Yellow', '#f2c12e'],
+    ['outfitcolor-green', 'Green', '#2fa84f'], ['outfitcolor-teal', 'Teal', '#1f9a93'], ['outfitcolor-blue', 'Blue', '#2f7fd1'], ['outfitcolor-purple', 'Purple', '#8a4fd6'],
+    ['outfitcolor-pink', 'Pink', '#ff6fb5'], ['outfitcolor-black', 'Black', '#2b2b35'], ['outfitcolor-white', 'White', '#f2f3f7']];
+  var OCOL = {}, OCOL_NAME = {};
+  OCOL_LIST.forEach(function (r) { OCOL[r[0]] = r[2]; OCOL_NAME[r[0]] = r[1]; });
+  var OUTFIT_COLORS = OCOL_LIST.map(function (r) { return { id: r[0], name: r[1] }; });
+  var COLOR_OUTFITS = { 'outfit-shirt': 1, 'outfit-hoodie': 1, 'outfit-overalls': 1, 'outfit-jersey': 1, 'outfit-party': 1 };
+  function hasOutfitColor(id) { return typeof id === 'string' && has(COLOR_OUTFITS, id); }
   function priceOf(id) { return typeof id === 'string' && has(PRICES, id) ? PRICES[id] : -1; }
-  // keep only what exists; skin, hair, face and bg always have a value
+  // keep only what exists; skin, hair, face and bg always have a value. outfitcolor is kept only when it is one of
+  // the fixed colours (and left out for "original"); any other key is dropped.
   function normalize(e, noDefaults) {
     var out = {};
     SLOTS.forEach(function (s) {
@@ -80,6 +98,8 @@
       if (it && it.slot === s) out[s] = it.id;
       else if (!noDefaults && has(DEFAULTS, s)) out[s] = DEFAULTS[s];
     });
+    var c = e && typeof e === 'object' && has(e, 'outfitcolor') ? e.outfitcolor : null;
+    if (typeof c === 'string' && has(OCOL, c) && OCOL[c]) out.outfitcolor = c;
     return out;
   }
   // what to write to the database: every default that the older rules do not know is left out (the short
@@ -98,6 +118,12 @@
     'hat-hijab': 'a black hijab', 'hat-hijabwhite': 'a white hijab', 'hat-hijabnavy': 'a navy hijab', 'hat-hijabrose': 'a rose hijab', 'hat-hijabteal': 'a teal hijab',
     'fx-sparkles': 'a sparkle effect', 'fx-glow': 'a glow aura', 'fx-trail': 'a rocket trail', 'fx-lightning': 'a lightning effect', 'fx-fire': 'a fire aura', 'fx-rainbow': 'a rainbow effect', 'fx-orbit': 'stars orbiting'
   };
+  // an outfit with a colour chosen is said with the colour ("wearing an orange hoodie", "wearing pink overalls")
+  var SAY_C = { 'outfit-shirt': 'T-shirt', 'outfit-hoodie': 'hoodie', 'outfit-overalls': 'overalls', 'outfit-jersey': 'team jersey', 'outfit-party': 'party outfit' };
+  function sayColored(id, col) {
+    var w = OCOL_NAME[col].toLowerCase() + ' ' + SAY_C[id];
+    return id === 'outfit-overalls' ? w : (/^[aeiou]/.test(w) ? 'an ' : 'a ') + w;
+  }
   function describe(e) {
     var n = normalize(e), parts = [];
     SLOTS.forEach(function (s) {
@@ -105,7 +131,7 @@
       var it = BY_ID[n[s]];
       if (s === 'skin') parts.unshift('Avatar: ' + it.name.toLowerCase());
       else if (s === 'bg') parts.push('in front of ' + it.name.toLowerCase());
-      else if (s === 'outfit') { if (n[s] !== DEFAULTS[s]) parts.push('wearing ' + SAY[it.id]); }
+      else if (s === 'outfit') { if (n.outfitcolor && hasOutfitColor(it.id)) parts.push('wearing ' + sayColored(it.id, n.outfitcolor)); else if (n[s] !== DEFAULTS[s]) parts.push('wearing ' + SAY[it.id]); }
       else if (s === 'fx') parts.push(SAY[it.id]);
       else if (s === 'hat' && isHijab(it.id)) parts.push('wearing ' + SAY[it.id]);
       else if ((s !== 'face' && s !== 'hair' && s !== 'haircolor' && s !== 'lashes') || n[s] !== DEFAULTS[s]) parts.push(it.name.toLowerCase());
@@ -390,31 +416,68 @@
   }
   function band(d, c, w) { return '<path d="' + d + '" stroke="' + dk(c, 0.45) + '" stroke-width="' + (w + 1.6) + '" fill="none" stroke-linecap="round"/><path d="' + d + '" stroke="' + c + '" stroke-width="' + w + '" fill="none" stroke-linecap="round"/><path d="' + d + '" stroke="#fff" stroke-opacity=".3" stroke-width="' + (w * 0.3).toFixed(1) + '" fill="none" stroke-linecap="round" transform="translate(0 -' + (w * 0.22).toFixed(1) + ')"/>'; }
   var SEQ = [[30, 108, 1.1, '#fff'], [38, 118, 1, '#ffe27a'], [46, 106, 1.2, '#ff9be0'], [58, 114, 1.1, '#fff'], [66, 120, 1, '#ffe27a'], [72, 108, 1.2, '#7be0ff'], [27, 120, 1, '#ff9be0'], [53, 122, 1, '#fff'], [75, 96, 1, '#fff'], [34, 96, 1, '#ffe27a'], [62, 100, 1.1, '#ff9be0']];
+  // The five outfits with a colour menu are drawn from a palette: p.c is the main fabric, the other entries are its
+  // shades. ORIG holds each one's own colours exactly as before (so a saved avatar without a colour draws the same
+  // markup as always); a chosen colour builds the shades from p.c with dk()/lt() (see shadesFor).
+  function shirtFit(p) {
+    return {
+      body: torso(p.c, 1, p.sh, '.18') + '<circle cx="65" cy="104" r="5.8" fill="#fff" fill-opacity=".92" stroke="' + p.st + '" stroke-width=".8"/>' + star(65, 104, 3.6, '#ff6f3a', '#c4451a'),
+      neck: '<path d="M39 83.4Q50 98 61 83.4" stroke="' + p.nk + '" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M39.6 83.8Q50 96.4 60.4 83.8" stroke="' + p.hi + '" stroke-width="1.1" fill="none" stroke-linecap="round"/>'
+    };
+  }
+  function hoodieFit(p) {
+    return {
+      body: torso(p.c) + '<path d="M31 112Q50 106 69 112L73 126H27z" ' + fg(p.pk, 0.9) + '/><path d="M35 113.6L31 125M65 113.6L69 125" stroke="' + p.dd + '" stroke-opacity=".5" stroke-width=".9" fill="none"/><path d="M36 111.4Q50 107.6 64 111.4" stroke="#fff" stroke-opacity=".22" stroke-width="1.2" fill="none"/>',
+      neck: band('M36 82Q50 104 64 82', p.c, 6.4) + '<path d="M45.4 93.6Q44 100 45 107M54.6 93.6Q56 100 55 107" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/><circle cx="45" cy="107.6" r="1.5" fill="#fff" stroke="#9aa0ad" stroke-width=".5"/><circle cx="55" cy="107.6" r="1.5" fill="#fff" stroke="#9aa0ad" stroke-width=".5"/>'
+    };
+  }
+  function overallsFit(p) {
+    return {
+      body: torso('#ffd23f') + '<path d="M37 126V102Q37 97 42 97H58Q63 97 63 102V126z" ' + fg(p.c, 0.9) + '/><path d="M40 97L34.6 85M60 97L65.4 85" stroke="' + p.dd + '" stroke-width="7.4" fill="none" stroke-linecap="round"/><path d="M40 97L34.6 85M60 97L65.4 85" stroke="' + p.hi + '" stroke-width="5.8" fill="none" stroke-linecap="round"/><rect x="43.6" y="104" width="12.8" height="9" rx="2" fill="none" stroke="' + p.st + '" stroke-width=".9" stroke-dasharray="2 1.2"/><circle cx="40.4" cy="98.4" r="2.2" ' + fr('#ffd23f', 0.6) + '/><circle cx="59.6" cy="98.4" r="2.2" ' + fr('#ffd23f', 0.6) + '/><path d="M38.6 112V124M61.4 112V124" stroke="' + p.st + '" stroke-width=".8" stroke-dasharray="2 1.2" fill="none"/>',
+      neck: '<path d="M39 83.4Q50 94 61 83.4" stroke="#c99600" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M39.6 83.8Q50 92.6 60.4 83.8" stroke="#fff0a8" stroke-width="1.1" fill="none" stroke-linecap="round"/>'
+    };
+  }
+  function jerseyFit(p) {
+    return {
+      body: torso(p.c) + '<path d="M21.6 112Q21 94 33 86M78.4 112Q79 94 67 86" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M42 97.6H58L49 119" stroke="' + p.dd + '" stroke-width="6.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M42 97.6H58L49 119" stroke="#fff" stroke-width="4.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M45.6 99.6H55.4" stroke="' + p.hi + '" stroke-width="1" fill="none"/>',
+      neck: '<path d="M38 83.4Q50 100 62 83.4" stroke="' + p.dd + '" stroke-width="5.4" fill="none" stroke-linecap="round"/><path d="M38 83.4Q50 100 62 83.4" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>'
+    };
+  }
+  function partyFit(p) {
+    return {
+      body: torso(p.c) + SEQ.map(function (d) { return '<circle cx="' + d[0] + '" cy="' + d[1] + '" r="' + d[2] + '" fill="' + d[3] + '" fill-opacity=".92"/>'; }).join('') + spark(57, 98, 4, 0.4, '#fff6a8', '#b98a0c') + spark(36, 111, 3.2, 1.3, '#ffffff', p.st),
+      neck: '<path d="M50 88.4L37.6 82.2V94.6z" ' + fg('#ff5fa2', 0.7) + '/><path d="M50 88.4L62.4 82.2V94.6z" ' + fg('#ff5fa2', 0.7) + '/><circle cx="50" cy="88.4" r="3" ' + fr('#ff8cc2', 0.7) + '/>'
+    };
+  }
+  var FIT_FN = { 'outfit-shirt': shirtFit, 'outfit-hoodie': hoodieFit, 'outfit-overalls': overallsFit, 'outfit-jersey': jerseyFit, 'outfit-party': partyFit };
+  var ORIG = {
+    'outfit-shirt': { c: '#2f7fd1', sh: '#0b2f60', st: '#1f5fa6', nk: '#1b5496', hi: '#5aa4ee' },
+    'outfit-hoodie': { c: '#d6283b', pk: '#b11f30', dd: '#7a1020' },
+    'outfit-overalls': { c: '#3b6fc0', dd: '#1f457f', hi: '#4d84d6', st: '#9cc0ee' },
+    'outfit-jersey': { c: '#1fa65a', dd: '#0b5a2f', hi: '#9fe3bd' },
+    'outfit-party': { c: '#a64bd6', st: '#9a60c0' }
+  };
+  // every shade any of the five uses, made from one fabric colour
+  function shadesFor(c) { return { c: c, sh: dk(c, 0.7), st: dk(c, 0.3), nk: dk(c, 0.4), hi: lt(c, 0.3), pk: dk(c, 0.17), dd: dk(c, 0.45) }; }
+  var FIT_CACHE = {};
+  // the parts of an outfit in a colour (outfitcolor id); the original parts when there is no colour or the outfit has no menu
+  function fitFor(outfitId, col) {
+    var id = has(OUTFIT, outfitId) ? outfitId : DEFAULTS.outfit;
+    if (!hasOutfitColor(id) || typeof col !== 'string' || !has(OCOL, col) || !OCOL[col]) return OUTFIT[id];
+    var k = id + '|' + col;
+    if (!has(FIT_CACHE, k)) FIT_CACHE[k] = FIT_FN[id](shadesFor(OCOL[col]));
+    return FIT_CACHE[k];
+  }
   var OUTFIT = {
-    'outfit-shirt': {
-      body: torso('#2f7fd1', 1, '#0b2f60', '.18') + '<circle cx="65" cy="104" r="5.8" fill="#fff" fill-opacity=".92" stroke="#1f5fa6" stroke-width=".8"/>' + star(65, 104, 3.6, '#ff6f3a', '#c4451a'),
-      neck: '<path d="M39 83.4Q50 98 61 83.4" stroke="#1b5496" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M39.6 83.8Q50 96.4 60.4 83.8" stroke="#5aa4ee" stroke-width="1.1" fill="none" stroke-linecap="round"/>'
-    },
-    'outfit-hoodie': {
-      body: torso('#d6283b') + '<path d="M31 112Q50 106 69 112L73 126H27z" ' + fg('#b11f30', 0.9) + '/><path d="M35 113.6L31 125M65 113.6L69 125" stroke="#7a1020" stroke-opacity=".5" stroke-width=".9" fill="none"/><path d="M36 111.4Q50 107.6 64 111.4" stroke="#fff" stroke-opacity=".22" stroke-width="1.2" fill="none"/>',
-      neck: band('M36 82Q50 104 64 82', '#d6283b', 6.4) + '<path d="M45.4 93.6Q44 100 45 107M54.6 93.6Q56 100 55 107" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/><circle cx="45" cy="107.6" r="1.5" fill="#fff" stroke="#9aa0ad" stroke-width=".5"/><circle cx="55" cy="107.6" r="1.5" fill="#fff" stroke="#9aa0ad" stroke-width=".5"/>'
-    },
+    'outfit-shirt': shirtFit(ORIG['outfit-shirt']),
+    'outfit-hoodie': hoodieFit(ORIG['outfit-hoodie']),
     'outfit-labcoat': {
       body: torso('#f4f7fb') + '<path d="M41 83.6Q50 96 59 83.6L57.5 126H42.5z" ' + fg('#4fb3d9', 0.8) + '/><path d="M43 126L41.4 88M57 126L58.6 88" stroke="#8b97a8" stroke-width=".9" fill="none"/><rect x="61" y="103" width="12" height="11" rx="2" ' + fg('#e6ebf3', 0.8) + '/><path d="M64.6 99.6V107M68.6 100.4V107" stroke="#2f7fd1" stroke-width="1.8" stroke-linecap="round"/><path d="M68.6 100.4V104" stroke="#d6283b" stroke-width="1.8" stroke-linecap="round"/><circle cx="49" cy="113" r="1.2" fill="#aab4c3"/><circle cx="49" cy="120" r="1.2" fill="#aab4c3"/><circle cx="51" cy="113" r="1.2" fill="#aab4c3"/><circle cx="51" cy="120" r="1.2" fill="#aab4c3"/>',
       neck: '<path d="M37 82.4L50 99L41 104L30 93z" ' + fg('#f4f7fb', 0.8) + '/><path d="M63 82.4L50 99L59 104L70 93z" ' + fg('#f4f7fb', 0.8) + '/>'
     },
-    'outfit-overalls': {
-      body: torso('#ffd23f') + '<path d="M37 126V102Q37 97 42 97H58Q63 97 63 102V126z" ' + fg('#3b6fc0', 0.9) + '/><path d="M40 97L34.6 85M60 97L65.4 85" stroke="#1f457f" stroke-width="7.4" fill="none" stroke-linecap="round"/><path d="M40 97L34.6 85M60 97L65.4 85" stroke="#4d84d6" stroke-width="5.8" fill="none" stroke-linecap="round"/><rect x="43.6" y="104" width="12.8" height="9" rx="2" fill="none" stroke="#9cc0ee" stroke-width=".9" stroke-dasharray="2 1.2"/><circle cx="40.4" cy="98.4" r="2.2" ' + fr('#ffd23f', 0.6) + '/><circle cx="59.6" cy="98.4" r="2.2" ' + fr('#ffd23f', 0.6) + '/><path d="M38.6 112V124M61.4 112V124" stroke="#9cc0ee" stroke-width=".8" stroke-dasharray="2 1.2" fill="none"/>',
-      neck: '<path d="M39 83.4Q50 94 61 83.4" stroke="#c99600" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M39.6 83.8Q50 92.6 60.4 83.8" stroke="#fff0a8" stroke-width="1.1" fill="none" stroke-linecap="round"/>'
-    },
-    'outfit-jersey': {
-      body: torso('#1fa65a') + '<path d="M21.6 112Q21 94 33 86M78.4 112Q79 94 67 86" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M42 97.6H58L49 119" stroke="#0b5a2f" stroke-width="6.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M42 97.6H58L49 119" stroke="#fff" stroke-width="4.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M45.6 99.6H55.4" stroke="#9fe3bd" stroke-width="1" fill="none"/>',
-      neck: '<path d="M38 83.4Q50 100 62 83.4" stroke="#0b5a2f" stroke-width="5.4" fill="none" stroke-linecap="round"/><path d="M38 83.4Q50 100 62 83.4" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>'
-    },
-    'outfit-party': {
-      body: torso('#a64bd6') + SEQ.map(function (d) { return '<circle cx="' + d[0] + '" cy="' + d[1] + '" r="' + d[2] + '" fill="' + d[3] + '" fill-opacity=".92"/>'; }).join('') + spark(57, 98, 4, 0.4, '#fff6a8', '#b98a0c') + spark(36, 111, 3.2, 1.3, '#ffffff', '#9a60c0'),
-      neck: '<path d="M50 88.4L37.6 82.2V94.6z" ' + fg('#ff5fa2', 0.7) + '/><path d="M50 88.4L62.4 82.2V94.6z" ' + fg('#ff5fa2', 0.7) + '/><circle cx="50" cy="88.4" r="3" ' + fr('#ff8cc2', 0.7) + '/>'
-    },
+    'outfit-overalls': overallsFit(ORIG['outfit-overalls']),
+    'outfit-jersey': jerseyFit(ORIG['outfit-jersey']),
+    'outfit-party': partyFit(ORIG['outfit-party']),
     'outfit-spacesuit': {
       body: torso('#eef1f7') + '<path d="M21.4 108Q22 92 34 86.4M78.6 108Q78 92 66 86.4" stroke="#e8802a" stroke-width="3.2" fill="none" stroke-linecap="round"/><rect x="38" y="97" width="24" height="16" rx="3.4" ' + fg('#3b4458', 0.8) + '/><circle cx="43.6" cy="102.6" r="2.1" fill="#ff5a4a"/><circle cx="50" cy="102.6" r="2.1" fill="#4fe08a"/><circle cx="56.4" cy="102.6" r="2.1" fill="#ffd23f"/><path d="M42.6 108.6H57.4" stroke="#7be0ff" stroke-width="1.8" stroke-linecap="round"/><rect x="65" y="98" width="9" height="6.2" rx="1" fill="#2f5fd1" stroke="#1a3a90" stroke-width=".6"/>' + star(69.5, 101.1, 2.2, '#fff') + '<path d="M26 118H74" stroke="#9aa6b8" stroke-width=".9" stroke-dasharray="3 2" fill="none"/>',
       neck: '<path d="M36 82Q50 100 64 82" stroke="#6f7a8d" stroke-width="7.4" fill="none" stroke-linecap="round"/><path d="M37 82.4Q50 98 63 82.4" stroke="#dfe5ee" stroke-width="4.2" fill="none" stroke-linecap="round"/><path d="M38.4 82.4Q50 95.6 61.6 82.4" stroke="#fff" stroke-opacity=".7" stroke-width="1" fill="none" stroke-linecap="round"/>'
@@ -520,10 +583,10 @@
     return '<g class="av-lash" fill="none" stroke="' + ink + '" stroke-linecap="round">' + out + '</g>';
   }
 
-  function bodySvg(skin, hairId, hat, outfitId, hairCol) {
+  function bodySvg(skin, hairId, hat, outfitId, hairCol, outfitCol) {
     var base = SKIN_COL[skin] || SKIN_COL['skin-peach'], gold = skin === 'skin-gold', fill = gold ? 'url(#gold@)' : R(base), edge = gold ? '#a8780a' : dk(base, 0.42);
     var hp = isHijab(hat) ? { back: '', front: '' } : hairParts(hairId || DEFAULTS.hair, skin, hat, hairCol), sk = 'fill="' + fill + '" stroke="' + edge + '" stroke-width="1"';
-    var fit = OUTFIT[outfitId] || OUTFIT[DEFAULTS.outfit];
+    var fit = fitFor(outfitId, outfitCol);
     var s = '<ellipse cx="50" cy="119" rx="44" ry="6" fill="url(#shd@)"/>';
     s += fit.body;
     s += hp.back + '<ellipse cx="52" cy="53" rx="25" ry="27" fill="#000" fill-opacity=".1"/>';
@@ -635,7 +698,7 @@
     if (fx) s += '<g stroke-linejoin="round" stroke-linecap="round">' + fx.back + '</g>';
     s += '<g class="av-fig" stroke-linejoin="round" stroke-linecap="round">';
     if (n.back && BACK[n.back]) s += BACK[n.back];
-    s += bodySvg(n.skin, n.hair, n.hat, n.outfit, n.haircolor) + faceSvg(n.face, robotish) + lashSvg(n.lashes, n.face, n.skin, robotish, 100 / (size || 100));
+    s += bodySvg(n.skin, n.hair, n.hat, n.outfit, n.haircolor, n.outfitcolor) + faceSvg(n.face, robotish) + lashSvg(n.lashes, n.face, n.skin, robotish, 100 / (size || 100));
     if (n.hat && HAT[n.hat]) s += HAT[n.hat];
     if (n.gear && GEAR[n.gear]) s += GEAR[n.gear];
     s += '</g>';
@@ -799,10 +862,10 @@
     if (isHijab(n.hat)) {
       // a hijab (the only hat that is drawn here): the same scarf as the shop, over the face and the outfit, and no hair at all. The picture is
       // zoomed out a little (90 x 85 units around the same centre, drawn at the same pixel size) so the fabric ring fits inside a round visor.
-      var hin = '<g stroke-linejoin="round" stroke-linecap="round">' + bodySvg(n.skin, n.hair, n.hat, n.outfit, n.haircolor) + faceSvg(n.face, robotish) + lashSvg(n.lashes, n.face, n.skin, robotish, size ? 90 / w : 3.4) + HAT[n.hat] + '</g>';
+      var hin = '<g stroke-linejoin="round" stroke-linecap="round">' + bodySvg(n.skin, n.hair, n.hat, n.outfit, n.haircolor, n.outfitcolor) + faceSvg(n.face, robotish) + lashSvg(n.lashes, n.face, n.skin, robotish, size ? 90 / w : 3.4) + HAT[n.hat] + '</g>';
       return '<svg xmlns="' + NS + '" viewBox="5 2.5 90 85" width="' + w + '" height="' + Math.round(w * 68 / 72) + '">' + finishMarkup(hin) + '</svg>';
     }
-    var inner = '<g stroke-linejoin="round" stroke-linecap="round">' + bodySvg(n.skin, n.hair, null, n.outfit, n.haircolor) + faceSvg(n.face, robotish) + lashSvg(n.lashes, n.face, n.skin, robotish, size ? 72 / w : 2.7) + '</g>';
+    var inner = '<g stroke-linejoin="round" stroke-linecap="round">' + bodySvg(n.skin, n.hair, null, n.outfit, n.haircolor, n.outfitcolor) + faceSvg(n.face, robotish) + lashSvg(n.lashes, n.face, n.skin, robotish, size ? 72 / w : 2.7) + '</g>';
     return '<svg xmlns="' + NS + '" viewBox="14 12 72 68" width="' + w + '" height="' + Math.round(w * 68 / 72) + '">' + finishMarkup(inner) + '</svg>';
   }
   function petSvg(petId, size) {
@@ -815,6 +878,7 @@
   window.Avatar = {
     SLOTS: SLOTS, SLOT_LABEL: SLOT_LABEL, SLOT_ICON: SLOT_ICON, NONE_LABEL: NONE_LABEL,
     ITEMS: ITEMS, PRICES: PRICES, DEFAULTS: DEFAULTS, itemOf: itemOf, priceOf: priceOf, isHijab: isHijab,
+    HIJABS: HIJABS, OUTFIT_COLORS: OUTFIT_COLORS, hasOutfitColor: hasOutfitColor,
     normalize: normalize, forSave: forSave, describe: describe, render: render, attach: attach, load: load, remember: remember,
     headSvg: headSvg, petSvg: petSvg
   };
