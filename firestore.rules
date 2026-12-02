@@ -1148,14 +1148,15 @@ service cloud.firestore {
       let o = resource.data;
       let me = request.auth.uid;
       let i = o.members.size();
+      let p = o.memberNames.concat(['']);
       return d.diff(o).affectedKeys().hasOnly(['members', 'memberNames', 'updatedAt'])
              && o.locked == false && inClass(o.classId)
              && ((!(me in o.members) && i < 4 && d.members == o.members.concat([me]) && d.memberNames[0:i] == o.memberNames)
                  || ((me in o.members) && d.members == o.members.removeAll([me])
-                     && ((o.members[0] == me && d.memberNames == o.memberNames[1:i])
-                         || (i > 1 && o.members[1] == me && d.memberNames == o.memberNames[0:1].concat(o.memberNames[2:i]))
-                         || (i > 2 && o.members[2] == me && d.memberNames == o.memberNames[0:2].concat(o.memberNames[3:i]))
-                         || (i > 3 && o.members[3] == me && d.memberNames == o.memberNames[0:3]))));
+                     && ((o.members[0] == me && d.memberNames == p[1:i])
+                         || (i > 1 && o.members[1] == me && d.memberNames == p[0:1].concat(p[2:i]))
+                         || (i > 2 && o.members[2] == me && d.memberNames == p[0:2].concat(p[3:i]))
+                         || (i > 3 && o.members[3] == me && d.memberNames == p[0:3]))));
     }
     match /sailcar_teams/{code} {
       allow get: if signedIn();
