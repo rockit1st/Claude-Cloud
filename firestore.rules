@@ -122,6 +122,18 @@
 // Two tabs open on the same class: the last save wins (the page says so). New rules, old pages: nothing changes
 // (old pages never touch these two collections). New pages, old rules: the grades page says it is not ready
 // and nothing is saved; the students' Hallway Leaderboard card stays hidden.
+// STUDENT GROUPS (the "My group" box on the Sail Car Lab hub):
+//   sailcar_teams/{code} = {code, classId, className, name, members: [uid <= 4], memberNames: [first name <= 40],
+//                           createdBy, createdAt, updatedAt, locked}
+//   code is 4 characters from A-Z and 2-9 without 0 O 1 I L, and is the doc id. A student in the class makes one
+//   with only themselves in it (create only: an existing code is never overwritten). Anyone signed in may GET a
+//   group by its code (the code is the secret); only a query for your own groups (members array-contains you) or
+//   the class teacher's query (classId == X) may LIST. A student in the class may join (add exactly themselves at
+//   the end, 4 at most) or leave (remove exactly themselves and their own name) while the group is not locked; the
+//   last member may delete it. The class's teacher and the owner may rename, lock, remove members and delete.
+//   The page imports groups into sailcar_grades (key 't' + code); this collection never holds runs or points.
+//   LIMITS: one group per student per class is kept by the page only; a lock is per group, so a student who is in
+//   no group can still make a new one after the teacher locks (the teacher can lock again or delete it).
 //
 // TECH BUCKS: every award is its own document, techbucks/{uid}_{key}. The ledger is the
 // truth: a student's balance is the sum of their ledger documents (earnings are positive,
@@ -1113,6 +1125,52 @@ service cloud.firestore {
                       || (isTeacher() && resource.data.teacherEmail == request.auth.token.email));
       allow create, update: if mayGrade(id) && boardShape(id);
       allow delete: if mayGrade(id);
+    }
+
+    // ── SAIL CAR STUDENT GROUPS (see the header) ──────────────────────────────
+    // sailcar_teams/{code}: a group a student made; the 4-character code is the doc id and the "password" to join.
+    function teamShape(code) {
+      let d = request.resource.data;
+      let n = d.memberNames;
+      return d.keys().hasOnly(['code', 'classId', 'className', 'name', 'members', 'memberNames', 'createdBy', 'createdAt', 'updatedAt', 'locked'])
+             && d.keys().hasAll(['code', 'classId', 'className', 'name', 'members', 'memberNames', 'createdBy', 'createdAt', 'updatedAt', 'locked'])
+             && d.code == code && d.classId is string && d.className is string && d.className.size() <= 60
+             && d.name is string && d.name.size() >= 1 && d.name.size() <= 30
+             && d.members is list && d.members.size() <= 4 && d.members.toSet().size() == d.members.size()
+             && n is list && n.size() == d.members.size()
+             && (n.size() < 1 || (n[0] is string && n[0].size() <= 40)) && (n.size() < 2 || (n[1] is string && n[1].size() <= 40))
+             && (n.size() < 3 || (n[2] is string && n[2].size() <= 40)) && (n.size() < 4 || (n[3] is string && n[3].size() <= 40))
+             && d.locked is bool && d.updatedAt == request.time;
+    }
+    // A student joins (adds exactly themselves at the end) or leaves (removes exactly themselves and their name).
+    function teamJoinLeave() {
+      let d = request.resource.data;
+      let o = resource.data;
+      let me = request.auth.uid;
+      let i = o.members.size();
+      return d.diff(o).affectedKeys().hasOnly(['members', 'memberNames', 'updatedAt'])
+             && o.locked == false && inClass(o.classId)
+             && ((!(me in o.members) && i < 4 && d.members == o.members.concat([me]) && d.memberNames[0:i] == o.memberNames)
+                 || ((me in o.members) && d.members == o.members.removeAll([me])
+                     && ((o.members[0] == me && d.memberNames == o.memberNames[1:i])
+                         || (i > 1 && o.members[1] == me && d.memberNames == o.memberNames[0:1].concat(o.memberNames[2:i]))
+                         || (i > 2 && o.members[2] == me && d.memberNames == o.memberNames[0:2].concat(o.memberNames[3:i]))
+                         || (i > 3 && o.members[3] == me && d.memberNames == o.memberNames[0:3]))));
+    }
+    match /sailcar_teams/{code} {
+      allow get: if signedIn();
+      // students: only a query for their own groups (where members array-contains my uid); the class's teacher: where classId == X
+      allow list: if signedIn() && (request.auth.uid in resource.data.members || mayGrade(resource.data.classId));
+      allow create: if signedIn() && code.matches('^[A-HJKMNP-Z2-9]{4}$') && teamShape(code)
+                    && request.resource.data.members == [request.auth.uid] && request.resource.data.createdBy == request.auth.uid
+                    && request.resource.data.locked == false && request.resource.data.createdAt == request.time
+                    && inClass(request.resource.data.classId);
+      allow update: if signedIn() && teamShape(code)
+                    && (teamJoinLeave()
+                        || (mayGrade(resource.data.classId)
+                            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'members', 'memberNames', 'locked', 'updatedAt'])));
+      allow delete: if (signedIn() && resource.data.members == [request.auth.uid] && resource.data.locked == false)
+                    || mayGrade(resource.data.classId);
     }
 
     // ── Ruler game Race Mode (unchanged) ────────────────────────────────────
