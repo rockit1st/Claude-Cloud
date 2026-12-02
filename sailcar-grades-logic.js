@@ -4,8 +4,8 @@
 //
 // THE FORMULA (change the numbers here and nowhere else):
 //   points = min(FULL_MARKS_AT_FT x POINTS_PER_FOOT, best distance x POINTS_PER_FOOT)
-//            + BONUS_POINTS when the best distance is MORE THAN BONUS_OVER_FT.
-//   So: 10 ft = 5, 30 ft = 15, 40 ft or more = 20, 50 ft = 20, 51 ft = 25. The most anyone can get is 25.
+//            + BONUS_POINTS when the best distance is BONUS_OVER_FT OR MORE.
+//   So: 10 ft = 5, 30 ft = 15, 40 ft or more = 20, 49.9 ft = 20, 50 ft or more = 25. The most anyone can get is 25.
 //   The BEST (longest) of up to MAX_RUNS runs counts. Points are worked out when shown and never stored; shown
 //   points are rounded half-up to 1 decimal; the stored distance is never rounded.
 //
@@ -20,12 +20,12 @@
   // ── the one place for the numbers ──
   var POINTS_PER_FOOT = 0.5;
   var FULL_MARKS_AT_FT = 40;      // 40 ft x 0.5 = 20 points
-  var BONUS_OVER_FT = 50;         // strictly MORE than this earns the bonus
+  var BONUS_OVER_FT = 50;         // this many feet OR MORE earns the bonus (the name is kept for the pages and tests)
   var BONUS_POINTS = 5;
   var MAX_RUNS = 5, MAX_FT = 200, MAX_GROUPS = 40, MAX_MEMBERS = 8, NAME_MAX = 40, MAX_ENTRIES = 40, TOP_N = 10;
   var SOLO_NAME = 'Solo car';
 
-  var FORMULA_TEXT = 'Half a point per foot, up to 20 points at 40 ft. 5 bonus points for over 50 ft. The best of up to 5 runs counts. Only you can see this.';
+  var FORMULA_TEXT = 'Half a point per foot, up to 20 points at 40 ft. 5 bonus points for 50 ft or more. The best of up to 5 runs counts. Only you can see this.';
 
   function isNum(v) { return typeof v === 'number' && isFinite(v); }
   function validFt(v) { return isNum(v) && v >= 0 && v <= MAX_FT; }
@@ -34,7 +34,7 @@
   function points(ft) {
     if (!validFt(ft)) return null;
     var p = Math.min(FULL_MARKS_AT_FT * POINTS_PER_FOOT, ft * POINTS_PER_FOOT);
-    if (ft > BONUS_OVER_FT) p += BONUS_POINTS;
+    if (ft >= BONUS_OVER_FT) p += BONUS_POINTS;
     return p;
   }
   // rounded half-up to 1 decimal (the tiny nudge keeps 19.95 from landing on 19.9 because of binary fractions)

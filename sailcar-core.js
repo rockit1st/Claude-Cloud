@@ -1248,8 +1248,9 @@
     hub.textContent = '';
     const graded = modules.filter(function (m) { return !m.noQuiz; });
     const doneN = graded.filter(function (m) { return progress.passed(m.id); }).length;
+    const studioOpen = modules.some(function (m) { return m.noQuiz && !m.closed; });   // the Design Studio may be closed for now
     hub.appendChild(h('div', { class: 'sl-progress' }, [
-      h('div', { class: 'sl-progress-txt', text: state.isTeacher ? 'Teacher view: every module is open so you can preview it.' : doneN + ' of ' + graded.length + ' modules passed' + (doneN === graded.length ? ' — the Design Studio is open! 🏁' : '') }),
+      h('div', { class: 'sl-progress-txt', text: state.isTeacher ? 'Teacher view: every module is open so you can preview it.' : doneN + ' of ' + graded.length + ' modules passed' + (doneN === graded.length ? (studioOpen ? ' — the Design Studio is open! 🏁' : ' — all done! Now build your car with your group. 🏁') : '') }),
       h('div', { class: 'sl-progress-bar' }, [h('div', { class: 'sl-progress-fill', style: 'width:' + (graded.length ? doneN / graded.length * 100 : 0) + '%' })])
     ]));
     if (progress.mode === 'local' && !state.isTeacher) ui.note(hub, 'warn', '⚠️ We can’t reach the class database right now. Your progress is saved on <strong>this device only</strong> for now. It will upload to your class account by itself later. Until then, keep using this device.');
@@ -1329,6 +1330,7 @@
   // navigate(..., { review: true }) opens a lesson step in review mode; the Next/Back buttons of a review step pass state.review on
   function navigate(i, step, o) {
     o = o || {};
+    if (i != null && !(modules[i] && unlocked(i))) i = null;     // a module this student cannot open yet (or a closed one): the hub
     if (i == null) {
       writeHistory(o.push ? 'push' : o.replace ? 'replace' : '', null, 0);
       showHub();
@@ -1349,6 +1351,11 @@
     } catch (e) {}
   }
   function showModule(i, stepIdx, review) {
+    if (!(modules[i] && unlocked(i))) {                           // never show a locked or closed module, however it was asked for
+      try { history.replaceState({ sl: true, mod: null, step: null }, '', baseUrl()); } catch (e) {}
+      showHub();
+      return;
+    }
     cleanup();
     syncNavHeight();
     // coming back to the quiz from a "reading to answer a question" step: the checked results come back too
@@ -1533,10 +1540,20 @@
   function showResult(m, result, total, score, passedNow, restored) {
     const need = Math.ceil(total * PASS_COUNT / QUIZ_SIZE);
     result.textContent = '';
-    const nextIdx = state.current + 1, hasNext = nextIdx < modules.length;
+    // the next module this person can be sent to: a module the teacher closed is skipped for students
+    let nextIdx = state.current + 1;
+    while (nextIdx < modules.length && modules[nextIdx].closed && !state.isTeacher) nextIdx++;
+    const hasNext = nextIdx < modules.length;
     if (passedNow) {
       result.className = 'sl-quiz-result pass';
       result.appendChild(h('div', { class: 'sl-quiz-score', text: '🎉 ' + score + ' / ' + total + ' — passed!' }));
+      const graded = modules.filter(function (x) { return !x.noQuiz; });
+      if (!hasNext) {
+        result.appendChild(h('div', { class: 'sl-quiz-alldone', text: graded.every(function (x) { return progress.passed(x.id); })
+          ? 'All ' + graded.length + ' lessons done! Now build your car with your group.'
+          : 'Well done! Go back to the lab to finish the other lessons.' }));
+        result.appendChild(h('button', { type: 'button', class: 'sl-btn sl-btn-go', text: '← Back to the lab', onclick: function () { navigate(null, 0, { push: true }); } }));
+      }
       if (hasNext) result.appendChild(h('button', { type: 'button', class: 'sl-btn sl-btn-go', text: 'Start module ' + (modules[nextIdx].noQuiz ? '“' + modules[nextIdx].title + '”' : modules[nextIdx].num) + ' →', onclick: function () { navigate(nextIdx, 0, { push: true }); } }));
       if (!restored) confetti();
     } else {
@@ -1957,5 +1974,5 @@
 
   window.SailLab = { register: register, physics: physics, kid: kid, draw: draw, ui: ui, h: h, svg: svg, fmt: fmt, progress: progress,
                      start: start, modules: modules, quizVer: QUIZ_VER, isTeacher: function () { return state.isTeacher; }, role: function () { return state.role; },
-                     _test: { unlocked: unlocked, openModule: openModule, state: state } };
+                     _test: { unlocked: unlocked, openModule: openModule, navigate: navigate, showModule: showModule, state: state } };
 })();

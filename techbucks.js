@@ -53,10 +53,12 @@
     altitude_launch: { amount: 2, max: 3 }
   };
   var FIXED = { sailcar_firstrun: 5, altitude_first: 10, rocket_build: 5 };
+  // hidden: true -> still a real award (the ledger keys and amountFor() stay, as in firestore.rules), but not shown on the
+  // "How to earn" list. The two run rows are hidden while the Design Studio, where runs are logged, is closed.
   var TABLE = [
     { icon: '🧠', text: 'Pass a Sail Car Lab quiz', amount: 10, note: 'Once for each of the 6 modules' },
-    { icon: '⛵', text: 'Log your first real Sail Car run', amount: 5, note: 'Just one time' },
-    { icon: '📏', text: 'Log another real Sail Car run', amount: 2, note: 'Up to 2 a day' },
+    { icon: '⛵', text: 'Log your first real Sail Car run', amount: 5, note: 'Just one time', hidden: true },
+    { icon: '📏', text: 'Log another real Sail Car run', amount: 2, note: 'Up to 2 a day', hidden: true },
     { icon: '🚀', text: 'Save your first launch in the Altitude Calculator', amount: 10, note: 'Just one time. It must not be waiting for a teacher check' },
     { icon: '📐', text: 'Save another launch', amount: 2, note: 'Up to 3 a day. It must not be waiting for a teacher check' },
     { icon: '🛠️', text: 'Pick the rocket you are building (Rocket Lab)', amount: 5, note: 'Just one time' },

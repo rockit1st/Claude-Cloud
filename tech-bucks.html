@@ -175,7 +175,7 @@
 
   // the "How to earn" list: the same table the rules use (techbucks.js)
   var earn = $('earn-list');
-  ((TB && TB.TABLE) || []).forEach(function (row) {
+  ((TB && TB.TABLE) || []).filter(function (row) { return !row.hidden; }).forEach(function (row) {
     var li = el('li');
     li.appendChild(el('span', 'earn-icon', row.icon));
     var t = el('div', 'earn-text');

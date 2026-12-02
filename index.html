@@ -143,6 +143,8 @@
       50%     { transform: translateX(6px) rotate(-45deg); }
       80%     { transform: translateX(-4px) rotate(-45deg); }
     }
+    /* Dashboard link: teachers only (see navTeacher below) */
+    html:not(.tt-teacher) .topnav a[href="dashboard.html"] { display: none !important; }
   </style>
 </head>
 <body>
@@ -196,7 +198,7 @@
     <div class="topic-card purple" onclick="location.href='sailboat.html'">
       <div class="card-icon">⛵</div>
       <h2 class="card-title purple">SAIL CARS</h2>
-      <p class="card-desc">Design, build, and race. Discover the science of wind power and aerodynamics in action.</p>
+      <p class="card-desc">Short lessons and quizzes about wind and forces. Then build a car with your group and race it!</p>
       <a href="sailboat.html" class="enter-btn purple">ENTER</a>
     </div>
   </div>
@@ -267,7 +269,16 @@
   };
   if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
 
+  // Dashboard link: teachers only (the same rule as auth.js; this public page has no database, so it uses
+  // the owner's email or the answer auth.js saved for this tab session). The hiding rule is in the <style> above.
+  function navTeacher(user) {
+    var email = String((user && user.email) || '').toLowerCase(), t = email === 'ncapellini@hhh.k12.ny.us';
+    if (!t && email) { try { var c = JSON.parse(sessionStorage.getItem('tt-nav-teacher') || 'null'); t = !!(c && c.e === email && c.t); } catch (e) {} }
+    document.documentElement.classList.toggle('tt-teacher', t);
+  }
+
   firebase.auth().onAuthStateChanged(function (user) {
+    navTeacher(user);
     var area   = document.getElementById('nav-user-area');
     var signin = document.getElementById('signin-link');
     if (user) {
