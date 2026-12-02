@@ -16,36 +16,23 @@ if (!firebase.apps.length) {
   firebase.initializeApp(firebaseConfig);
 }
 
-// ── Dashboard link: teachers only ────────────────────────────────────────────
-// The top bar's Dashboard link is hidden until we know this person is a teacher (the owner, or a
-// teachers/{email} record). One read per browser tab session, kept in sessionStorage.
-// dashboard.html still does its own access check; this only tidies the student's top bar.
+// ── Dashboard link: the owner only ───────────────────────────────────────────
+// dashboard.html is the owner's page, so its top-bar link shows only for the owner. Each page's <head> hides it
+// (html:not(.tt-teacher) ...) before anything is drawn, so students never see it flash; this adds the class for the
+// owner and remembers it for this tab ("tt-nav-owner") so the next page shows it right away.
+// dashboard.html still does its own access check.
 var NAV_OWNER = "ncapellini@hhh.k12.ny.us";
-var NAV_TEACHER_KEY = "tt-nav-teacher";
 (function () {
-  try {
+  try {   // fallback for a page whose <head> has no hiding rule
     var st = document.createElement("style");
     st.textContent = 'html:not(.tt-teacher) .topnav a[href="dashboard.html"]{display:none !important}';
     (document.head || document.documentElement).appendChild(st);
   } catch (e) {}
 })();
-function navShowTeacher(on) {
-  try { document.documentElement.classList.toggle("tt-teacher", !!on); } catch (e) {}
-}
 function navTeacherCheck(user) {
-  var email = String((user && user.email) || "").toLowerCase();
-  if (!email) { navShowTeacher(false); return; }
-  if (email === NAV_OWNER) { navShowTeacher(true); return; }
-  var cached = null;
-  try { cached = JSON.parse(sessionStorage.getItem(NAV_TEACHER_KEY) || "null"); } catch (e) {}
-  if (cached && cached.e === email) { navShowTeacher(cached.t); return; }
-  navShowTeacher(false);
-  if (!firebase.firestore) return;           // this page has no database: wait for a page that does
-  firebase.firestore().collection("teachers").doc(email).get().then(function (s) {
-    var t = !!(s && s.exists);
-    try { sessionStorage.setItem(NAV_TEACHER_KEY, JSON.stringify({ e: email, t: t })); } catch (e) {}
-    navShowTeacher(t);
-  }, function () { /* denied or offline: keep it hidden, try again on the next page */ });
+  var on = String((user && user.email) || "").toLowerCase() === NAV_OWNER;
+  try { document.documentElement.classList.toggle("tt-teacher", on); } catch (e) {}
+  try { if (on) sessionStorage.setItem("tt-nav-owner", "1"); else sessionStorage.removeItem("tt-nav-owner"); } catch (e) {}
 }
 
 firebase.auth().onAuthStateChanged(function (user) {

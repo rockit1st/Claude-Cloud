@@ -1550,8 +1550,8 @@
       const graded = modules.filter(function (x) { return !x.noQuiz; });
       if (!hasNext) {
         result.appendChild(h('div', { class: 'sl-quiz-alldone', text: graded.every(function (x) { return progress.passed(x.id); })
-          ? 'All ' + graded.length + ' lessons done! Now build your car with your group.'
-          : 'Well done! Go back to the lab to finish the other lessons.' }));
+          ? 'All ' + graded.length + ' modules done! Now build your car with your group.'
+          : 'Well done! Go back to the lab to finish the other modules.' }));
         result.appendChild(h('button', { type: 'button', class: 'sl-btn sl-btn-go', text: '← Back to the lab', onclick: function () { navigate(null, 0, { push: true }); } }));
       }
       if (hasNext) result.appendChild(h('button', { type: 'button', class: 'sl-btn sl-btn-go', text: 'Start module ' + (modules[nextIdx].noQuiz ? '“' + modules[nextIdx].title + '”' : modules[nextIdx].num) + ' →', onclick: function () { navigate(nextIdx, 0, { push: true }); } }));

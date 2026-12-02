@@ -146,6 +146,7 @@
     /* Dashboard link: teachers only (see navTeacher below) */
     html:not(.tt-teacher) .topnav a[href="dashboard.html"] { display: none !important; }
   </style>
+<script>try{if(sessionStorage.getItem("tt-nav-owner")==="1")document.documentElement.classList.add("tt-teacher")}catch(e){}</script>
 </head>
 <body>
 
@@ -269,12 +270,11 @@
   };
   if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
 
-  // Dashboard link: teachers only (the same rule as auth.js; this public page has no database, so it uses
-  // the owner's email or the answer auth.js saved for this tab session). The hiding rule is in the <style> above.
+  // Dashboard link: the owner only (the same rule as auth.js). The hiding rule is in the <style> above.
   function navTeacher(user) {
-    var email = String((user && user.email) || '').toLowerCase(), t = email === 'ncapellini@hhh.k12.ny.us';
-    if (!t && email) { try { var c = JSON.parse(sessionStorage.getItem('tt-nav-teacher') || 'null'); t = !!(c && c.e === email && c.t); } catch (e) {} }
+    var t = String((user && user.email) || '').toLowerCase() === 'ncapellini@hhh.k12.ny.us';
     document.documentElement.classList.toggle('tt-teacher', t);
+    try { if (t) sessionStorage.setItem('tt-nav-owner', '1'); else sessionStorage.removeItem('tt-nav-owner'); } catch (e) {}
   }
 
   firebase.auth().onAuthStateChanged(function (user) {

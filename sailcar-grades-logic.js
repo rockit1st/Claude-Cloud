@@ -34,7 +34,7 @@
   function points(ft) {
     if (!validFt(ft)) return null;
     var p = Math.min(FULL_MARKS_AT_FT * POINTS_PER_FOOT, ft * POINTS_PER_FOOT);
-    if (ft >= BONUS_OVER_FT) p += BONUS_POINTS;
+    if (Math.round(ft * 100) / 100 >= BONUS_OVER_FT) p += BONUS_POINTS;   // on the value shown (2 decimals): 49.996 shows as 50 ft, so it earns the bonus
     return p;
   }
   // rounded half-up to 1 decimal (the tiny nudge keeps 19.95 from landing on 19.9 because of binary fractions)
