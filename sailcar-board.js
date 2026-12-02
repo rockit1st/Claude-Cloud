@@ -8,7 +8,7 @@
 (function () {
   var box = document.getElementById('sl-board');
   if (!box || typeof firebase === 'undefined' || !window.SailGrades) return;
-  var G = window.SailGrades, started = false;
+  var G = window.SailGrades, started = false, isTeacher = false;
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
@@ -20,6 +20,11 @@
     var mine = boards.filter(function (b) { return b.mine; });
     if (!boards.length) {
       card.appendChild(el('p', 'sl-lb-empty', 'No leaderboard yet.'));
+      if (isTeacher) {                                       // teachers only: how to make one appear
+        var tip = el('p', 'sl-lb-empty', 'Students see this after you publish a class on the '), a = el('a', null, 'Performance grades page');
+        a.href = 'sailcar-grades.html'; a.style.color = '#00f5ff'; tip.appendChild(a); tip.appendChild(document.createTextNode('.'));
+        card.appendChild(tip);
+      }
       box.appendChild(card); box.style.display = 'block'; return;
     }
     var row = el('div', 'sl-lb-bar'), lbl = el('label', null, 'Show'), sel = document.createElement('select');
@@ -49,15 +54,31 @@
     box.appendChild(card); box.style.display = 'block';
   }
 
+  // Teachers have not joined their own classes, so they get the classes they teach instead of their enrollments.
+  function myClasses(db, user) {
+    var role = window.TeacherRole ? window.TeacherRole.check(db, user) : Promise.resolve({ isTeacher: false });
+    return role.then(function (r) {
+      if (!r.isTeacher) {
+        if (typeof window.loadMyClasses !== 'function') return { classes: [], teacher: false };
+        return window.loadMyClasses(user.uid).then(function (c) { return { classes: c, teacher: false }; });
+      }
+      return db.collection('classes').where('teacherEmail', '==', r.email).get().then(function (s) {
+        return { teacher: true, email: r.email, classes: s.docs.map(function (d) { return { classId: d.id, className: (d.data() || {}).name || 'Class' }; }) };
+      });
+    });
+  }
+
   function run(user) {
-    if (typeof window.loadMyClasses !== 'function') return;
     var db = firebase.firestore();
-    window.loadMyClasses(user.uid).then(function (classes) {
+    myClasses(db, user).then(function (me) {
+      var classes = me.classes;
       if (!classes.length) return;                            // no class: nothing to show, no card
+      isTeacher = me.teacher;
       var mineIds = {}; classes.forEach(function (c) { mineIds[c.classId] = c; });
       // the teachers of my classes (class names are readable by any signed-in account); a failure just narrows the Top 10 to my own classes' teachers
       var teachers = {};
-      var tp = Promise.all(classes.map(function (c) {
+      if (me.teacher) teachers[me.email] = true;
+      var tp = me.teacher ? Promise.resolve() : Promise.all(classes.map(function (c) {
         return db.collection('classes').doc(c.classId).get().then(function (d) { var t = d.exists && d.data().teacherEmail; if (t) teachers[String(t).toLowerCase()] = true; }, function () {});
       }));
       return Promise.all([db.collection('sailcar_board').where('published', '==', true).get(), tp]).then(function (r) {
