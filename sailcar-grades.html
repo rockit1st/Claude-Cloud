@@ -100,6 +100,9 @@
     .chip button:focus-visible { outline: 3px solid #00f5ff; }
     td.grp input[type=text] { width: 100%; min-width: 130px; }
     .none { color: var(--muted); font-style: italic; }
+    td.code { font-family: 'Orbitron', monospace; font-weight: 900; letter-spacing: 3px; color: var(--accent); white-space: nowrap; }
+    #teams-sec { margin-bottom: 22px; }
+    td.code::before { letter-spacing: normal; font-family: 'Exo 2', sans-serif; font-weight: 400; }
     tr.top1 td { background: rgba(240,192,64,0.1); }
     .copybox { margin-top: 10px; display: none; }
     .copybox textarea { width: 100%; min-height: 150px; padding: 8px; border-radius: 8px; border: 1px solid rgba(180,79,255,0.45); background: var(--field); color: var(--fg); font-family: monospace; font-size: 0.85rem; }
@@ -131,7 +134,7 @@
 
     @media print {
       body { background: #fff !important; color: #000 !important; visibility: visible; }
-      .topnav, .banner, .toolbar, .theme-toggle, footer, .breadcrumb, .no-print, .publish, .copybox, #groups-sec, .status { display: none !important; }
+      .topnav, .banner, .toolbar, .theme-toggle, footer, .breadcrumb, .no-print, .publish, .copybox, #groups-sec, #teams-sec, .status { display: none !important; }
       .content { max-width: none; padding: 0; }
       h2, th, td, .intro, .muted, .formula, .foot, .small { color: #000 !important; }
       .formula { background: #fff; border-color: #000; }
@@ -198,6 +201,18 @@
           <span class="switch"><input type="checkbox" id="pub" role="switch" aria-labelledby="pub-lbl" aria-describedby="pub-help"><i aria-hidden="true"></i></span>
           <div><b id="pub-lbl">Publish leaderboard</b><span class="muted" id="pub-help">Students will see group names and distances only. They will not see points, runs or student names. Turn it off and the entries are removed from their view.</span>
             <div class="muted" id="pub-state" role="status" aria-live="polite"></div></div>
+        </div>
+
+        <div id="teams-sec" class="no-print">
+          <div class="sechead"><h2 id="h-teams">Student groups</h2><span class="muted" id="team-count"></span></div>
+          <p class="muted" style="margin-bottom:10px">Students can make their own groups (up to 3) on the Sail Car Lab page and share a 4-letter group code. Press “Add to my groups” to bring them into Groups and runs below. Runs you already entered stay. Lock the groups when they are final, so students cannot join or leave.</p>
+          <div class="toolbar">
+            <button type="button" class="btn" id="team-import">Add to my groups</button>
+            <button type="button" class="btn" id="team-lock">Lock groups</button>
+            <button type="button" class="btn" id="team-reload">↻ Refresh</button>
+            <span class="muted" id="team-state" role="status" aria-live="polite"></span>
+          </div>
+          <div id="teams"></div>
         </div>
 
         <div id="groups-sec">
@@ -314,8 +329,9 @@ function writeBoard(id, published) {
 }
 
 // ── drawing ──
+// the teacher's own groups (g1, g2, ...) by number, then the groups brought in from the students (t + code)
 function sortedKeys(groups) {
-  return Object.keys(groups).sort(function (a, b) { return (parseInt(a.slice(1), 10) || 0) - (parseInt(b.slice(1), 10) || 0) || (a < b ? -1 : 1); });
+  return Object.keys(groups).sort(function (a, b) { return (a[0] === 't') - (b[0] === 't') || (parseInt(a.slice(1), 10) || 0) - (parseInt(b.slice(1), 10) || 0) || (a < b ? -1 : 1); });
 }
 function th(row, cols) { cols.forEach(function (c) { var h = el('th', c[1] || '', c[0]); h.scope = 'col'; row.appendChild(h); }); }
 function cell(tr, cls, text, label) { var td = el('td', cls, text); if (label) td.setAttribute('data-label', label); tr.appendChild(td); return td; }
@@ -466,6 +482,7 @@ function renderAll() {
   $('pub').checked = !!c.published;
   $('pub-state').textContent = c.published ? 'Published: students in this class can see the leaderboard.' : 'Not published: students cannot see anything yet.';
   renderGroups(); refreshDerived();
+  if (c.teams !== undefined) renderTeams();
 }
 
 function showClass(id) {
@@ -473,7 +490,102 @@ function showClass(id) {
   cur = id; try { sessionStorage.setItem('sailGradesClass', id); } catch (e) {}
   renderAll();
   loadLogged(id);
+  loadTeams(id);
 }
+
+// ── student groups (sailcar_teams: groups the students made with a code; see firestore.rules) ──
+// c.teams: null while loading, 'denied' when the rules are not published yet, else [{code, name, members, memberNames, locked}]
+function loadTeams(id) {
+  var c = D[id]; c.teams = null; if (cur === id) renderTeams();
+  return db.collection('sailcar_teams').where('classId', '==', id).get().then(function (snap) {
+    c.teams = snap.docs.map(function (d) {
+      var x = d.data() || {};
+      return { code: d.id, name: G.cleanName(x.name) || 'Group', members: (Array.isArray(x.members) ? x.members : []).filter(function (u) { return typeof u === 'string' && u; }).slice(0, 3),
+        memberNames: Array.isArray(x.memberNames) ? x.memberNames.map(function (n) { return String(n).slice(0, 40); }) : [], locked: x.locked === true };
+    }).sort(function (a, b) { return a.name.localeCompare(b.name) || (a.code < b.code ? -1 : 1); });
+    if (cur === id) renderTeams();
+  }, function (err) {
+    console.warn('Student groups not loaded (' + ((err && err.code) || err) + ')');
+    c.teams = err && err.code === 'permission-denied' ? 'denied' : 'error';
+    if (cur === id) renderTeams();
+  });
+}
+function teamState(text) { $('team-state').textContent = text || ''; }
+function renderTeams() {
+  var c = D[cur], box = $('teams'), t = c.teams; box.textContent = '';
+  var ok = Array.isArray(t);
+  $('team-import').disabled = !ok || !t.length; $('team-lock').disabled = !ok || !t.length;
+  var allLocked = ok && t.length > 0 && t.every(function (x) { return x.locked; });
+  $('team-lock').textContent = allLocked ? 'Unlock groups' : 'Lock groups';
+  $('team-count').textContent = ok ? t.length + (t.length === 1 ? ' group' : ' groups') + (allLocked ? ' · locked' : '') : '';
+  if (t === null) { box.appendChild(el('div', 'state', 'Loading student groups…')); return; }
+  if (t === 'denied') { box.appendChild(el('div', 'state', 'Student groups are not ready yet (the new Firestore rules are not published). Everything else on this page works.')); return; }
+  if (t === 'error') { box.appendChild(el('div', 'state bad', 'Could not load the student groups. Check the Wi-Fi and press Refresh.')); return; }
+  if (!t.length) { box.appendChild(el('div', 'state', 'No student groups yet. Students make them on the Sail Car Lab page (“My group”).')); return; }
+  var nm = nameOf(cur);
+  var table = el('table'); table.setAttribute('aria-label', 'Student groups');
+  var hd = el('thead'), hr = el('tr'); th(hr, [['Group'], ['Code'], ['Members'], ['Status'], ['']]); hd.appendChild(hr); table.appendChild(hd);
+  var tb = el('tbody');
+  t.forEach(function (x) {
+    var tr = el('tr'); tr.setAttribute('data-code', x.code);
+    cell(tr, 'big', x.name, 'Group');
+    cell(tr, 'code', x.code, 'Code');
+    cell(tr, '', x.members.map(function (u, i) { return nm(u) || x.memberNames[i] || 'Student'; }).join(', ') || '(empty)', 'Members');
+    var g = c.groups['t' + x.code];
+    cell(tr, '', (x.locked ? '🔒 Locked. ' : '') + (g ? 'In your groups' : 'Not added yet'), 'Status');
+    var ac = cell(tr, 'act', '');
+    var rm = el('button', 'btn danger', 'Remove'); rm.type = 'button'; rm.setAttribute('aria-label', 'Remove the student group ' + x.name);
+    rm.addEventListener('click', function () { removeTeam(x, rm); });
+    ac.appendChild(rm);
+    tb.appendChild(tr);
+  });
+  table.appendChild(tb); box.appendChild(table);
+}
+// each student group becomes (or updates) the grades group 't' + code: its members are set to the students in the
+// group (moved out of any other group), the name is set only the first time, and the runs are never touched
+function importTeams() {
+  var c = D[cur], t = c.teams; if (!Array.isArray(t) || !t.length) return;
+  var inRoster = {}; c.roster.forEach(function (s) { inRoster[s.uid] = true; });
+  var added = 0, updated = 0, full = 0;
+  t.forEach(function (x) {
+    var k = 't' + x.code, g = c.groups[k];
+    if (!g) {
+      if (Object.keys(c.groups).length >= G.MAX_GROUPS) { full++; return; }
+      g = c.groups[k] = { name: G.cleanName(x.name), members: [], runs: [] }; added++;
+    } else updated++;
+    var want = x.members.filter(function (u) { return inRoster[u]; });
+    g.members = g.members.filter(function (u) { return want.indexOf(u) >= 0; });
+    want.forEach(function (u) { G.addMember(c.groups, k, u); });
+  });
+  changed(cur); renderAll(); renderTeams();
+  teamState((added ? added + ' added. ' : '') + (updated ? updated + ' updated. ' : '') + (full ? full + ' not added: you have ' + G.MAX_GROUPS + ' groups already.' : ''));
+}
+function lockTeams() {
+  var c = D[cur], t = c.teams, id = cur; if (!Array.isArray(t) || !t.length) return;
+  var want = !t.every(function (x) { return x.locked; }), b = $('team-lock');
+  b.disabled = true; teamState(want ? 'Locking…' : 'Unlocking…');
+  var batch = db.batch(), ts = firebase.firestore.FieldValue.serverTimestamp();
+  t.forEach(function (x) { batch.update(db.collection('sailcar_teams').doc(x.code), { locked: want, updatedAt: ts }); });
+  batch.commit().then(function () {
+    return loadTeams(id).then(function () { teamState(want ? 'Locked: students cannot join or leave.' : 'Unlocked: students can join and leave again.'); });
+  }, function (err) {
+    console.warn('Lock failed (' + ((err && err.code) || err) + ')');
+    b.disabled = false; teamState('Could not change it. Press Refresh and try again.');
+  });
+}
+function removeTeam(x, b) {
+  if (!window.confirm('Remove the student group “' + x.name + '” (' + x.code + ')? Its students can make or join another group. Groups and runs below are not changed.')) { b.focus(); return; }
+  var id = cur; b.disabled = true;
+  db.collection('sailcar_teams').doc(x.code).delete().then(function () {
+    return loadTeams(id).then(function () { teamState('Removed “' + x.name + '”.'); $('team-reload').focus(); });
+  }, function (err) {
+    console.warn('Remove failed (' + ((err && err.code) || err) + ')');
+    b.disabled = false; teamState('Could not remove it. Check the Wi-Fi and try again.');
+  });
+}
+$('team-import').addEventListener('click', importTeams);
+$('team-lock').addEventListener('click', lockTeams);
+$('team-reload').addEventListener('click', function () { teamState(''); loadTeams(cur); });
 
 // "Logged by students": the farthest real run a member saved in the lab for this class (read-only, optional: any failure is ignored)
 function loadLogged(id) {
