@@ -205,10 +205,14 @@
         "auth/user-disabled": "This account is turned off on this site. Show this message to your teacher.",
         "auth/network-request-failed": "No internet connection. Check the Wi-Fi, then try again.",
         "auth/web-storage-unsupported": "This browser is blocking sign-in. Try a normal (not incognito) Chrome window.",
-        "auth/too-many-requests": "Too many tries. Wait a few minutes, then try again."
+        "auth/too-many-requests": "Too many tries. Wait a few minutes, then try again.",
+        "auth/unauthorized-domain": "Sign-in is not set up for this web address yet. Show this message to your teacher."
       }[code] || "Sign-in failed. Please try again.";
       // the code helps the teacher find out what went wrong
-      showError(why + " (Code: " + code.replace("auth/", "") + ")");
+      // the page's own address too: "unauthorized-domain" means this address is not on the sign-in list
+      var where = "";
+      try { where = String(location.hostname || "").slice(0, 80); } catch (e2) {}
+      showError(why + " (Code: " + code.replace("auth/", "") + (where ? ", on " + where : "") + ")");
     });
   }
 
