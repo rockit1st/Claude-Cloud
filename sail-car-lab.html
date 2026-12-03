@@ -59,6 +59,9 @@
     /* the one-line summary at the top of the hub (students only; sailcar-core.js renderSummary) */
     .sl-summary { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: rgba(0,245,255,0.06); border: 1px solid rgba(0,245,255,0.3); color: #f0e6ff; font-weight: 700; font-size: 1rem; line-height: 1.5; overflow-wrap: anywhere; }
     .sl-summary[hidden] { display: none; }
+    .sl-tbar { display: flex; align-items: center; justify-content: center; min-height: 48px; margin: 0 0 14px; padding: 10px 16px; border-radius: 12px; background: linear-gradient(135deg, #b44fff, #7a20d0); color: #fff; font-weight: 800; font-size: 1.05rem; text-decoration: none; text-align: center; }
+    .sl-tbar:hover { filter: brightness(1.12); }
+    .sl-tbar:focus-visible { outline: 3px solid #00f5ff; outline-offset: 2px; }
     .sl-summary .sl-sum-sep { color: #9080b0; }
     .sl-summary .sl-sum-part { display: inline-block; max-width: 100%; }   /* "Group: Wind Riders" stays on one line when it fits */
     .sl-summary a { color: #00f5ff; display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; margin: -10px 0; }   /* a 44px tap target; the negative margin keeps the line short */

@@ -2,7 +2,9 @@
 // sailcar-teams.js). For one of the teacher's classes it shows every student group (sailcar_teams, see
 // firestore.rules "STUDENT GROUPS") live, and lets the teacher rename, delete, lock or unlock, take a student out,
 // add a student from the roster (moving them out of another group in the same batch) and make a new group.
-// The performance grades page (sailcar-grades.html) imports these groups; nothing here shows runs or points.
+// The Sail Car Teacher page (sailcar-grades.html) imports these groups; nothing here shows runs or points.
+// The class shown is the one the teacher last picked anywhere (localStorage 'sailClass', shared with the Sail Car Teacher
+// page, the progress panel and Race Results); the first time, the old per-tab memory 'slGroupsClass' is used once.
 // New page, old rules: a denied read says "not ready yet"; a denied action says so; the rest of the hub is untouched.
 // All text goes in with textContent. Needs firebase, teacher-role.js and sailcar-teams.js (SailTeams.makeCode).
 (function () {
@@ -218,7 +220,7 @@
   }
   function pick(id) {
     cur = id; teams = null; roster = []; note = { kind: '', text: '' };
-    try { sessionStorage.setItem('slGroupsClass', id); } catch (e) {}
+    try { localStorage.setItem('sailClass', id); } catch (e) {}
     if (unsub) { try { unsub(); } catch (e) {} unsub = null; }
     frame(); draw();
     db.collection('enrollments').where('classId', '==', id).get().then(function (snap) {
@@ -249,7 +251,8 @@
       return db.collection('classes').where('teacherEmail', '==', me).get().then(function (snap) {
         classes = snap.docs.map(function (d) { return { id: d.id, name: String((d.data() || {}).name || 'Class') }; }).sort(function (a, b) { return a.name.localeCompare(b.name); });
         if (!classes.length) return;                                      // no class yet: no box
-        var want = ''; try { want = sessionStorage.getItem('slGroupsClass') || ''; } catch (e) {}
+        var want = ''; try { want = localStorage.getItem('sailClass') || ''; } catch (e) {}
+        if (!want) { try { want = sessionStorage.getItem('slGroupsClass') || ''; sessionStorage.removeItem('slGroupsClass'); } catch (e) {} }   // once: the old memory
         pick(classes.some(function (c) { return c.id === want; }) ? want : classes[0].id);
       });
     }).catch(function (e) { console.warn('Groups box hidden (' + ((e && e.code) || e) + ')'); box.textContent = ''; box.style.display = 'none'; });

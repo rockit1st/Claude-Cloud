@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Performance grades | Tech Class Hub</title>
-  <meta name="description" content="Teacher only: sail car distances, performance grades and Race Results." />
+  <title>Sail Car Teacher | Tech Class Hub</title>
+  <meta name="description" content="Teacher only: sail car groups, race day runs, grades and Race Results." />
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -107,6 +107,38 @@
     .copybox { margin-top: 10px; display: none; }
     .copybox textarea { width: 100%; min-height: 150px; padding: 8px; border-radius: 8px; border: 1px solid rgba(180,79,255,0.45); background: var(--field); color: var(--fg); font-family: monospace; font-size: 0.85rem; }
     .foot { margin-top: 26px; color: var(--muted); font-size: 0.85rem; line-height: 1.5; }
+    .grpnote { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 0 22px; padding: 10px 14px; border-radius: 12px; border: 1px dashed rgba(180,79,255,0.45); color: var(--soft); line-height: 1.5; }
+    a.btn { display: inline-flex; align-items: center; text-decoration: none; }
+    .btn.go { background: linear-gradient(135deg, #b44fff, #7a20d0); border-color: transparent; color: #fff; }
+
+    /* the tabs: Groups / Progress / Race day / Grades / Race Results (the open one is in the URL hash) */
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 18px; padding-bottom: 8px; border-bottom: 2px solid rgba(180,79,255,0.35); }
+    .tab { flex: 1 1 auto; min-height: 44px; padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(180,79,255,0.45); background: var(--btn); color: var(--soft); font-family: inherit; font-weight: 800; font-size: 0.95rem; cursor: pointer; white-space: nowrap; }
+    .tab:hover { background: rgba(180,79,255,0.16); color: var(--fg); }
+    .tab[aria-selected="true"] { background: #7a20d0; border-color: #b44fff; color: #fff; }
+    body.light-mode .tab[aria-selected="true"] { background: #6a1fc0; }
+    .tab:focus-visible, .tabpanel:focus-visible { outline: 3px solid #00f5ff; outline-offset: 2px; }
+    .tabpanel[hidden] { display: none; }
+    .tabpanel > .sechead:first-child, .tabpanel > div:first-child > .sechead:first-child { margin-top: 0; }
+
+    /* "What students see": the student card from the Sail Car Lab (sailcar-board.js), in the lab's own colours */
+    .preview { padding: 14px; border-radius: 16px; background: #0a000f; color: #f0e6ff; border: 1px solid rgba(255,255,255,0.14); }
+    .preview .sl-lb { padding: 18px; border-radius: 16px; border: 1px solid rgba(240,192,64,0.45); background: rgba(240,192,64,0.06); }
+    .preview .sl-lb-title { font-family: 'Orbitron', sans-serif; font-size: 1.05rem; color: #f0c040; letter-spacing: 1px; margin: 0 0 12px; }
+    .preview .sl-lb-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 12px; }
+    .preview .sl-lb-bar label { font-weight: 700; color: #c8b8ea; font-size: 0.95rem; }
+    .preview .sl-lb-bar select { min-height: 44px; max-width: 100%; padding: 8px 12px; background: rgba(255,255,255,0.08); color: #f0e6ff; border: 1px solid rgba(255,255,255,0.3); border-radius: 8px; font-family: inherit; font-size: 1rem; }
+    .preview .sl-lb-bar select option { background: #1a0035; color: #f0e6ff; }
+    .preview .sl-lb-ol { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+    .preview .sl-lb-row { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,0.05); }
+    .preview .sl-lb-row.first { background: rgba(240,192,64,0.16); border: 1px solid rgba(240,192,64,0.5); }
+    .preview .sl-lb-rank { flex: none; width: 2.2em; font-family: 'Orbitron', sans-serif; font-weight: 900; color: #f0c040; text-align: center; }
+    .preview .sl-lb-who { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+    .preview .sl-lb-who b { color: #fff; }
+    .preview .sl-lb-class { font-size: 0.85rem; color: #b0a0d0; }
+    .preview .sl-lb-ft { flex: none; font-weight: 800; color: #00f5ff; white-space: nowrap; }
+    .preview .sl-lb-empty { color: #d0c4ec; font-size: 1rem; }
+    .prevnote { margin: 14px 0 8px; color: var(--soft); font-weight: 700; line-height: 1.5; }
 
     @media (max-width: 760px) {
       .content { padding: 14px 16px 80px; }
@@ -134,7 +166,9 @@
 
     @media print {
       body { background: #fff !important; color: #000 !important; visibility: visible; }
-      .topnav, .banner, .toolbar, .theme-toggle, footer, .breadcrumb, .no-print, .publish, .copybox, #groups-sec, #teams-sec, .status { display: none !important; }
+      .topnav, .banner, .toolbar, .theme-toggle, footer, .breadcrumb, .no-print, .publish, .copybox, .status, .tabs, #sc-tnav { display: none !important; }
+      .tabpanel { display: none !important; }
+      #panel-grades { display: block !important; }
       .content { max-width: none; padding: 0; }
       h2, th, td, .intro, .muted, .formula, .foot, .small { color: #000 !important; }
       .formula { background: #fff; border-color: #000; }
@@ -166,45 +200,38 @@
 
 <div class="banner">
   <div class="banner-icon">&#127937;</div>
-  <h1 class="banner-title">PERFORMANCE GRADES</h1>
-  <div class="banner-sub">Sail car distances, grades and Race Results</div>
+  <h1 class="banner-title">SAIL CAR TEACHER</h1>
+  <div class="banner-sub">Groups, race day, grades and Race Results</div>
 </div>
 
 <main class="content">
-  <div class="breadcrumb"><a href="index.html">← Hub</a> / <a href="sail-car-lab.html">Sail Car Lab</a> / Performance grades</div>
+  <div class="breadcrumb"><a href="index.html">← Hub</a> / <a href="sail-car-lab.html">Sail Car Lab</a> / Sail Car Teacher</div>
   <div id="checking" class="state" role="status">Checking who you are…</div>
 
   <div id="app" style="display:none">
+    <nav id="sc-tnav"></nav>
     <div id="msg"></div>
     <div id="main" style="display:none">
       <div class="toolbar no-print">
         <label for="cls">Class</label>
         <select id="cls"></select>
         <span class="status" id="status" role="status" aria-live="polite"></span>
-        <span class="spacer"></span>
-        <button type="button" class="btn" id="copy">Copy for gradebook</button>
-        <button type="button" class="btn" id="print">Print</button>
-      </div>
-      <div class="copybox" id="copybox">
-        <p class="muted">Press Ctrl+C (or Cmd+C) to copy this, then paste it into your gradebook.</p>
-        <textarea id="copytext" readonly aria-label="Grades to copy"></textarea>
       </div>
 
       <h2 id="class-title" style="margin-top:6px"></h2>
 
-      <section class="sec" aria-labelledby="h-grades">
-        <div class="sechead"><h2 id="h-grades">Performance grades</h2><span class="lock">🔒 Only you can see this</span></div>
-        <p class="formula" id="formula"></p>
+      <div class="tabs no-print" role="tablist" aria-label="Sail car teacher tools">
+        <button type="button" class="tab" role="tab" id="tab-groups" data-tab="groups" aria-controls="panel-groups">👥 Groups</button>
+        <button type="button" class="tab" role="tab" id="tab-progress" data-tab="progress" aria-controls="panel-progress">📈 Progress</button>
+        <button type="button" class="tab" role="tab" id="tab-raceday" data-tab="raceday" aria-controls="panel-raceday">🏎️ Race day</button>
+        <button type="button" class="tab" role="tab" id="tab-grades" data-tab="grades" aria-controls="panel-grades">📋 Grades</button>
+        <button type="button" class="tab" role="tab" id="tab-results" data-tab="results" aria-controls="panel-results">🏁 Race Results</button>
+      </div>
 
-        <div class="publish no-print">
-          <span class="switch"><input type="checkbox" id="pub" role="switch" aria-labelledby="pub-lbl" aria-describedby="pub-help"><i aria-hidden="true"></i></span>
-          <div><b id="pub-lbl">Publish Race Results</b><span class="muted" id="pub-help">Students will see group names and distances only. They will not see points, runs or student names. Turn it off and the entries are removed from their view.</span>
-            <div class="muted" id="pub-state" role="status" aria-live="polite"></div></div>
-        </div>
-
-        <div id="teams-sec" class="no-print">
+      <section class="tabpanel" role="tabpanel" id="panel-groups" aria-labelledby="tab-groups" tabindex="0">
+        <div id="teams-sec">
           <div class="sechead"><h2 id="h-teams">Student groups</h2><span class="muted" id="team-count"></span></div>
-          <p class="muted" style="margin-bottom:10px">Students can make their own groups (up to 3) on the Sail Car Lab page and share a 4-letter group code. Press “Add to my groups” to bring them into Groups and runs below. Runs you already entered stay. Lock the groups when they are final, so students cannot join or leave.</p>
+          <p class="muted" style="margin-bottom:10px">Students can make their own groups (up to 3) on the Sail Car Lab page and share a 4-letter group code. Press “Add to my groups” to bring them into your groups below. Runs you already entered stay. Lock the groups when they are final, so students cannot join or leave.</p>
           <div class="toolbar">
             <button type="button" class="btn" id="team-import">Add to my groups</button>
             <button type="button" class="btn" id="team-lock">Lock groups</button>
@@ -213,31 +240,53 @@
           </div>
           <div id="teams"></div>
         </div>
+        <p class="grpnote" id="lab-groups-note"><span>To rename a student group, move a student or make a new one, use the Groups box on the Sail Car Lab page.</span> <a class="btn" href="sail-car-lab.html" id="lab-groups-link">Edit groups on the Sail Car Lab page</a></p>
 
         <div id="groups-sec">
-          <div class="sechead"><h2>Groups and runs</h2><span class="muted" id="group-count"></span></div>
-          <p class="muted" style="margin-bottom:10px">Cars are shared by pairs or groups. Enter the runs once per group (up to 5, in feet, decimals are fine, blanks are fine). Every student in the group gets the group's grade. A student can be in only one group. Saves by themselves; if this class is open in two tabs, the last one saved wins.</p>
+          <div class="sechead"><h2 id="h-groups">My groups</h2><span class="muted" id="group-count"></span></div>
+          <p class="muted" style="margin-bottom:10px">Cars are shared by pairs or groups. Every student in a group gets the group's grade. A student can be in only one group. Enter the runs on the Race day tab. Saves by themselves; if this class is open in two tabs, the last one saved wins.</p>
           <div class="toolbar no-print"><button type="button" class="btn" id="add-group">+ Add group</button></div>
           <div id="groups"></div>
         </div>
       </section>
 
-      <section class="sec" aria-labelledby="h-students">
-        <div class="sechead"><h2 id="h-students">Each student</h2></div>
+      <section class="tabpanel" role="tabpanel" id="panel-progress" aria-labelledby="tab-progress" tabindex="0" hidden>
+        <div class="sechead"><h2 id="h-progress">Class progress</h2></div>
+        <div class="state">Class progress is on the Sail Car Lab page.<br><a class="btn go" href="sail-car-lab.html" id="progress-link">Open the Sail Car Lab →</a></div>
+        <p class="toolbar" id="progress-links"><a class="btn" href="sailcar-answer-key.html">📝 Answer key</a></p>
+      </section>
+
+      <section class="tabpanel" role="tabpanel" id="panel-raceday" aria-labelledby="tab-raceday" tabindex="0" hidden>
+        <div class="sechead"><h2 id="h-runs">Race day: runs</h2><span class="lock">🔒 Only you can see this</span></div>
+        <p class="muted" style="margin-bottom:10px">Enter the runs once per group: up to 5, in feet. Decimals are fine. Blanks are fine. The best run counts. Saves by itself.</p>
+        <div id="runs"></div>
+      </section>
+
+      <section class="tabpanel" role="tabpanel" id="panel-grades" aria-labelledby="tab-grades" tabindex="0" hidden>
+        <div class="sechead"><h2 id="h-grades">Each student</h2><span class="lock">🔒 Only you can see this</span></div>
+        <p class="formula" id="formula"></p>
+        <div class="toolbar no-print">
+          <button type="button" class="btn" id="copy">Copy for gradebook</button>
+          <button type="button" class="btn" id="print">Print</button>
+        </div>
+        <div class="copybox" id="copybox">
+          <p class="muted">Press Ctrl+C (or Cmd+C) to copy this, then paste it into your gradebook.</p>
+          <textarea id="copytext" readonly aria-label="Grades to copy"></textarea>
+        </div>
         <div id="students"></div>
+        <p class="foot">Points come from the formula above. Students never see points.</p>
       </section>
 
-      <section class="sec" aria-labelledby="h-board">
-        <div class="sechead"><h2 id="h-board">Leaderboard: this class</h2></div>
-        <div id="board"></div>
+      <section class="tabpanel" role="tabpanel" id="panel-results" aria-labelledby="tab-results" tabindex="0" hidden>
+        <div class="publish">
+          <span class="switch"><input type="checkbox" id="pub" role="switch" aria-labelledby="pub-lbl" aria-describedby="pub-help"><i aria-hidden="true"></i></span>
+          <div><b id="pub-lbl">Post Race Results</b><span class="muted" id="pub-help">Students will see group names and distances only. They will not see points, runs or student names. Turn it off and the results are taken down.</span>
+            <div class="muted" id="pub-state" role="status" aria-live="polite"></div></div>
+        </div>
+        <p class="prevnote" id="prev-note"></p>
+        <div class="preview" id="preview"></div>
+        <p class="foot">Ranked by best distance. Groups with the same distance share a rank, and a tie at 10th place keeps everyone tied. Groups with no runs yet are not ranked. “Top 10 across classes” uses your classes that are posted.</p>
       </section>
-
-      <section class="sec" aria-labelledby="h-top">
-        <div class="sechead"><h2 id="h-top">Top 10 across your classes</h2></div>
-        <div id="top"></div>
-      </section>
-
-      <p class="foot">Ranked by best distance. Groups with the same distance share a rank, and a tie at 10th place keeps everyone tied. Groups with no runs yet are not ranked. Points are worked out from the formula above and are never shown to students.</p>
     </div>
   </div>
 </main>
@@ -251,6 +300,8 @@
 <script src="auth.js"></script>
 <script src="teacher-role.js"></script>
 <script src="sailcar-grades-logic.js"></script>
+<script src="sailcar-board.js"></script>
+<script src="sailcar-teacher-nav.js"></script>
 <script>
 (function(){const btn=document.getElementById('theme-toggle'),body=document.body;function apply(light){body.classList.toggle('light-mode',light);btn.textContent=light?'🌙':'☀️';btn.title=light?'Switch to dark mode':'Switch to light mode';}let l=false;try{l=localStorage.getItem('theme')==='light';}catch(e){}apply(l);btn.addEventListener('click',()=>{const light=!body.classList.contains('light-mode');apply(light);try{localStorage.setItem('theme',light?'light':'dark');}catch(e){}});})();
 

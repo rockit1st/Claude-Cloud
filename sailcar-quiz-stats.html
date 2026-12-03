@@ -154,6 +154,7 @@
   <div class="breadcrumb"><a href="index.html">← Hub</a> / <a href="sail-car-lab.html">Sail Car Lab</a> / Quiz question counts</div>
   <div id="checking" class="state" role="status">Checking who you are…</div>
   <div id="app" style="display:none">
+    <nav id="sc-tnav"></nav>
     <p class="intro">Each time a student presses “Check my answers”, the lab adds one to “shown” for each question they saw, and one to “missed” for each they got wrong. A question missed more than half the time, after at least 10 answers, is marked <strong>Too hard?</strong> Counts are totals across students. No names are shown.</p>
     <div class="toolbar no-print">
       <span class="lbl">Sort:</span>
@@ -176,6 +177,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="auth.js"></script>
 <script src="teacher-role.js"></script>
+<script src="sailcar-teacher-nav.js"></script>
 <script src="sailcar-core.js"></script>
 <script src="sailcar-m1.js"></script>
 <script src="sailcar-m2.js"></script>
@@ -318,6 +320,7 @@ firebase.auth().onAuthStateChanged(function (user) {
     if (!r || !r.isOwner) { leave(); return; }
     document.getElementById('checking').style.display = 'none';
     document.getElementById('app').style.display = 'block';
+    SailTeacherNav.mount(document.getElementById('sc-tnav'), 'stats', true);
     load();
   }, leave);
 });

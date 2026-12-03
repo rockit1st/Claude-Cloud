@@ -8,7 +8,8 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { visibility: hidden; font-family: 'Exo 2', Arial, sans-serif; background: #0a000f; color: #f0e6ff; line-height: 1.5; }
   .topnav { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 12px 16px; background: rgba(10,0,15,0.9); border-bottom: 1px solid rgba(180,79,255,0.3); }
-  .topnav a { color: #b44fff; text-decoration: none; font-weight: 600; font-size: 0.9rem; }
+  .topnav .sc-tnav { margin: 0; }
+  .topnav > a { color: #b44fff; text-decoration: none; font-weight: 600; font-size: 0.9rem; }
   .topnav button { font: inherit; font-size: 0.85rem; padding: 6px 12px; border-radius: 6px; border: 1px solid rgba(180,79,255,0.5); background: transparent; color: #f0e6ff; cursor: pointer; }
   main { max-width: 860px; margin: 0 auto; padding: 20px 16px 60px; }
   h1 { font-size: 1.5rem; margin-bottom: 6px; }
@@ -36,7 +37,7 @@
 </style>
 </head>
 <body>
-<div class="topnav"><a href="sail-car-lab.html">← Sail Car Lab</a><a id="grades-link" href="sailcar-grades.html" style="display:none">🏁 Performance grades</a><a id="stats-link" href="sailcar-quiz-stats.html" style="display:none">📊 Quiz question counts</a><button type="button" onclick="window.print()">Print answer key</button></div>
+<div class="topnav"><a id="back-lab" href="sail-car-lab.html">← Sail Car Lab</a><nav id="sc-tnav" hidden></nav><button type="button" onclick="window.print()">Print answer key</button></div>
 <div id="deny">This page is for teachers only.</div>
 <main id="main" style="display:none">
   <h1>Sail Car Lab — Answer Key</h1>
@@ -48,6 +49,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="auth.js"></script>
 <script src="teacher-role.js"></script>
+<script src="sailcar-teacher-nav.js"></script>
 <script src="sailcar-core.js"></script>
 <script src="sailcar-m1.js"></script>
 <script src="sailcar-m2.js"></script>
@@ -89,7 +91,11 @@
   firebase.auth().onAuthStateChanged(function (user) {
     if (!user) return;
     TeacherRole.check(firebase.firestore(), user).then(function (r) {
-      if (r.isTeacher) { render(); document.getElementById('grades-link').style.display = ''; document.getElementById('main').style.display = 'block'; if (r.isOwner) document.getElementById('stats-link').style.display = ''; }
+      if (r.isTeacher) {
+        render(); document.getElementById('main').style.display = 'block';
+        // the shared teacher links (Quiz stats for the owner only); it has its own Sail Car Lab link
+        var nav = document.getElementById('sc-tnav'); SailTeacherNav.mount(nav, 'key', !!r.isOwner); nav.hidden = false; document.getElementById('back-lab').style.display = 'none';
+      }
       else document.getElementById('deny').style.display = 'block';
     });
   });

@@ -5,48 +5,39 @@
 // publishes): never the private grades, so there are no points, runs, member lists or student names here.
 // A student who is in a class always sees the box: "Results come after race day." when nothing is published yet, and
 // "Race Results can't load right now." when the read fails. A student in no class sees no box (the My group box tells
-// them to join their class first). Teachers see the box for the classes they teach.
+// them to join their class first). Teachers see the box for the classes they teach, opened on the class they last picked
+// (localStorage 'sailClass'). SailBoard.card(boards, opts) draws the card; the Sail Car Teacher page reuses it for its preview.
 // window.SailBoard.race tells the hub's summary line what it knows: 'up' (one of my classes is published with results),
 // 'notyet', or null (unknown / no class). It fires a 'sl-board-change' event on document when that changes.
 // All text goes in with textContent. Needs firebase, student-classes.js (loadMyClasses) and sailcar-grades-logic.js.
 (function () {
   var api = window.SailBoard = { race: null, shown: false };
-  var box = document.getElementById('sl-board');
-  if (!box || typeof firebase === 'undefined' || !window.SailGrades) return;
-  var G = window.SailGrades, started = false, isTeacher = false;
-
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-  function tell(race, shown) {
-    api.race = race; api.shown = shown;
-    try { document.dispatchEvent(new CustomEvent('sl-board-change')); } catch (e) {}
-  }
-  function frame() {
-    box.textContent = '';
-    var card = el('section', 'sl-lb'); card.setAttribute('aria-labelledby', 'sl-lb-title');
-    var h = el('h2', 'sl-lb-title', '🏁 Race Results'); h.id = 'sl-lb-title'; card.appendChild(h);
-    return card;
-  }
-  function put(card) { box.appendChild(card); box.style.display = 'block'; }
-
-  function show(boards) {
-    // boards: [{ classId, className, entries, mine }]; the select lists my classes with a published board
-    var card = frame();
-    var mine = boards.filter(function (b) { return b.mine; });
-    if (!boards.length) {
-      card.appendChild(el('p', 'sl-lb-empty', 'Results come after race day.'));
-      if (isTeacher) {                                       // teachers only: how to make one appear
-        var tip = el('p', 'sl-lb-empty sl-lb-tip', 'Students see this after you publish a class on the '), a = el('a', null, 'Performance grades page');
-        a.href = 'sailcar-grades.html'; tip.appendChild(a); tip.appendChild(document.createTextNode('.'));
-        card.appendChild(tip);
+  // The card itself (title, "Show" menu, ranked list), built from boards = [{ classId, className, entries, mine }].
+  // The Sail Car Teacher page (sailcar-grades.html) draws its "what students see" preview with this same function.
+  // opts: { teacher: true adds the "how to make one appear" tip; idPrefix: element ids (default 'sl-lb'); pick: the class to show first }
+  function card(boards, opts) {
+    opts = opts || {};
+    var G = window.SailGrades, ids = opts.idPrefix || 'sl-lb';
+    var c = el('section', 'sl-lb'); c.setAttribute('aria-labelledby', ids + '-title');
+    var h = el('h2', 'sl-lb-title', '🏁 Race Results'); h.id = ids + '-title'; c.appendChild(h);
+    var mine = (boards || []).filter(function (b) { return b.mine; });
+    if (!boards || !boards.length) {
+      c.appendChild(el('p', 'sl-lb-empty', 'Results come after race day.'));
+      if (opts.teacher) {                                    // teachers only: how to make one appear
+        var tip = el('p', 'sl-lb-empty sl-lb-tip', 'Students see this after you post the results on the '), a = el('a', null, 'Sail Car Teacher page');
+        a.href = 'sailcar-grades.html#results'; tip.appendChild(a); tip.appendChild(document.createTextNode('.'));
+        c.appendChild(tip);
       }
-      put(card); tell(isTeacher ? null : 'notyet', true); return;
+      return c;
     }
     var row = el('div', 'sl-lb-bar'), lbl = el('label', null, 'Show'), sel = document.createElement('select');
-    lbl.setAttribute('for', 'sl-lb-sel'); sel.id = 'sl-lb-sel';
+    lbl.setAttribute('for', ids + '-sel'); sel.id = ids + '-sel';
     sel.appendChild(new Option('Top 10 across classes', '__top'));
     mine.forEach(function (b) { sel.appendChild(new Option(b.className, b.classId)); });
-    row.appendChild(lbl); row.appendChild(sel); card.appendChild(row);
-    var list = el('div', 'sl-lb-list'); list.setAttribute('aria-live', 'polite'); card.appendChild(list);
+    if (opts.pick && mine.some(function (b) { return b.classId === opts.pick; })) sel.value = opts.pick;
+    row.appendChild(lbl); row.appendChild(sel); c.appendChild(row);
+    var list = el('div', 'sl-lb-list'); list.setAttribute('aria-live', 'polite'); c.appendChild(list);
     function draw() {
       list.textContent = '';
       var b = mine.filter(function (x) { return x.classId === sel.value; })[0] || {};
@@ -63,10 +54,38 @@
       });
       list.appendChild(ol);
     }
-    sel.addEventListener('change', draw);
+    sel.addEventListener('change', function () { draw(); if (opts.onPick) opts.onPick(sel.value); });
     draw();
+    return c;
+  }
+  api.card = card;
+
+  var box = document.getElementById('sl-board');
+  if (!box || typeof firebase === 'undefined' || !window.SailGrades) return;
+  var G = window.SailGrades, started = false, isTeacher = false;
+
+  function tell(race, shown) {
+    api.race = race; api.shown = shown;
+    try { document.dispatchEvent(new CustomEvent('sl-board-change')); } catch (e) {}
+  }
+  function frame() {
+    box.textContent = '';
+    var c = el('section', 'sl-lb'); c.setAttribute('aria-labelledby', 'sl-lb-title');
+    var h = el('h2', 'sl-lb-title', '🏁 Race Results'); h.id = 'sl-lb-title'; c.appendChild(h);
+    return c;
+  }
+  function put(c) { box.textContent = ''; box.appendChild(c); box.style.display = 'block'; }
+  // the class a teacher last picked (shared with the Sail Car Teacher page, the progress panel and the Groups box)
+  function savedClass() { try { return localStorage.getItem('sailClass') || ''; } catch (e) { return ''; } }
+
+  function show(boards) {
+    // boards: [{ classId, className, entries, mine }]; the select lists my classes with a published board
+    var mine = boards.filter(function (b) { return b.mine; });
+    put(card(boards, { teacher: isTeacher, pick: isTeacher ? savedClass() : '',
+      onPick: isTeacher ? function (v) { if (v !== '__top') { try { localStorage.setItem('sailClass', v); } catch (e) {} } } : null }));
+    if (!boards.length) { tell(isTeacher ? null : 'notyet', true); return; }
     // 'up' only when one of my published boards has a run to show (a board published before race day is empty)
-    put(card); tell(isTeacher ? null : (mine.some(function (b) { return G.cleanEntries(b.entries).length; }) ? 'up' : 'notyet'), true);
+    tell(isTeacher ? null : (mine.some(function (b) { return G.cleanEntries(b.entries).length; }) ? 'up' : 'notyet'), true);
   }
   function cannotLoad(why) {
     console.warn('Race Results could not load (' + why + ')');

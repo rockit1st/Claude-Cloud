@@ -1276,6 +1276,8 @@
   function renderHub() {
     const hub = $('sl-hub-top');
     hub.textContent = '';
+    // teachers: one clear way to the Sail Car Teacher page (groups, race day, grades, Race Results)
+    if (state.isTeacher) hub.appendChild(h('a', { class: 'sl-tbar', href: 'sailcar-grades.html', text: '👩‍🏫 Sail Car Teacher page →' }));
     const counts = hubCounts(), graded = counts.graded, doneN = counts.doneN;
     const studioOpen = modules.some(function (m) { return m.noQuiz && !m.closed; });   // the Design Studio may be closed for now
     hub.appendChild(h('div', { class: 'sl-progress' }, [
@@ -1790,7 +1792,7 @@
     box.textContent = '';
     box.appendChild(h('h2', { class: 'sl-teacher-title', text: '👩‍🏫 Class progress' }));
     box.appendChild(h('p', {}, [h('a', { href: 'sailcar-answer-key.html', text: '📝 Answer key for the module questions (printable)' })]));
-    box.appendChild(h('p', {}, [h('a', { href: 'sailcar-grades.html', text: '🏁 Performance grades and Race Results (distances, groups, points: only you see the grades)' })]));
+    box.appendChild(h('p', {}, [h('a', { href: 'sailcar-grades.html', text: '🏁 Sail Car Teacher page: groups, race day, grades and Race Results (only you see the grades)' })]));
     // the owner alone sees how often each question is missed (sailcar-quiz-stats.html sends everyone else back here)
     if (state.role.isOwner) box.appendChild(h('p', {}, [h('a', { href: 'sailcar-quiz-stats.html', text: '📊 Quiz question counts: which questions are missed most' })]));
     const sel = h('select', { id: 'sl-class', 'aria-label': 'Class' }, [h('option', { value: '', text: 'Loading classes…' })]);
@@ -1815,7 +1817,7 @@
         return { doc: d.exists ? d.data() : null };
       }, function (err) { return err && err.code === 'permission-denied' ? { denied: true } : { failed: true }; });
     }
-    sel.addEventListener('change', function () { showClass(sel.value); });
+    sel.addEventListener('change', function () { try { localStorage.setItem('sailClass', sel.value); } catch (e) {} showClass(sel.value); });
 
     // ── "Mark complete (by teacher)": lets a student move on without passing the quiz ──
     // A transaction reads the student's progress doc and changes only that module's record and its entry in
@@ -1925,7 +1927,11 @@
           classes = snap.docs.map(function (d) { return { id: d.id, name: String(d.data().name || 'Class') }; }).sort(function (a, b) { return a.name.localeCompare(b.name); });
           if (!classes.length) { sel.appendChild(h('option', { value: '', text: 'No classes yet — create one on the Classes page' })); return; }
           classes.forEach(function (c) { sel.appendChild(h('option', { value: c.id, text: c.name })); });
-          showClass(classes[0].id);
+          // the class the teacher last picked here, on the Sail Car Teacher page or in the Groups box (localStorage 'sailClass')
+          let want = ''; try { want = localStorage.getItem('sailClass') || ''; } catch (e) {}
+          if (!classes.some(function (c) { return c.id === want; })) want = classes[0].id;
+          sel.value = want;
+          showClass(want);
         }).catch(function (err) {
           if (run !== loads) return;
           console.warn('Sail Car Lab: class progress not loaded (' + ((err && err.code) || err) + ')');
