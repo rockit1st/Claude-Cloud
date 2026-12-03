@@ -392,7 +392,7 @@ function hasBad(id) {
 // shows why something is not saved (a bad box here, or in another class); false when nothing is bad
 function badStatus() {
   if (hasBad(cur)) { setStatus('bad', 'Not saved yet: fix the red run boxes (0 to ' + G.MAX_FT + ' feet).'); return true; }
-  var other = classes.filter(function (x) { return x.id !== cur && isDirty(x.id) && hasBad(x.id); })[0];
+  var other = classes.filter(function (x) { return x.id !== cur && hasBad(x.id); })[0];   // its typed runs are not saved yet
   if (other) { setStatus('bad', 'Not saved yet in ' + other.name + ': fix the red run boxes there.'); return true; }
   return false;
 }
@@ -504,6 +504,11 @@ function sync(id) {
   var c = D[id]; if (!c || !c.loaded || !Array.isArray(c.teams)) return;
   var inRoster = {}; c.roster.forEach(function (s) { inRoster[s.uid] = true; });
   var live = {}; c.teams.forEach(function (x) { live['t' + x.code] = true; });
+  // a group deleted on the Groups tab (or by its last student) whose row has no runs: the row goes too (nothing is lost);
+  // a row WITH runs stays, under "Older groups"
+  Object.keys(c.groups).forEach(function (k) {
+    if (k[0] === 't' && !live[k] && !c.groups[k].runs.length && !invalid[id + '/' + k]) { delete c.groups[k]; queue(id, k, DEL); }
+  });
   c.full = 0;
   c.teams.forEach(function (x) {
     var k = 't' + x.code, g = c.groups[k], name = G.cleanName(x.name) || 'Group';
