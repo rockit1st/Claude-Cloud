@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Performance grades | Tech Class Hub</title>
-  <meta name="description" content="Teacher only: sail car distances, performance grades and leaderboards." />
+  <meta name="description" content="Teacher only: sail car distances, performance grades and Race Results." />
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -154,8 +154,7 @@
 <nav class="topnav">
   <a href="index.html" class="nav-brand">&#9889; TECH CLASS</a>
   <div class="nav-links">
-    <a href="sailboat.html" class="nav-link">&#9973; Sail Cars</a>
-    <a href="sail-car-lab.html" class="nav-link active">&#128202; Sail Car Lab</a>
+    <a href="sail-car-lab.html" class="nav-link active">&#9973; Sail Cars</a>
     <a href="sailcar-answer-key.html" class="nav-link">&#128221; Answer key</a>
     <a href="classes.html" class="nav-link">&#128101; Classes</a>
   </div>
@@ -168,7 +167,7 @@
 <div class="banner">
   <div class="banner-icon">&#127937;</div>
   <h1 class="banner-title">PERFORMANCE GRADES</h1>
-  <div class="banner-sub">Sail car distances, grades and leaderboards</div>
+  <div class="banner-sub">Sail car distances, grades and Race Results</div>
 </div>
 
 <main class="content">
@@ -199,7 +198,7 @@
 
         <div class="publish no-print">
           <span class="switch"><input type="checkbox" id="pub" role="switch" aria-labelledby="pub-lbl" aria-describedby="pub-help"><i aria-hidden="true"></i></span>
-          <div><b id="pub-lbl">Publish leaderboard</b><span class="muted" id="pub-help">Students will see group names and distances only. They will not see points, runs or student names. Turn it off and the entries are removed from their view.</span>
+          <div><b id="pub-lbl">Publish Race Results</b><span class="muted" id="pub-help">Students will see group names and distances only. They will not see points, runs or student names. Turn it off and the entries are removed from their view.</span>
             <div class="muted" id="pub-state" role="status" aria-live="polite"></div></div>
         </div>
 
@@ -302,7 +301,7 @@ function flush() {
   setStatus('', 'Saving…');
   saveClass(id).then(function (r) {
     saving = false;
-    if (r === 'board') { dirty[id] = true; setStatus('bad', 'Saved for you, but the leaderboard students see could not be updated.', true); return; }
+    if (r === 'board') { dirty[id] = true; setStatus('bad', 'Saved for you, but the Race Results students see could not be updated.', true); return; }
     if (Object.keys(dirty).some(function (k) { return dirty[k]; })) flush();
     else setStatus('saved', 'Saved');
   }, function (err) {
@@ -480,7 +479,7 @@ function renderAll() {
   $('class-title').textContent = cl ? cl.name : '';
   $('formula').textContent = G.FORMULA_TEXT;
   $('pub').checked = !!c.published;
-  $('pub-state').textContent = c.published ? 'Published: students in this class can see the leaderboard.' : 'Not published: students cannot see anything yet.';
+  $('pub-state').textContent = c.published ? 'Published: students in this class can see the Race Results.' : 'Not published: students cannot see anything yet.';
   renderGroups(); refreshDerived();
   if (c.teams !== undefined) renderTeams();
 }
@@ -599,11 +598,11 @@ function loadLogged(id) {
 // ── publish switch ──
 $('pub').addEventListener('change', function () {
   var c = D[cur], want = $('pub').checked, id = cur, box = $('pub');
-  box.disabled = true; $('pub-state').textContent = want ? 'Publishing…' : 'Removing the leaderboard from the students’ view…';
+  box.disabled = true; $('pub-state').textContent = want ? 'Publishing…' : 'Removing the Race Results from the students’ view…';
   var prev = c.published; c.published = want;
   writeBoard(id, want).then(function () {
     box.disabled = false; if (cur === id) renderAll();
-    $('pub-state').textContent = want ? 'Published: students in this class can see the leaderboard.' : 'Unpublished: the entries were removed.';
+    $('pub-state').textContent = want ? 'Published: students in this class can see the Race Results.' : 'Unpublished: the entries were removed.';
   }, function (err) {
     console.warn('Publish failed (' + ((err && err.code) || err) + ')');
     c.published = prev; box.disabled = false; if (cur === id) { box.checked = prev; }

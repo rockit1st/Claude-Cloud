@@ -28,14 +28,22 @@
   // The classes this signed-in student has joined (whoever the teacher is),
   // read from their own enrollments: Promise -> [{ classId, className }], sorted
   // by name. A denied or failed read rejects, so callers can fall back quietly.
+  // Several scripts on one page ask for the same list (the Sail Car Lab asks twice), so one read is shared per uid for
+  // the life of the page. A failed read is not kept, so the next call tries again. Each caller gets its own copy.
+  var classCache = {};
   window.loadMyClasses = function (uid) {
-    return firebase.firestore().collection('enrollments').where('uid', '==', uid).get()
-      .then(function (snap) {
-        var seen = {};
-        return snap.docs.map(function (d) { var x = d.data(); return { classId: x.classId, className: x.className }; })
-          .filter(function (c) { if (!c.classId || seen[c.classId]) return false; seen[c.classId] = true; return true; })
-          .sort(function (a, b) { return String(a.className || '').localeCompare(String(b.className || '')); });
-      });
+    var key = String(uid || '');
+    if (!classCache[key]) {
+      classCache[key] = firebase.firestore().collection('enrollments').where('uid', '==', uid).get()
+        .then(function (snap) {
+          var seen = {};
+          return snap.docs.map(function (d) { var x = d.data(); return { classId: x.classId, className: x.className }; })
+            .filter(function (c) { if (!c.classId || seen[c.classId]) return false; seen[c.classId] = true; return true; })
+            .sort(function (a, b) { return String(a.className || '').localeCompare(String(b.className || '')); });
+        });
+      classCache[key].catch(function () { delete classCache[key]; });
+    }
+    return classCache[key].then(function (list) { return list.map(function (c) { return { classId: c.classId, className: c.className }; }); });
   };
 
   window.setupClassPicker = function (classSelId, periodSelId) {

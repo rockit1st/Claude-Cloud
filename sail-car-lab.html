@@ -56,8 +56,16 @@
     .sl-card.passed .sl-card-status { color: #40e080; }
     .sl-card.locked .sl-card-status { color: #9080b0; }
 
-    /* "My group" box under the module grid (students only; sailcar-teams.js) */
-    #sl-teams { display: none; margin-top: 22px; }
+    /* the one-line summary at the top of the hub (students only; sailcar-core.js renderSummary) */
+    .sl-summary { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: rgba(0,245,255,0.06); border: 1px solid rgba(0,245,255,0.3); color: #f0e6ff; font-weight: 700; font-size: 1rem; line-height: 1.5; overflow-wrap: anywhere; }
+    .sl-summary[hidden] { display: none; }
+    .sl-summary .sl-sum-sep { color: #9080b0; }
+    .sl-summary .sl-sum-part { display: inline-block; max-width: 100%; }   /* "Group: Wind Riders" stays on one line when it fits */
+    .sl-summary a { color: #00f5ff; display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; margin: -10px 0; }   /* a 44px tap target; the negative margin keeps the line short */
+
+    /* "My group" box above the module grid (students only; sailcar-teams.js) */
+    #sl-teams { display: none; margin-top: 18px; }
+    .sl-team-join { display: inline-flex; align-items: center; text-decoration: none; }
     .sl-team { background: rgba(0,245,255,0.05); border: 1px solid rgba(0,245,255,0.35); border-radius: 16px; padding: 18px; }
     .sl-team-title { font-family: 'Orbitron', sans-serif; font-size: 1.05rem; color: #00f5ff; letter-spacing: 1px; margin-bottom: 10px; }
     .sl-team-sub { font-size: 1.05rem; color: #f0e6ff; margin-bottom: 10px; }
@@ -280,6 +288,26 @@
     .sl-card-teacher { margin-top: 4px; font-size: 0.72rem; color: #9080b0; font-weight: 600; }
 
 
+    /* 🏁 Race Results at the bottom of the hub (sailcar-board.js) */
+    #sl-board { margin-top: 26px; scroll-margin-top: 80px; }
+    .sl-lb { padding: 18px; border-radius: 16px; border: 1px solid rgba(240,192,64,0.45); background: rgba(240,192,64,0.06); }
+    .sl-lb-title { font-family: 'Orbitron', sans-serif; font-size: 1.05rem; color: #f0c040; letter-spacing: 1px; margin-bottom: 12px; }
+    .sl-lb-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 12px; }
+    .sl-lb-bar label { font-weight: 700; color: #c8b8ea; font-size: 0.95rem; }
+    .sl-lb-bar select { min-height: 44px; max-width: 100%; padding: 8px 12px; background: rgba(255,255,255,0.08); color: #f0e6ff; border: 1px solid rgba(255,255,255,0.3); border-radius: 8px; font-family: inherit; font-size: 1rem; }
+    .sl-lb-bar select option { background: #1a0035; }
+    .sl-lb-ol { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+    .sl-lb-row { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,0.05); }
+    .sl-lb-row.first { background: rgba(240,192,64,0.16); border: 1px solid rgba(240,192,64,0.5); }
+    .sl-lb-rank { flex: none; width: 2.2em; font-family: 'Orbitron', sans-serif; font-weight: 900; color: #f0c040; text-align: center; }
+    .sl-lb-who { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+    .sl-lb-who b { color: #fff; }
+    .sl-lb-class { font-size: 0.85rem; color: #b0a0d0; }
+    .sl-lb-ft { flex: none; font-weight: 800; color: #00f5ff; white-space: nowrap; }
+    .sl-lb-empty { color: #d0c4ec; font-size: 1rem; }
+    .sl-lb-tip { margin-top: 6px; font-size: 0.9rem; color: #b0a0d0; }
+    .sl-lb-tip a { color: #00f5ff; }
+
     #sl-loading { text-align: center; color: #9080b0; padding: 50px 0; }
     footer { text-align: center; padding: 30px; color: rgba(144,128,176,0.4); font-size: 0.8rem; border-top: 1px solid rgba(180,79,255,0.1); }
     @media (max-width: 600px) { .sl-step { padding: 16px 12px; } .sl-step-body { font-size: 0.95rem; } }
@@ -293,7 +321,7 @@
   <div class="nav-links">
     <a href="rockets.html" class="nav-link">&#128640; Rockets</a>
     <a href="measuring.html" class="nav-link">&#128208; Measuring</a>
-    <a href="sailboat.html" class="nav-link active">&#9973; Sail Cars</a>
+    <a href="sail-car-lab.html" class="nav-link active">&#9973; Sail Cars</a>
     <a href="dashboard.html" class="nav-link">📊 Dashboard</a>
     <a href="scoreboard.html" class="nav-link">🏆 Leaderboard</a>
     <a href="classes.html" class="nav-link">👥 Classes</a>
@@ -315,9 +343,14 @@
 </div>
 
 <div class="content">
-  <div class="breadcrumb"><a href="index.html">← Hub</a> / <a href="sailboat.html">Sail Cars</a> / Sail Car Lab</div>
+  <div class="breadcrumb"><a href="index.html">← Hub</a> / Sail Car Lab</div>
   <div id="sl-loading">Loading your progress…</div>
-  <div id="sl-hub-wrap" style="display:none"><div id="sl-hub"></div><div id="sl-teams"></div><div id="sl-tgroups"></div></div>
+  <!-- the hub, top to bottom: summary line, progress (+ "continue your quiz"), My group, the modules, Race Results -->
+  <div id="sl-hub-wrap" style="display:none">
+    <div id="sl-hub"><p id="sl-summary" class="sl-summary" hidden></p><div id="sl-hub-top"></div><div id="sl-teams"></div><div id="sl-hub-grid"></div></div>
+    <div id="sl-tgroups"></div>
+    <div id="sl-board" style="display:none"></div>
+  </div>
   <div id="sl-module" role="region" aria-label="Module"></div>
   <div id="sl-teacher"></div>
 </div>
@@ -341,6 +374,8 @@
 <script src="sailcar-studio.js"></script>
 <script src="sailcar-teams.js"></script>
 <script src="sailcar-groups-teacher.js"></script>
+<script src="sailcar-grades-logic.js"></script>
+<script src="sailcar-board.js"></script>
 <script>
   firebase.auth().onAuthStateChanged(function (user) {
     if (!user || (user.email || '').split('@')[1] !== ALLOWED_DOMAIN || window.__slStarted) return;

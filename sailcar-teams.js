@@ -4,7 +4,10 @@
 // Data: sailcar_teams/{code} (see firestore.rules, "STUDENT GROUPS"). The teacher brings the groups into the
 // performance grades on sailcar-grades.html; nothing here ever shows runs or points.
 // One group per student per class is kept here (the rules cannot check it).
-// Any failed read (rules not published yet, offline, no class) hides the box quietly: the hub works as before.
+// A student in no class sees "Join your class first" with a link to the Classes page.
+// Any failed read (rules not published yet, offline) hides the box quietly: the hub works as before.
+// window.SailTeams.group tells the hub's summary line what it knows: null (unknown), { inClass: false }, or
+// { inClass: true, names: [my group names] }; a 'sl-teams-change' event on document says it changed.
 // All text goes in with textContent. Needs firebase, teacher-role.js and student-classes.js (loadMyClasses).
 (function () {
   var ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';     // no 0 O 1 I L: easy to read off a screen
@@ -41,7 +44,11 @@
     if (isBadName(n)) return 'Pick a different name.';
     return '';
   }
-  window.SailTeams = { normCode: normCode, makeCode: makeCode, isBadName: isBadName, nameProblem: nameProblem, CODE_RE: CODE_RE, ALPHA: ALPHA };
+  var api = window.SailTeams = { normCode: normCode, makeCode: makeCode, isBadName: isBadName, nameProblem: nameProblem, CODE_RE: CODE_RE, ALPHA: ALPHA, group: null };
+  function tell(g) {
+    api.group = g;
+    try { document.dispatchEvent(new CustomEvent('sl-teams-change')); } catch (e) {}
+  }
 
   var box = document.getElementById('sl-teams');
   if (!box || typeof firebase === 'undefined') return;
@@ -50,7 +57,18 @@
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function btn(cls, text, fn) { var b = el('button', 'sl-btn ' + (cls || ''), text); b.type = 'button'; b.addEventListener('click', fn); return b; }
-  function hide(why) { if (why) console.warn('My group box hidden (' + why + ')'); box.textContent = ''; box.style.display = 'none'; if (unsub) { try { unsub(); } catch (e) {} unsub = null; } }
+  function hide(why) { if (why) console.warn('My group box hidden (' + why + ')'); box.textContent = ''; box.style.display = 'none'; if (unsub) { try { unsub(); } catch (e) {} unsub = null; } tell(null); }
+  // not in any class yet: groups belong to a class, so the first step is joining one
+  function noClass() {
+    box.textContent = '';
+    var card = el('section', 'sl-team'); card.setAttribute('aria-labelledby', 'sl-team-title');
+    var h = el('h2', 'sl-team-title', '👥 My group'); h.id = 'sl-team-title'; card.appendChild(h);
+    card.appendChild(el('p', 'sl-team-help', 'Join your class first. Then you can make or join a group.'));
+    var a = el('a', 'sl-btn sl-btn-go sl-team-join', 'Join your class →'); a.href = 'classes.html';
+    var row = el('div', 'sl-team-row'); row.appendChild(a); card.appendChild(row);
+    box.appendChild(card); box.style.display = 'block';
+    tell({ inClass: false, names: [] });
+  }
   function classById(id) { return classes.filter(function (c) { return c.classId === id; })[0]; }
   function teamIn(classId) { return teams.filter(function (t) { return t.classId === classId; })[0]; }
   function freeClasses() { return classes.filter(function (c) { return !teamIn(c.classId); }); }
@@ -83,6 +101,7 @@
       }
     }
     box.appendChild(card); box.style.display = 'block';
+    tell({ inClass: true, names: teams.map(function (t) { return t.name; }) });
   }
   function focus(sel) { var e = box.querySelector(sel); if (e) e.focus(); }
 
@@ -262,7 +281,7 @@
       if (typeof window.loadMyClasses !== 'function') return hide('no class helper');
       return window.loadMyClasses(u.uid).then(function (c) {
         classes = c || [];
-        if (!classes.length) return hide();                             // no class yet: no box
+        if (!classes.length) return noClass();                          // no class yet: say how to join one
         return watch().then(render);
       });
     }).catch(function (e) { hide((e && e.code) || e); });

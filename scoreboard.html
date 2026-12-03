@@ -162,23 +162,11 @@
     .theme-toggle { position:fixed; bottom:24px; right:24px; z-index:200; width:50px; height:50px; border-radius:50%; border:1px solid rgba(180,79,255,0.4); background:rgba(20,0,40,0.85); backdrop-filter:blur(10px); cursor:pointer; font-size:1.4rem; display:flex; align-items:center; justify-content:center; transition:transform 0.2s, box-shadow 0.2s; box-shadow:0 4px 18px rgba(0,0,0,0.4); }
     .theme-toggle:hover { transform:scale(1.12); box-shadow:0 6px 28px rgba(180,79,255,0.5); }
     body.light-mode .theme-toggle { background:rgba(255,255,255,0.92); border-color:rgba(180,79,255,0.25); box-shadow:0 4px 18px rgba(180,79,255,0.15); }
-      /* Hallway Leaderboard card (students; sailcar-board.js) */
-    #sl-board { margin-top: 26px; }
-    .sl-lb { padding: 18px; border-radius: 16px; border: 1px solid rgba(240,192,64,0.45); background: rgba(240,192,64,0.06); }
-    .sl-lb-title { font-family: 'Orbitron', sans-serif; font-size: 1rem; color: #f0c040; letter-spacing: 1px; margin-bottom: 12px; }
-    .sl-lb-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 12px; }
-    .sl-lb-bar label { font-weight: 700; color: #c8b8ea; font-size: 0.9rem; }
-    .sl-lb-bar select { min-height: 44px; max-width: 100%; padding: 8px 12px; background: rgba(255,255,255,0.08); color: #f0e6ff; border: 1px solid rgba(255,255,255,0.3); border-radius: 8px; font-family: inherit; font-size: 0.95rem; }
-    .sl-lb-bar select option { background: #1a0035; }
-    .sl-lb-ol { list-style: none; display: flex; flex-direction: column; gap: 6px; }
-    .sl-lb-row { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,0.05); }
-    .sl-lb-row.first { background: rgba(240,192,64,0.16); border: 1px solid rgba(240,192,64,0.5); }
-    .sl-lb-rank { flex: none; width: 2.2em; font-family: 'Orbitron', sans-serif; font-weight: 900; color: #f0c040; text-align: center; }
-    .sl-lb-who { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
-    .sl-lb-who b { color: #fff; }
-    .sl-lb-class { font-size: 0.8rem; color: #b0a0d0; }
-    .sl-lb-ft { flex: none; font-weight: 800; color: #00f5ff; white-space: nowrap; }
-    .sl-lb-empty { color: #b0a0d0; }
+    /* one line to the sail car Race Results, which live on the Sail Car Lab now */
+    .sail-results-link { display: flex; align-items: center; min-height: 44px; margin: 0 0 22px; padding: 10px 16px; border-radius: 12px; border: 1px solid rgba(240,192,64,0.45); background: rgba(240,192,64,0.06); color: #f0c040; font-weight: 700; font-size: 1rem; text-decoration: none; overflow-wrap: anywhere; }
+    .sail-results-link:hover { background: rgba(240,192,64,0.14); }
+    .sail-results-link:focus-visible { outline: 3px solid #00f5ff; outline-offset: 2px; }
+    body.light-mode .sail-results-link { color: #7a5a00; border-color: rgba(200,160,0,0.45); background: rgba(200,160,0,0.08); }
 
 </style>
 <style>html:not(.tt-teacher) .topnav a[href="dashboard.html"]{display:none !important}</style><script>try{if(sessionStorage.getItem("tt-nav-owner")==="1")document.documentElement.classList.add("tt-teacher")}catch(e){}</script>
@@ -190,7 +178,7 @@
   <div class="nav-links">
     <a href="rockets.html" class="nav-link">&#128640; Rockets</a>
     <a href="measuring.html" class="nav-link">&#128208; Measuring</a>
-    <a href="sailboat.html" class="nav-link">&#9973; Sail Cars</a>
+    <a href="sail-car-lab.html" class="nav-link">&#9973; Sail Cars</a>
     <a href="dashboard.html" class="nav-link">📊 Dashboard</a>
     <a href="scoreboard.html" class="nav-link active">🏆 Leaderboard</a>
     <a href="classes.html" class="nav-link">👥 Classes</a>
@@ -240,7 +228,7 @@
     </div>
   </div>
 
-  <div id="sl-board" style="display:none"></div>
+  <a class="sail-results-link" href="sail-car-lab.html#results">🏁 Sail car Race Results →</a>
 
   <div id="scoreboard-content">
     <div class="loading-state"><span class="loading-dot">⏳</span> Loading scores...</div>
@@ -258,7 +246,6 @@
 <script src="auth.js"></script>
 <script src="teacher-role.js"></script>
 <script src="student-classes.js"></script>
-<script src="sailcar-grades-logic.js"></script>
 <script>
   const GAMES = [
     { key: 'inclinometer', label: 'Inclinometer', icon: '📐' },
@@ -550,6 +537,5 @@
     });
   });
 </script>
-<script src="sailcar-board.js"></script>
 </body>
 </html>

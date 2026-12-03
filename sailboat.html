@@ -3,159 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sail Cars | Tech Class Hub</title>
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+  <title>Sail Car Lab | Tech Class Hub</title>
+  <!-- Everything for the sail car project is on the Sail Car Lab now. This page only sends old links and bookmarks
+       there, keeping any #part of the address (firebase.json also redirects it on the live site). -->
+  <script>location.replace('sail-car-lab.html' + (location.hash || ''));</script>
+  <meta http-equiv="refresh" content="0; url=sail-car-lab.html" />
+  <link rel="canonical" href="sail-car-lab.html" />
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: 'Exo 2', sans-serif; background: #0a000f; color: #f0e6ff; min-height: 100vh; }
-
-    .topnav {
-      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 14px 32px;
-      background: rgba(10,0,15,0.88); backdrop-filter: blur(12px);
-      border-bottom: 1px solid rgba(180,79,255,0.3);
-    }
-    .nav-brand { font-family: 'Orbitron', sans-serif; font-size: 1rem; font-weight: 900; color: #ff2d78; text-decoration: none; letter-spacing: 3px; text-shadow: 0 0 12px rgba(255,45,120,0.7); }
-    .nav-links { display: flex; gap: 6px; }
-    .nav-link { text-decoration: none; color: #9080b0; padding: 7px 14px; border-radius: 6px; font-size: 0.82rem; font-weight: 600; letter-spacing: 0.5px; transition: color 0.2s, background 0.2s; border: 1px solid transparent; }
-    .nav-link:hover { color: #fff; background: rgba(180,79,255,0.15); }
-    .nav-link.active { color: #00f5ff; background: rgba(0,245,255,0.08); border-color: rgba(0,245,255,0.3); }
-    .nav-user { align-items: center; gap: 10px; }
-    .nav-user-name { font-size: 0.78rem; color: #9080b0; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .signout-btn { background: none; border: 1px solid rgba(255,45,120,0.4); color: #ff2d78; padding: 6px 12px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; font-family: 'Exo 2', sans-serif; letter-spacing: 0.5px; transition: background 0.2s; }
-    .signout-btn:hover { background: rgba(255,45,120,0.1); }
-    @media (max-width: 600px) { .topnav { padding: 12px 16px; } .nav-link { padding: 6px 10px; font-size: 0.75rem; } }
-
-    .banner {
-      margin-top: 60px;
-      background: linear-gradient(135deg, #0a000f 0%, #1a0030 50%, #0d001a 100%);
-      padding: 60px 20px;
-      text-align: center;
-      position: relative;
-      overflow: hidden;
-      border-bottom: 2px solid rgba(180,79,255,0.3);
-    }
-    .banner::after {
-      content: '';
-      position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
-      background: linear-gradient(90deg, transparent, #b44fff, transparent);
-      box-shadow: 0 0 20px #b44fff;
-    }
-    .banner-icon { font-size: 4rem; margin-bottom: 16px; }
-    .banner-title {
-      font-family: 'Orbitron', sans-serif; font-size: clamp(2rem, 6vw, 3.5rem); font-weight: 900;
-      color: #b44fff; letter-spacing: 4px;
-      text-shadow: 0 0 20px rgba(180,79,255,0.7), 0 0 40px rgba(180,79,255,0.3);
-    }
-    .banner-sub { color: #9080b0; font-size: 1rem; margin-top: 10px; letter-spacing: 2px; }
-
-    .content { max-width: 800px; margin: 0 auto; padding: 60px 20px; }
-
-    .coming-soon-card {
-      background: rgba(180,79,255,0.05);
-      border: 1px solid rgba(180,79,255,0.25);
-      border-radius: 20px;
-      padding: 40px;
-      text-align: center;
-      margin-bottom: 40px;
-    }
-    .coming-soon-card h2 {
-      font-family: 'Orbitron', sans-serif; font-size: 1.4rem;
-      color: #b44fff; letter-spacing: 3px; margin-bottom: 16px;
-    }
-    .coming-soon-card p { color: #9080b0; line-height: 1.8; font-size: 0.95rem; }
-
-    .teaser-title { font-family: 'Orbitron', sans-serif; font-size: 0.85rem; color: #b44fff; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 20px; }
-    .teaser-list { list-style: none; display: flex; flex-direction: column; gap: 12px; }
-    .teaser-list li {
-      background: rgba(180,79,255,0.04);
-      border: 1px solid rgba(180,79,255,0.15);
-      border-radius: 10px;
-      padding: 16px 20px;
-      display: flex; align-items: center; gap: 14px;
-      color: #d0c0e8; font-size: 0.95rem;
-    }
-    .teaser-list li .icon { font-size: 1.5rem; }
-    .teaser-list li .coming { margin-left: auto; font-size: 0.72rem; color: #b44fff; background: rgba(180,79,255,0.1); border: 1px solid rgba(180,79,255,0.3); border-radius: 20px; padding: 3px 10px; white-space: nowrap; font-family: 'Orbitron', sans-serif; letter-spacing: 1px; }
-
-    .breadcrumb { font-size: 0.8rem; color: #9080b0; margin-bottom: 30px; }
-    .breadcrumb a { color: #9080b0; text-decoration: none; }
-    .breadcrumb a:hover { color: #b44fff; }
-
-    .section-label { font-family: 'Orbitron', sans-serif; font-size: 0.8rem; color: #b44fff; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 24px; }
-
-    .tools-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; margin-bottom: 60px; }
-
-    .tool-card { background: rgba(180,79,255,0.05); border: 1px solid rgba(180,79,255,0.2); border-radius: 20px; padding: 36px 24px; text-align: center; text-decoration: none; color: inherit; cursor: pointer; transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s; display: block; }
-    .tool-card:hover { transform: translateY(-8px); box-shadow: 0 20px 50px rgba(180,79,255,0.2); border-color: rgba(180,79,255,0.5); }
-    .tool-icon { font-size: 3.2rem; margin-bottom: 18px; }
-    .tool-title { font-family: 'Orbitron', sans-serif; font-size: 1rem; font-weight: 900; color: #b44fff; letter-spacing: 2px; margin-bottom: 12px; text-shadow: 0 0 12px rgba(180,79,255,0.5); }
-    .tool-desc { font-size: 0.88rem; color: #9080b0; line-height: 1.7; }
-
-    .tool-card.coming { border-color: rgba(255,255,255,0.08); background: rgba(255,255,255,0.02); cursor: default; opacity: 0.5; }
-    .tool-card.coming:hover { transform: none; box-shadow: none; }
-    .tool-card.coming .tool-title { color: #6050a0; }
-    .coming-badge { display: inline-block; margin-top: 14px; font-family: 'Orbitron', sans-serif; font-size: 0.65rem; letter-spacing: 2px; color: #6050a0; border: 1px solid rgba(96,80,160,0.4); border-radius: 20px; padding: 3px 12px; }
-
-    footer { text-align: center; padding: 30px; color: rgba(144,128,176,0.4); font-size: 0.8rem; border-top: 1px solid rgba(180,79,255,0.1); }
+    body { font-family: 'Exo 2', sans-serif; background: #0a000f; color: #f0e6ff; margin: 0; padding: 40px 16px; text-align: center; }
+    a { color: #00f5ff; }
   </style>
-<style>html:not(.tt-teacher) .topnav a[href="dashboard.html"]{display:none !important}</style><script>try{if(sessionStorage.getItem("tt-nav-owner")==="1")document.documentElement.classList.add("tt-teacher")}catch(e){}</script>
 </head>
-<body style="visibility:hidden">
-
-<nav class="topnav">
-  <a href="index.html" class="nav-brand">&#9889; TECH CLASS</a>
-  <div class="nav-links">
-    <a href="rockets.html" class="nav-link">&#128640; Rockets</a>
-    <a href="measuring.html" class="nav-link">&#128208; Measuring</a>
-    <a href="sailboat.html" class="nav-link active">&#9973; Sail Cars</a>
-    <a href="dashboard.html" class="nav-link">📊 Dashboard</a>
-    <a href="scoreboard.html" class="nav-link">🏆 Leaderboard</a>
-    <a href="classes.html" class="nav-link">👥 Classes</a>
-    <a href="tech-bucks.html" class="nav-link">🪙 Tech Bucks</a>
-    <a href="avatar.html" class="nav-link">🧑‍🚀 Avatar</a>
-    <a href="techclub.html" class="nav-link">🤖 Tech Club</a>
-    <a href="moon-game.html" class="nav-link">🚀 Moon Mission</a>
-  </div>
-  <div class="nav-user" id="nav-user-area" style="display:none">
-    <span class="nav-user-name" id="nav-user-name"></span>
-    <button class="signout-btn" onclick="signOut()">Sign Out</button>
-  </div>
-</nav>
-
-<div class="banner">
-  <div class="banner-icon">⛵</div>
-  <div class="banner-title">SAIL CARS</div>
-  <div class="banner-sub">Design &bull; Build &bull; Race</div>
-</div>
-
-<div class="content">
-  <div class="breadcrumb"><a href="index.html">← Hub</a> / Sail Cars</div>
-
-  <div class="section-label">Tools &amp; Resources</div>
-
-  <div class="tools-grid">
-
-    <a href="sail-car-lab.html" class="tool-card">
-      <div class="tool-icon">⛵</div>
-      <div class="tool-title">Sail Car Lab</div>
-      <div class="tool-desc">6 short modules on forces, thrust, drag, friction, mass and balance. Each one has a simulator and a quiz. Then build your car with your group.</div>
-    </a>
-
-    <a href="scoreboard.html" class="tool-card">
-      <div class="tool-icon">🏁</div>
-      <div class="tool-title">Race Results</div>
-      <div class="tool-desc">See the Hallway Leaderboard: how far each group's car went. It shows up after your teacher posts the results.</div>
-    </a>
-
-  </div>
-</div>
-
-<footer>Technology Class &copy; 2025</footer>
-
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-<script src="auth.js"></script>
+<body>
+  <p>The Sail Car page moved. <a href="sail-car-lab.html">Go to the Sail Car Lab →</a></p>
 </body>
 </html>

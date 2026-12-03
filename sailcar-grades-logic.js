@@ -1,5 +1,5 @@
 // Sail Car performance grades: the pure logic (no page, no database), shared by the teacher's grades page
-// (sailcar-grades.html) and the students' Hallway Leaderboard card (sailcar-board.js). It also runs in node, so
+// (sailcar-grades.html) and the students' Race Results box (sailcar-board.js). It also runs in node, so
 // the tests can check it directly.
 //
 // THE FORMULA (change the numbers here and nowhere else):
