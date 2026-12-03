@@ -306,10 +306,9 @@
 (function(){const btn=document.getElementById('theme-toggle'),body=document.body;function apply(light){body.classList.toggle('light-mode',light);btn.textContent=light?'🌙':'☀️';btn.title=light?'Switch to dark mode':'Switch to light mode';}let l=false;try{l=localStorage.getItem('theme')==='light';}catch(e){}apply(l);btn.addEventListener('click',()=>{const light=!body.classList.contains('light-mode');apply(light);try{localStorage.setItem('theme',light?'light':'dark');}catch(e){}});})();
 
 var G = window.SailGrades;
-var FT_PER_M = 3.28084;
 var db, me = '', started = false;
 var classes = [];            // [{ id, name }]
-var D = {};                  // classId -> { groups, roster:[{uid,name}], published, logged:{uid:ft}, loaded }
+var D = {};                  // classId -> { groups, roster:[{uid,name}], published, loaded }
 var cur = '';                // the class on screen
 var dirty = {}, saving = false, saveTimer = null, invalid = {};   // autosave bookkeeping (invalid: run boxes holding a bad value)
 var $ = function (id) { return document.getElementById(id); };
@@ -388,15 +387,17 @@ function cell(tr, cls, text, label) { var td = el('td', cls, text); if (label) t
 
 function focusKey(sel) { var e = document.querySelector(sel); if (e) e.focus(); }
 
+// Groups tab: each group's name, members and Remove. The runs of the same groups are on the Race day tab (renderRuns).
+// Both read and change the same D[cur].groups, and save the same way (changed -> flush).
 function renderGroups() {
   var box = $('groups'), c = D[cur]; box.textContent = '';
   var keys = sortedKeys(c.groups);
   $('group-count').textContent = keys.length + ' of ' + G.MAX_GROUPS + ' groups';
   $('add-group').disabled = keys.length >= G.MAX_GROUPS;
-  if (!keys.length) { box.appendChild(el('div', 'state', 'No groups yet. Press “+ Add group”, or use “Give this student a car” in the student table below for a student working alone.')); return; }
-  var table = el('table'); table.setAttribute('aria-label', 'Groups and runs');
+  if (!keys.length) { box.appendChild(el('div', 'state', 'No groups yet. Press “Add to my groups” above to bring in the student groups, or “+ Add group”. A student working alone can get a car on the Grades tab.')); return; }
+  var table = el('table'); table.setAttribute('aria-label', 'My groups');
   var thead = el('thead'), hr = el('tr');
-  th(hr, [['Group'], ['Members'], ['Runs (feet)'], ['Best ft', 'num'], ['Points', 'num'], ['']]);
+  th(hr, [['Group'], ['Members'], ['']]);
   thead.appendChild(hr); table.appendChild(thead);
   var tb = el('tbody'), nm = nameOf(cur);
   keys.forEach(function (k) {
@@ -411,7 +412,7 @@ function renderGroups() {
     g.members.forEach(function (u) {
       var li = el('li', 'chip'); li.appendChild(el('span', null, nm(u) || 'Student'));
       var x = el('button', null, '×'); x.type = 'button'; x.setAttribute('aria-label', 'Remove ' + (nm(u) || 'student') + ' from this group');
-      x.addEventListener('click', function () { G.removeMember(c.groups, k, u); changed(cur); renderAll(); focusKey('tr[data-key="' + k + '"] select'); });
+      x.addEventListener('click', function () { G.removeMember(c.groups, k, u); changed(cur); renderAll(); focusKey('#groups tr[data-key="' + k + '"] select'); });
       li.appendChild(x); ul.appendChild(li);
     });
     var li2 = el('li'), sel = el('select'); sel.setAttribute('aria-label', 'Add a student to this group'); sel.setAttribute('data-f', 'add');
@@ -425,21 +426,9 @@ function renderGroups() {
     });
     sel.addEventListener('change', function () {
       if (!sel.value) return;
-      if (G.addMember(c.groups, k, sel.value)) { changed(cur); renderAll(); focusKey('tr[data-key="' + k + '"] select'); }
+      if (G.addMember(c.groups, k, sel.value)) { changed(cur); renderAll(); focusKey('#groups tr[data-key="' + k + '"] select'); }
     });
     li2.appendChild(sel); ul.appendChild(li2); t2.appendChild(ul);
-    // five run boxes
-    var t3 = cell(tr, 'runcell', '', 'Runs (feet)'), rw = el('div', 'runs'); rw.setAttribute('role', 'group'); rw.setAttribute('aria-label', 'Runs in feet');
-    for (var i = 0; i < G.MAX_RUNS; i++) {
-      var r = el('input', 'run'); r.type = 'text'; r.inputMode = 'decimal'; r.autocomplete = 'off';
-      r.value = g.runs[i] != null ? G.ftText(g.runs[i]) : '';
-      r.setAttribute('aria-label', 'Run ' + (i + 1) + ' (feet)'); r.setAttribute('data-f', 'run'); r.placeholder = String(i + 1);
-      r.addEventListener('input', function () { readRuns(k, tr); });
-      rw.appendChild(r);
-    }
-    t3.appendChild(rw);
-    var tb1 = cell(tr, 'num big', '', 'Best'); tb1.setAttribute('data-out', 'best');
-    var tp = cell(tr, 'num big', '', 'Points'); tp.setAttribute('data-out', 'pts');
     var t6 = cell(tr, 'no-print act', '');
     var rm = el('button', 'btn danger', 'Remove group'); rm.type = 'button'; rm.setAttribute('aria-label', 'Remove group ' + G.teacherLabel(g, nm));
     rm.addEventListener('click', function () {
@@ -447,6 +436,44 @@ function renderGroups() {
       delete c.groups[k]; delete invalid[cur + '/' + k]; changed(cur); renderAll(); $('add-group').focus();
     });
     t6.appendChild(rm);
+    tb.appendChild(tr);
+  });
+  table.appendChild(tb); box.appendChild(table);
+}
+
+// Race day tab: the same groups, with five run boxes each, the best run and the points
+function renderRuns() {
+  var box = $('runs'), c = D[cur]; box.textContent = '';
+  var keys = sortedKeys(c.groups);
+  if (!keys.length) {
+    var st = el('div', 'state', 'No groups yet. Make the groups first.'), b = el('button', 'btn', 'Go to Groups'); b.type = 'button';
+    b.addEventListener('click', function () { showTab('groups', true); });
+    st.appendChild(el('br')); st.appendChild(b); box.appendChild(st); return;
+  }
+  var table = el('table'); table.setAttribute('aria-label', 'Runs for each group');
+  var thead = el('thead'), hr = el('tr');
+  th(hr, [['Group'], ['Members'], ['Runs (feet)'], ['Best ft', 'num'], ['Points', 'num']]);
+  thead.appendChild(hr); table.appendChild(thead);
+  var tb = el('tbody'), nm = nameOf(cur);
+  keys.forEach(function (k) {
+    var g = c.groups[k], tr = el('tr'); tr.setAttribute('data-key', k);
+    var t1 = cell(tr, 'big', G.teacherLabel(g, nm), 'Group'); t1.setAttribute('data-out', 'label');
+    var t2 = cell(tr, '', '', 'Members');
+    if (g.members.length) t2.textContent = g.members.map(function (u) { return nm(u) || 'Student'; }).join(', ');
+    else t2.appendChild(el('span', 'none', 'No students yet'));
+    // five run boxes
+    var t3 = cell(tr, 'runcell', '', 'Runs (feet)'), rw = el('div', 'runs'); rw.setAttribute('role', 'group'); rw.setAttribute('aria-label', 'Runs in feet for ' + G.teacherLabel(g, nm));
+    for (var i = 0; i < G.MAX_RUNS; i++) {
+      var r = el('input', 'run'); r.type = 'text'; r.inputMode = 'decimal'; r.autocomplete = 'off';
+      r.value = g.runs[i] != null ? G.ftText(g.runs[i]) : '';
+      r.setAttribute('aria-label', 'Run ' + (i + 1) + ' (feet)'); r.setAttribute('data-f', 'run'); r.placeholder = String(i + 1);
+      if (invalid[cur + '/' + k] === true && i === 0) {}   // a bad value is only kept while it is in its box
+      r.addEventListener('input', function () { readRuns(k, tr); });
+      rw.appendChild(r);
+    }
+    t3.appendChild(rw);
+    var tb1 = cell(tr, 'num big', '', 'Best'); tb1.setAttribute('data-out', 'best');
+    var tp = cell(tr, 'num big', '', 'Points'); tp.setAttribute('data-out', 'pts');
     tb.appendChild(tr);
   });
   table.appendChild(tb); box.appendChild(table);
