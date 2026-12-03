@@ -1243,11 +1243,40 @@
     } catch (e) {}
   }
 
-  function renderHub() {
-    const hub = $('sl-hub');
-    hub.textContent = '';
+  // The hub is #sl-hub: #sl-summary (one line: group + race), #sl-hub-top (progress + "continue your quiz"), #sl-teams (My group,
+  // sailcar-teams.js fills it), #sl-hub-grid (the module cards). renderHub redraws only its own parts, so the My group box
+  // (and anything typed in it) is never touched. Race Results (#sl-board, sailcar-board.js) sits below, after #sl-tgroups.
+  function hubCounts() {
     const graded = modules.filter(function (m) { return !m.noQuiz; });
-    const doneN = graded.filter(function (m) { return progress.passed(m.id); }).length;
+    return { graded: graded, doneN: graded.filter(function (m) { return progress.passed(m.id); }).length };
+  }
+  // "Group: Wind Riders · Race: not yet". Students only. A part that is not known (yet) is left out, and with no parts the
+  // line is hidden. The modules count is not here: the progress line right below already shows it.
+  function renderSummary() {
+    const box = $('sl-summary');
+    if (!box) return;
+    if (state.isTeacher || !state.hubReady) { box.hidden = true; box.textContent = ''; return; }
+    const parts = [];
+    const g = window.SailTeams && window.SailTeams.group;
+    if (g && g.inClass) parts.push('Group: ' + (g.names && g.names.length ? g.names.join(', ') : 'none yet'));
+    const race = window.SailBoard && window.SailBoard.race;
+    if (race === 'up' || race === 'notyet') parts.push(race === 'up' ? 'Race: results are up!' : 'Race: not yet');
+    box.textContent = '';
+    parts.forEach(function (p, i) {
+      if (i) box.appendChild(h('span', { class: 'sl-sum-sep', text: ' · ' }));
+      // "results are up!" is a link down to the Race Results box at the bottom of the hub
+      if (/^Race: results/.test(p)) box.appendChild(h('span', { class: 'sl-sum-part' }, ['Race: ', h('a', { href: '#results', text: 'results are up!' })]));
+      else box.appendChild(h('span', { class: 'sl-sum-part', text: p }));
+    });
+    box.hidden = !parts.length;
+  }
+  document.addEventListener('sl-teams-change', renderSummary);
+  document.addEventListener('sl-board-change', function () { renderSummary(); resultsReady(); });
+
+  function renderHub() {
+    const hub = $('sl-hub-top');
+    hub.textContent = '';
+    const counts = hubCounts(), graded = counts.graded, doneN = counts.doneN;
     const studioOpen = modules.some(function (m) { return m.noQuiz && !m.closed; });   // the Design Studio may be closed for now
     hub.appendChild(h('div', { class: 'sl-progress' }, [
       h('div', { class: 'sl-progress-txt', text: state.isTeacher ? 'Teacher view: every module is open so you can preview it.' : doneN + ' of ' + graded.length + ' modules passed' + (doneN === graded.length ? (studioOpen ? ' — the Design Studio is open! 🏁' : ' — all done! Now build your car with your group. 🏁') : '') }),
@@ -1284,7 +1313,43 @@
       if (open) card.addEventListener('click', function () { navigate(i, 0, { push: true }); });
       grid.appendChild(card);
     });
-    hub.appendChild(grid);
+    $('sl-hub-grid').textContent = '';
+    $('sl-hub-grid').appendChild(grid);
+    renderSummary();
+  }
+
+  // ── #results: the hub, scrolled to the Race Results box once it has drawn (it draws after the class list loads) ──
+  let resultsUntil = 0, resultsPinUntil = 0, resultsWatch = false;
+  function scrollToResults() {
+    try {
+      const b = $('sl-board'), bar = document.querySelector('.topnav');
+      const top = Math.max(0, b.getBoundingClientRect().top + (window.pageYOffset || 0) - ((bar ? bar.offsetHeight : 0) + 8));
+      window.scrollTo({ top: top, behavior: 'auto' });
+    } catch (e) {}
+  }
+  function wantResults() {
+    resultsUntil = Date.now() + 15000;
+    if (!resultsWatch) {
+      resultsWatch = true;
+      // boxes above it that draw a moment later (My group) would push it down: keep it in view for a short while,
+      // unless the student starts scrolling or tapping
+      ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (t) { window.addEventListener(t, function () { resultsPinUntil = 0; }, { passive: true }); });
+      try {
+        if (window.ResizeObserver) new ResizeObserver(function () {
+          if (Date.now() < resultsPinUntil && state.current == null) scrollToResults();
+        }).observe($('sl-hub'));
+      } catch (e) {}
+    }
+    resultsReady();
+  }
+  function resultsReady() {
+    if (!resultsUntil || Date.now() > resultsUntil) { resultsUntil = 0; return; }
+    if (state.current != null || $('sl-hub-wrap').style.display !== 'block') return;
+    const b = $('sl-board');
+    if (!b || !b.firstChild || b.style.display === 'none') return;
+    resultsUntil = 0;
+    resultsPinUntil = Date.now() + 3000;
+    scrollToResults();
   }
 
   function cleanup() { state.cleanups.forEach(function (fn) { try { fn(); } catch (e) {} }); state.cleanups = []; }
@@ -1387,6 +1452,7 @@
   // the address bar (or Back/Forward) says where we should be: show it, writing nothing to the history
   function follow() {
     const want = (location.hash || '').slice(1), cut = want.indexOf('/');
+    if (want === 'results') { if (state.current != null) showHub(); wantResults(); return; }   // keeps '#results' in the address
     const id = cut < 0 ? want : want.slice(0, cut), part = cut < 0 ? '0' : want.slice(cut + 1);
     const i = id ? modules.findIndex(function (m) { return m.id === id; }) : -1;
     if (i < 0 || !unlocked(i)) {
@@ -1724,7 +1790,7 @@
     box.textContent = '';
     box.appendChild(h('h2', { class: 'sl-teacher-title', text: '👩‍🏫 Class progress' }));
     box.appendChild(h('p', {}, [h('a', { href: 'sailcar-answer-key.html', text: '📝 Answer key for the module questions (printable)' })]));
-    box.appendChild(h('p', {}, [h('a', { href: 'sailcar-grades.html', text: '🏁 Performance grades and leaderboard (distances, groups, points: only you see the grades)' })]));
+    box.appendChild(h('p', {}, [h('a', { href: 'sailcar-grades.html', text: '🏁 Performance grades and Race Results (distances, groups, points: only you see the grades)' })]));
     // the owner alone sees how often each question is missed (sailcar-quiz-stats.html sends everyone else back here)
     if (state.role.isOwner) box.appendChild(h('p', {}, [h('a', { href: 'sailcar-quiz-stats.html', text: '📊 Quiz question counts: which questions are missed most' })]));
     const sel = h('select', { id: 'sl-class', 'aria-label': 'Class' }, [h('option', { value: '', text: 'Loading classes…' })]);
@@ -1953,6 +2019,7 @@
     // a background upload finished (or failed): refresh the hub if it is on screen
     progress.onChange = function () { if (state.current == null && $('sl-hub-wrap').style.display === 'block') renderHub(); };
     progress.load(user).then(function () {
+      state.hubReady = true;
       $('sl-loading').style.display = 'none';
       $('sl-hub-wrap').style.display = 'block';
       renderHub();
@@ -1968,6 +2035,9 @@
         const mine = !!(history.state && history.state.sl);          // a reload keeps its history entries; a fresh link does not
         if (!mine) { try { history.replaceState({ sl: true, mod: null, step: null }, '', baseUrl()); } catch (e) {} }   // the hub sits behind it, so Back has somewhere to go
         navigate(i, s, mine ? { replace: true, review: reviewFlagFor(modules[i].id) } : { push: true });
+      } else if (want === 'results') {                                    // the hub, with the Race Results box in view
+        try { history.replaceState({ sl: true, mod: null, step: null }, '', baseUrl() + '#results'); } catch (e) {}
+        wantResults();
       } else if (want) { try { history.replaceState({ sl: true, mod: null, step: null }, '', baseUrl()); } catch (e) {} }
     });
   }
