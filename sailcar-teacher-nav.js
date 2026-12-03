@@ -9,7 +9,7 @@
     { id: 'lab', href: 'sail-car-lab.html', text: '⛵ Sail Car Lab' }
   ];
   var CSS = '.sc-tnav{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:0 0 14px;padding:0;list-style:none}' +
-    '.sc-tnav a{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border-radius:99px;border:1px solid rgba(180,79,255,0.45);color:#c8b8ea;text-decoration:none;font-weight:700;font-size:0.9rem;background:rgba(180,79,255,0.06)}' +
+    '.sc-tnav a{display:inline-flex;align-items:center;gap:0 6px;min-height:44px;padding:6px 14px;border-radius:99px;border:1px solid rgba(180,79,255,0.45);color:#c8b8ea;text-decoration:none;font-weight:700;font-size:0.9rem;background:rgba(180,79,255,0.06)}' +
     '.sc-tnav a:hover{background:rgba(180,79,255,0.18);color:#f0e6ff}' +
     '.sc-tnav a[aria-current=page]{background:#7a20d0;border-color:#b44fff;color:#fff}' +
     '.sc-tnav a:focus-visible{outline:3px solid #00f5ff;outline-offset:2px}' +
@@ -24,7 +24,10 @@
     LINKS.forEach(function (l) {
       if (l.owner && !isOwner) return;
       var li = document.createElement('li'), a = document.createElement('a');
-      a.href = l.href; a.textContent = l.text; a.setAttribute('data-nav', l.id);
+      // the emoji is hidden from screen readers, so they read only the name (its trailing space is dropped by the flex box, so the gap above stands in)
+      var sp = l.text.indexOf(' '), ic = document.createElement('span');
+      ic.setAttribute('aria-hidden', 'true'); ic.textContent = l.text.slice(0, sp + 1);
+      a.href = l.href; a.appendChild(ic); a.appendChild(document.createTextNode(l.text.slice(sp + 1))); a.setAttribute('data-nav', l.id);
       if (l.id === current) a.setAttribute('aria-current', 'page');
       li.appendChild(a); ul.appendChild(li);
     });

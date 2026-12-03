@@ -24,7 +24,7 @@
   const TEACHER_EMAIL = 'ncapellini@hhh.k12.ny.us';
   const HINT_AFTER = 2;                          // hints start on the try after this many tries that did not pass
   const QUIZ_SIZE = 5, PASS_COUNT = 4;              // 4 of 5 (80%) unlocks the next module
-  // The version of the quiz questions, for the owner's "Quiz question counts" page (quizstats/{uid}_{module}_v{QUIZ_VER}).
+  // The version of the quiz questions, for the owner's "Quiz stats" page (quizstats/{uid}_{module}_v{QUIZ_VER}).
   // Bump it whenever quiz questions are added, removed, reordered or reworded, so old counts are never mixed with new questions.
   const QUIZ_VER = 2;
   const modules = [];
@@ -1794,7 +1794,7 @@
     box.appendChild(h('p', {}, [h('a', { href: 'sailcar-answer-key.html', text: '📝 Answer key for the module questions (printable)' })]));
     box.appendChild(h('p', {}, [h('a', { href: 'sailcar-grades.html', text: '🏁 Sail Car Teacher page: groups, race day, grades and Race Results (only you see the grades)' })]));
     // the owner alone sees how often each question is missed (sailcar-quiz-stats.html sends everyone else back here)
-    if (state.role.isOwner) box.appendChild(h('p', {}, [h('a', { href: 'sailcar-quiz-stats.html', text: '📊 Quiz question counts: which questions are missed most' })]));
+    if (state.role.isOwner) box.appendChild(h('p', {}, [h('a', { href: 'sailcar-quiz-stats.html', text: '📊 Quiz stats: which questions are missed most' })]));
     const sel = h('select', { id: 'sl-class', 'aria-label': 'Class' }, [h('option', { value: '', text: 'Loading classes…' })]);
     const status = h('div');                       // a problem loading the classes stays visible here
     const actNote = h('p', { class: 'sl-act-note', role: 'status', 'aria-live': 'polite' });   // what the last "Mark complete" did
@@ -2041,6 +2041,14 @@
         const mine = !!(history.state && history.state.sl);          // a reload keeps its history entries; a fresh link does not
         if (!mine) { try { history.replaceState({ sl: true, mod: null, step: null }, '', baseUrl()); } catch (e) {} }   // the hub sits behind it, so Back has somewhere to go
         navigate(i, s, mine ? { replace: true, review: reviewFlagFor(modules[i].id) } : { push: true });
+      } else if (want === 'sl-teacher' && state.isTeacher) {             // the hub, with the teacher's Class progress in view
+        try { history.replaceState({ sl: true, mod: null, step: null }, '', baseUrl()); } catch (e) {}
+        const tb = $('sl-teacher'); tb.setAttribute('tabindex', '-1');
+        // the boxes above it fill in a moment later, so it is kept in view while they do (until the teacher scrolls or clicks)
+        let held = true; const keep = function () { if (held) tb.scrollIntoView({ block: 'start' }); };
+        ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (ev) { window.addEventListener(ev, function () { held = false; }, { once: true, passive: true }); });
+        if (window.ResizeObserver) { const ro = new ResizeObserver(keep); ro.observe(document.body); setTimeout(function () { held = false; ro.disconnect(); }, 4000); }
+        requestAnimationFrame(function () { keep(); try { tb.focus({ preventScroll: true }); } catch (e) {} });
       } else if (want === 'results') {                                    // the hub, with the Race Results box in view
         try { history.replaceState({ sl: true, mod: null, step: null }, '', baseUrl() + '#results'); } catch (e) {}
         wantResults();
