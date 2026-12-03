@@ -102,13 +102,54 @@
     td.grp input[type=text] { width: 100%; min-width: 130px; }
     .none { color: var(--muted); font-style: italic; }
     td.code { font-family: 'Orbitron', monospace; font-weight: 900; letter-spacing: 3px; color: var(--accent); white-space: nowrap; }
-    #teams-sec { margin-bottom: 22px; }
     td.code::before { letter-spacing: normal; font-family: 'Exo 2', sans-serif; font-weight: 400; }
     tr.top1 td { background: rgba(240,192,64,0.1); }
     .copybox { margin-top: 10px; display: none; }
     .copybox textarea { width: 100%; min-height: 150px; padding: 8px; border-radius: 8px; border: 1px solid rgba(180,79,255,0.45); background: var(--field); color: var(--fg); font-family: monospace; font-size: 0.85rem; }
     .foot { margin-top: 26px; color: var(--muted); font-size: 0.85rem; line-height: 1.5; }
-    .grpnote { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 0 22px; padding: 10px 14px; border-radius: 12px; border: 1px dashed rgba(180,79,255,0.45); color: var(--soft); line-height: 1.5; }
+
+    /* Groups tab: the live group editor (sailcar-groups-teacher.js) */
+    .sl-tg-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 4px 0 10px; }
+    .sl-tg-new { margin: 6px 0 12px; padding: 14px; border-radius: 12px; border: 1px solid rgba(180,79,255,0.35); background: var(--panel); display: flex; flex-direction: column; gap: 6px; max-width: 440px; }
+    .sl-tg-new[hidden] { display: none; }
+    .sl-tg-new label { font-weight: 700; color: var(--soft); margin-top: 4px; }
+    .sl-tg-new input, .sl-tg-new select { width: 100%; }
+    .sl-team-sub { font-size: 1.02rem; color: var(--fg); }
+    .sl-team-help { color: var(--soft); line-height: 1.5; margin: 8px 0; }
+    .sl-team-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 10px; }
+    .sl-team-msg:empty { display: none; }
+    .sl-team-msg { margin: 8px 0; padding: 9px 12px; border-radius: 10px; font-weight: 700; }
+    .sl-team-msg.bad { background: rgba(255,90,90,0.12); border-left: 4px solid #ff5a5a; color: var(--bad); }
+    .sl-team-msg.good { background: rgba(64,224,128,0.1); border-left: 4px solid #40e080; color: var(--ok); }
+    .sl-tg-dup { margin: 8px 0; padding: 9px 12px; border-radius: 10px; font-weight: 700; background: var(--warn-bg); border-left: 4px solid #ffa040; color: var(--warn); }
+    .sl-tg-count { color: var(--soft); margin: 10px 0; line-height: 1.5; }
+    .sl-tg-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; }
+    .sl-tg-list > p { grid-column: 1 / -1; }
+    .sl-tg-group { border: 1px solid rgba(180,79,255,0.35); background: var(--panel); border-radius: 12px; padding: 12px; min-width: 0; }
+    .sl-tg-group.dup { border-color: #ffa040; }
+    .sl-tg-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+    .sl-tg-name, .sl-tg-add, .sl-tg-pick, #sl-tg-newname { min-height: 44px; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(180,79,255,0.45); background: var(--field); color: var(--fg); font-family: inherit; font-size: 0.95rem; max-width: 100%; }
+    .sl-tg-name { flex: 1 1 160px; min-width: 0; font-weight: 700; }
+    .sl-tg-add { flex: 1 1 160px; min-width: 0; }
+    .sl-tg optgroup { background: #1a0035; color: #f0e6ff; }
+    body.light-mode .sl-tg optgroup { background: #fff; color: #1a0030; }
+    .sl-tg-code { font-family: 'Orbitron', monospace; font-size: 1.2rem; font-weight: 900; letter-spacing: 0.2em; color: var(--accent); }
+    .sl-tg-locked, .sl-tg-full { font-weight: 700; color: var(--warn); }
+    .sl-team-members { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 2px; }
+    .sl-tg-chip { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px 2px 12px; border-radius: 99px; border: 1px solid rgba(180,79,255,0.5); background: rgba(180,79,255,0.14); }
+    .sl-tg-x { min-width: 36px; min-height: 36px; border: none; background: none; color: inherit; font-size: 1.2rem; cursor: pointer; border-radius: 50%; }
+    .sl-tg-x:hover { background: rgba(255,90,90,0.25); }
+    .sl-tg-x:focus-visible { outline: 3px solid #00f5ff; outline-offset: 2px; }
+    .sl-tg-empty { font-style: italic; color: var(--muted); }
+
+    /* Race day: older groups (rows from before Release 4 that no student group backs) */
+    .older { margin-top: 26px; padding: 14px; border-radius: 14px; border: 1px dashed rgba(255,160,64,0.6); background: var(--warn-bg); }
+    .older:empty { display: none; }
+    .older h3 { font-family: 'Orbitron', sans-serif; font-size: 0.92rem; color: var(--warn); letter-spacing: 1px; margin-bottom: 6px; }
+    .older .act .btn { margin: 0 6px 6px 0; }
+    .older .why { display: block; color: var(--warn); font-weight: 700; font-size: 0.86rem; margin-bottom: 6px; white-space: normal; }
+    .older td.act { white-space: normal; width: 260px; }
+    .also { display: block; font-size: 0.8rem; color: var(--muted); }
     a.btn { display: inline-flex; align-items: center; text-decoration: none; }
     .btn.go { background: linear-gradient(135deg, #b44fff, #7a20d0); border-color: transparent; color: #fff; }
 
@@ -230,25 +271,9 @@
       </div>
 
       <section class="tabpanel" role="tabpanel" id="panel-groups" aria-labelledby="tab-groups" tabindex="0">
-        <div id="teams-sec">
-          <div class="sechead"><h2 id="h-teams">Student groups</h2><span class="muted" id="team-count"></span></div>
-          <p class="muted" style="margin-bottom:10px">Students can make their own groups (up to 3) on the Sail Car Lab page and share a 4-letter group code. Press “Add to my groups” to bring them into your groups below. Runs you already entered stay. Lock the groups when they are final, so students cannot join or leave.</p>
-          <div class="toolbar">
-            <button type="button" class="btn" id="team-import">Add to my groups</button>
-            <button type="button" class="btn" id="team-lock">Lock groups</button>
-            <button type="button" class="btn" id="team-reload">↻ Refresh</button>
-            <span class="muted" id="team-state" role="status" aria-live="polite"></span>
-          </div>
-          <div id="teams"></div>
-        </div>
-        <p class="grpnote" id="lab-groups-note"><span>To rename a student group, move a student or make a new one, use the Groups box on the Sail Car Lab page.</span> <a class="btn" href="sail-car-lab.html" id="lab-groups-link">Edit groups on the Sail Car Lab page</a></p>
-
-        <div id="groups-sec">
-          <div class="sechead"><h2 id="h-groups">My groups</h2><span class="muted" id="group-count"></span></div>
-          <p class="muted" style="margin-bottom:10px">Cars are shared by pairs or groups. Every student in a group gets the group's grade. A student can be in only one group. Enter the runs on the Race day tab. Saves by themselves; if this class is open in two tabs, the last one saved wins.</p>
-          <div class="toolbar no-print"><button type="button" class="btn" id="add-group">+ Add group</button></div>
-          <div id="groups"></div>
-        </div>
+        <div class="sechead"><h2 id="h-teams">Groups</h2></div>
+        <p class="muted" style="margin-bottom:10px">Students make groups of up to 3 on the Sail Car Lab page and join with a 4-letter code. You can change them here: rename, move a student, make a new group. Every student in a group gets the group's grade. Lock the groups when they are final. Race day follows these groups by itself.</p>
+        <div id="sl-tgroups"></div>
       </section>
 
       <section class="tabpanel" role="tabpanel" id="panel-progress" aria-labelledby="tab-progress" tabindex="0" hidden>
@@ -258,8 +283,9 @@
 
       <section class="tabpanel" role="tabpanel" id="panel-raceday" aria-labelledby="tab-raceday" tabindex="0" hidden>
         <div class="sechead"><h2 id="h-runs">Race day: runs</h2><span class="lock">🔒 Only you can see this</span></div>
-        <p class="muted" style="margin-bottom:10px">Enter the runs once per group: up to 5, in feet. Decimals are fine. Blanks are fine. The best run counts. Saves by itself.</p>
+        <p class="muted" style="margin-bottom:10px">One row for each group on the Groups tab. Enter up to 5 runs, in feet. Decimals are fine. Blanks are fine. The best run counts. Saves by itself, one group at a time, so two tabs can type runs for different groups.</p>
         <div id="runs"></div>
+        <div id="older" class="older"></div>
       </section>
 
       <section class="tabpanel" role="tabpanel" id="panel-grades" aria-labelledby="tab-grades" tabindex="0" hidden>
@@ -300,22 +326,32 @@
 <script src="auth.js"></script>
 <script src="teacher-role.js"></script>
 <script src="sailcar-grades-logic.js"></script>
+<script src="sailcar-teams.js"></script>
+<script src="sailcar-groups-teacher.js"></script>
 <script src="sailcar-board.js"></script>
 <script src="sailcar-teacher-nav.js"></script>
 <script>
 (function(){const btn=document.getElementById('theme-toggle'),body=document.body;function apply(light){body.classList.toggle('light-mode',light);btn.textContent=light?'🌙':'☀️';btn.title=light?'Switch to dark mode':'Switch to light mode';}let l=false;try{l=localStorage.getItem('theme')==='light';}catch(e){}apply(l);btn.addEventListener('click',()=>{const light=!body.classList.contains('light-mode');apply(light);try{localStorage.setItem('theme',light?'light':'dark');}catch(e){}});})();
 
 var G = window.SailGrades;
-var db, me = '', started = false;
+var db, me = '', myUid = '', started = false, ed = null;
 var classes = [];            // [{ id, name }]
-var D = {};                  // classId -> { groups, roster:[{uid,name}], published, loaded }
+var D = {};                  // classId -> { groups, roster:[{uid,name}], published, loaded, exists, teams }
 var cur = '';                // the class on screen
-var dirty = {}, saving = false, saveTimer = null, invalid = {}, drafts = {};   // autosave bookkeeping
+// Saving is field by field: pend[classId] = { 'tABCD.runs': [..], 'tABCD.name': '..', 'g1': DEL, ... } (paths inside
+// groups). Each save is ONE update() of just those fields (plus classId, teacherEmail, updatedAt, which the rules check),
+// so a save never writes over runs typed in another tab, and the group sync never touches runs.
+var DEL = { del: true };
+var pend = {}, inflight = {}, saving = false, saveTimer = null, invalid = {}, drafts = {};
 // invalid['class/group']: a run box of that group holds a bad value; drafts['class/group']: the text in its five boxes,
 // so a redraw puts back what was typed (the runs of that group are not taken in or saved until the bad box is fixed)
+var unsubGrades = null, pendingRuns = false, boardRetry = {};
 var $ = function (id) { return document.getElementById(id); };
 function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function nameOf(classId) { var m = {}; (D[classId].roster || []).forEach(function (s) { m[s.uid] = s.name; }); return function (u) { return m[u]; }; }
+function sameList(a, b) { return a.length === b.length && a.every(function (x, i) { return x === b[i]; }); }
+function sameSet(a, b) { return a.length === b.length && a.every(function (x) { return b.indexOf(x) >= 0; }); }
+function ts() { return firebase.firestore.FieldValue.serverTimestamp(); }
 
 // ── status ──
 function setStatus(kind, text, retry) {
@@ -335,9 +371,15 @@ function notReady() {
 }
 
 // ── saving ──
-// Last write wins: the whole class document is written each time. Two tabs open on one class overwrite each other.
-function changed(classId) {
-  dirty[classId] = true;
+function isDirty(id) { return !!pend[id] && Object.keys(pend[id]).length > 0; }
+// one field of one row to save: path is 'gKey' (DEL removes the row) or 'gKey.name' | 'gKey.members' | 'gKey.runs'
+function queue(id, path, val) {
+  var p = pend[id] = pend[id] || {};
+  if (val === DEL) Object.keys(p).forEach(function (k) { if (k.indexOf(path + '.') === 0) delete p[k]; });
+  p[path] = val;
+  changed(id);
+}
+function changed(id) {
   if (!badStatus()) setStatus('', 'Saving…');
   clearTimeout(saveTimer);
   saveTimer = setTimeout(flush, 700);
@@ -350,117 +392,180 @@ function hasBad(id) {
 // shows why something is not saved (a bad box here, or in another class); false when nothing is bad
 function badStatus() {
   if (hasBad(cur)) { setStatus('bad', 'Not saved yet: fix the red run boxes (0 to ' + G.MAX_FT + ' feet).'); return true; }
-  var other = classes.filter(function (x) { return x.id !== cur && dirty[x.id] && hasBad(x.id); })[0];
+  var other = classes.filter(function (x) { return x.id !== cur && isDirty(x.id) && hasBad(x.id); })[0];
   if (other) { setStatus('bad', 'Not saved yet in ' + other.name + ': fix the red run boxes there.'); return true; }
   return false;
 }
 function flush() {
   clearTimeout(saveTimer);
   if (saving) return;
-  var ids = Object.keys(dirty).filter(function (k) { return dirty[k] && !hasBad(k); });
+  var ids = Object.keys(pend).filter(function (k) { return isDirty(k) && !hasBad(k); });
+  var br = Object.keys(boardRetry)[0];
+  if (!ids.length && br) {                   // "Try again" after the Race Results could not be updated
+    saving = true; setStatus('', 'Saving…');
+    writeBoard(br, true).then(function () { saving = false; delete boardRetry[br]; flush(); if (!badStatus() && !Object.keys(boardRetry).length) setStatus('saved', 'Saved'); },
+      function (err) { saving = false; console.warn('Leaderboard not updated (' + ((err && err.code) || err) + ')'); setStatus('bad', 'Saved for you, but the Race Results students see could not be updated.', true); });
+    return;
+  }
   if (!ids.length) { badStatus(); return; }
-  var id = ids[0]; dirty[id] = false; saving = true;
+  var id = ids[0], ops = pend[id]; pend[id] = {}; inflight[id] = ops; saving = true;
   if (!badStatus()) setStatus('', 'Saving…');
-  saveClass(id).then(function (r) {
-    saving = false;
-    if (r === 'board') { dirty[id] = true; setStatus('bad', 'Saved for you, but the Race Results students see could not be updated.', true); return; }
-    if (Object.keys(dirty).some(function (k) { return dirty[k] && !hasBad(k); })) flush();
+  saveClass(id, ops).then(function (r) {
+    saving = false; delete inflight[id];
+    if (r === 'board') { setStatus('bad', 'Saved for you, but the Race Results students see could not be updated.', true); boardRetry[id] = true; return; }
+    if (Object.keys(pend).some(function (k) { return isDirty(k) && !hasBad(k); })) flush();
     else if (!badStatus()) setStatus('saved', 'Saved');
   }, function (err) {
-    saving = false; dirty[id] = true;
+    saving = false; delete inflight[id];
+    // put the fields back (a newer value typed meanwhile wins) so "Try again" sends them
+    var p = pend[id] = pend[id] || {};
+    Object.keys(ops).forEach(function (k) {
+      var row = k.split('.')[0];
+      if (k in p || p[row] === DEL) return;
+      p[k] = ops[k];
+    });
     console.warn('Grades not saved (' + ((err && err.code) || err) + ')');
     setStatus('bad', err && err.code === 'permission-denied' ? 'Could not save (the new rules may not be published yet).' : 'Could not save. Check the Wi-Fi.', true);
   });
 }
-window.addEventListener('beforeunload', function (e) { if (Object.keys(dirty).some(function (k) { return dirty[k]; }) || saving) { e.preventDefault(); e.returnValue = ''; } });
-// resolves 'ok' or 'board' (private grades saved, public board not); rejects when the private save fails
-function saveClass(id) {
-  var c = D[id], cl = classes.filter(function (x) { return x.id === id; })[0];
-  var ts = firebase.firestore.FieldValue.serverTimestamp();
-  return db.collection('sailcar_grades').doc(id).set({ classId: id, teacherEmail: me, updatedAt: ts, groups: JSON.parse(JSON.stringify(c.groups)) }).then(function () {
+window.addEventListener('beforeunload', function (e) { if (Object.keys(pend).some(isDirty) || saving) { e.preventDefault(); e.returnValue = ''; } });
+// Resolves 'ok' or 'board' (private grades saved, public board not); rejects when the private save fails.
+// An existing grades document gets update() with field paths; a class with no grades document yet gets set(merge), which
+// creates it (and, if another tab made it a moment ago, merges field by field just the same). A row removed and written
+// again in one save goes out as two writes (the removal first), because one write cannot do both.
+function saveClass(id, ops) {
+  var c = D[id], ref = db.collection('sailcar_grades').doc(id);
+  var dels = Object.keys(ops).filter(function (k) { return ops[k] === DEL; });
+  var sets = Object.keys(ops).filter(function (k) { return ops[k] !== DEL; });
+  function head() { return { classId: id, teacherEmail: me, updatedAt: ts() }; }
+  function viaSet(paths) {
+    var groups = {}, any = false;
+    paths.forEach(function (p) { var i = p.indexOf('.'); (groups[p.slice(0, i)] = groups[p.slice(0, i)] || {})[p.slice(i + 1)] = ops[p]; any = true; });
+    if (!any) return Promise.resolve();                  // nothing to keep in a class with no grades yet
+    var d = head(); d.groups = groups;
+    return ref.set(d, { merge: true });
+  }
+  function write(paths) {
+    if (!paths.length) return Promise.resolve();
+    var upd = head();
+    paths.forEach(function (p) { upd['groups.' + p] = ops[p] === DEL ? firebase.firestore.FieldValue.delete() : ops[p]; });
+    if (!c.exists) return viaSet(paths.filter(function (p) { return ops[p] !== DEL; }));
+    return ref.update(upd).catch(function (err) {
+      if (err && err.code === 'not-found') return viaSet(paths.filter(function (p) { return ops[p] !== DEL; }));
+      throw err;
+    });
+  }
+  var clash = sets.some(function (p) { return dels.indexOf(p.split('.')[0]) >= 0; });
+  var w = clash ? write(dels).then(function () { return write(sets); }) : write(dels.concat(sets));
+  return w.then(function () {
+    if (sets.length) c.exists = true;
     if (!c.published) return 'ok';
-    return writeBoard(id, true).then(function () { return 'ok'; }, function (err) { console.warn('Leaderboard not updated (' + ((err && err.code) || err) + ')'); return 'board'; });
+    return writeBoard(id, true).then(function () { delete boardRetry[id]; return 'ok'; }, function (err) { console.warn('Leaderboard not updated (' + ((err && err.code) || err) + ')'); return 'board'; });
   });
 }
 function writeBoard(id, published) {
   var c = D[id], cl = classes.filter(function (x) { return x.id === id; })[0];
   return db.collection('sailcar_board').doc(id).set({
     classId: id, className: String(cl ? cl.name : 'Class').slice(0, 60), teacherEmail: me, published: !!published,
-    entries: published ? G.boardEntries(c.groups) : [], updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+    entries: published ? G.boardEntries(c.groups) : [], updatedAt: ts() });
+}
+
+// ── keeping in step with the database (another tab, the group sync) ──
+// The grades document of the class on screen is watched. A field this page still has to save (or is saving) keeps the
+// page's value; everything else takes the database's value.
+function mergeServer(id, srv) {
+  var c = D[id], local = c.groups, p = Object.assign({}, inflight[id] || {}, pend[id] || {}), out = {};
+  var keys = Object.keys(srv).concat(Object.keys(local).filter(function (k) { return !srv[k]; }));
+  keys.forEach(function (k) {
+    if (p[k] === DEL) return;
+    var has = function (f) { return (k + '.' + f) in p; }, lg = local[k], sg = srv[k];
+    var mine = lg && (has('name') || has('members') || has('runs'));
+    if (!sg && !mine) return;                            // removed somewhere else
+    var b = sg || { name: '', members: [], runs: [] };
+    out[k] = { name: lg && has('name') ? lg.name : b.name, members: (lg && has('members') ? lg.members : b.members).slice(), runs: (lg && has('runs') ? lg.runs : b.runs).slice() };
+  });
+  G.pruneMembers(out, c.roster.map(function (s) { return s.uid; }));
+  c.groups = out;
+}
+function watchGrades(id) {
+  if (unsubGrades) { try { unsubGrades(); } catch (e) {} unsubGrades = null; }
+  unsubGrades = db.collection('sailcar_grades').doc(id).onSnapshot(function (d) {
+    var c = D[id]; if (!c) return;
+    c.exists = d.exists;
+    mergeServer(id, d.exists ? G.cleanGroups((d.data() || {}).groups, true) : {});
+    sync(id);
+    if (cur === id) softDraw();
+  }, function (err) { console.warn('Grades not watched (' + ((err && err.code) || err) + ')'); });
+}
+
+// The rows follow the student groups: each group of the class has the row 't' + code, whose name and members are kept
+// the same as the group's (members only students on the roster). Runs are never written here.
+function sync(id) {
+  var c = D[id]; if (!c || !c.loaded || !Array.isArray(c.teams)) return;
+  var inRoster = {}; c.roster.forEach(function (s) { inRoster[s.uid] = true; });
+  var live = {}; c.teams.forEach(function (x) { live['t' + x.code] = true; });
+  c.full = 0;
+  c.teams.forEach(function (x) {
+    var k = 't' + x.code, g = c.groups[k], name = G.cleanName(x.name) || 'Group';
+    var want = x.members.filter(function (u) { return inRoster[u]; });
+    if (!g) {
+      if (Object.keys(c.groups).length >= G.MAX_GROUPS) {
+        // full: make room by removing an older row that has no students and no runs (nothing is lost)
+        var spare = Object.keys(c.groups).sort().filter(function (q) { return !live[q] && !c.groups[q].members.length && !c.groups[q].runs.length; })[0];
+        if (!spare) { c.full++; return; }
+        delete c.groups[spare]; queue(id, spare, DEL);
+      }
+      g = c.groups[k] = { name: name, members: want.slice(), runs: [] };
+      queue(id, k + '.name', name); queue(id, k + '.members', want.slice());
+      return;
+    }
+    if (g.name !== name) { g.name = name; queue(id, k + '.name', name); }
+    if (!sameList(g.members, want)) { g.members = want.slice(); queue(id, k + '.members', want.slice()); }
+  });
+}
+function onTeams(id, t) {
+  var c = D[id]; if (!c) return;
+  c.teams = t;
+  sync(id);
+  if (cur === id) softDraw();
 }
 
 // ── drawing ──
-// the teacher's own groups (g1, g2, ...) by number, then the groups brought in from the students (t + code)
+// the rows no current student group backs: hand-made rows (g1, g2, ...) and rows of groups that were deleted;
+// shown only when they have students or runs
+function olderKeys(c) {
+  if (!Array.isArray(c.teams)) return [];
+  var live = {}; c.teams.forEach(function (x) { live['t' + x.code] = true; });
+  return sortedKeys(c.groups).filter(function (k) { var g = c.groups[k]; return !live[k] && (g.members.length || g.runs.length); });
+}
+// hand-made rows by number, then the student-group rows
 function sortedKeys(groups) {
   return Object.keys(groups).sort(function (a, b) { return (a[0] === 't') - (b[0] === 't') || (parseInt(a.slice(1), 10) || 0) - (parseInt(b.slice(1), 10) || 0) || (a < b ? -1 : 1); });
 }
 function th(row, cols) { cols.forEach(function (c) { var h = el('th', c[1] || '', c[0]); h.scope = 'col'; row.appendChild(h); }); }
 function cell(tr, cls, text, label) { var td = el('td', cls, text); if (label) td.setAttribute('data-label', label); tr.appendChild(td); return td; }
-
 function focusKey(sel) { var e = document.querySelector(sel); if (e) e.focus(); }
+function membersText(g, nm) { return g.members.map(function (u) { return nm(u) || 'Student'; }).join(', '); }
+function runsText(runs) { return runs.length ? runs.map(G.ftText).join(', ') + ' ft' : 'No runs'; }
 
-// Groups tab: each group's name, members and Remove. The runs of the same groups are on the Race day tab (renderRuns).
-// Both read and change the same D[cur].groups, and save the same way (changed -> flush).
-function renderGroups() {
-  var box = $('groups'), c = D[cur]; box.textContent = '';
-  var keys = sortedKeys(c.groups);
-  $('group-count').textContent = keys.length + ' of ' + G.MAX_GROUPS + ' groups';
-  $('add-group').disabled = keys.length >= G.MAX_GROUPS;
-  if (!keys.length) { box.appendChild(el('div', 'state', 'No groups yet. Press “Add to my groups” above to bring in the student groups, or “+ Add group”. A student working alone can get a car on the Grades tab.')); return; }
-  var table = el('table'); table.setAttribute('aria-label', 'My groups');
-  var thead = el('thead'), hr = el('tr');
-  th(hr, [['Group'], ['Members'], ['']]);
-  thead.appendChild(hr); table.appendChild(thead);
-  var tb = el('tbody'), nm = nameOf(cur);
-  keys.forEach(function (k) {
-    var g = c.groups[k], tr = el('tr'); tr.setAttribute('data-key', k);
-    var t1 = cell(tr, 'grp', '', 'Group'), inp = el('input'); inp.type = 'text'; inp.maxLength = G.NAME_MAX; inp.value = g.name;
-    inp.setAttribute('aria-label', 'Group name'); inp.setAttribute('data-f', 'name');
-    inp.placeholder = g.members.length === 1 ? (nm(g.members[0]) || 'Group name') : 'Group name';
-    inp.addEventListener('input', function () { g.name = G.cleanName(inp.value.length > G.NAME_MAX ? inp.value.slice(0, G.NAME_MAX) : inp.value); changed(cur); refreshDerived(); });
-    t1.appendChild(inp);
-    // members: chips, then a menu to add a student from the roster
-    var t2 = cell(tr, 'mem', '', 'Members'), ul = el('ul', 'members');
-    g.members.forEach(function (u) {
-      var li = el('li', 'chip'); li.appendChild(el('span', null, nm(u) || 'Student'));
-      var x = el('button', null, '×'); x.type = 'button'; x.setAttribute('aria-label', 'Remove ' + (nm(u) || 'student') + ' from this group');
-      x.addEventListener('click', function () { G.removeMember(c.groups, k, u); changed(cur); renderAll(); focusKey('#groups tr[data-key="' + k + '"] select'); });
-      li.appendChild(x); ul.appendChild(li);
-    });
-    var li2 = el('li'), sel = el('select'); sel.setAttribute('aria-label', 'Add a student to this group'); sel.setAttribute('data-f', 'add');
-    sel.appendChild(new Option(g.members.length >= G.MAX_MEMBERS ? 'Group is full (' + G.MAX_MEMBERS + ')' : '+ Add a student', ''));
-    sel.disabled = g.members.length >= G.MAX_MEMBERS;
-    c.roster.forEach(function (s) {
-      if (g.members.indexOf(s.uid) >= 0) return;
-      var other = G.groupOf(c.groups, s.uid), lab = s.name;
-      if (other) lab += ' (moves from ' + (c.groups[other].name || G.teacherLabel(c.groups[other], nm)) + ')';
-      sel.appendChild(new Option(lab, s.uid));
-    });
-    sel.addEventListener('change', function () {
-      if (!sel.value) return;
-      if (G.addMember(c.groups, k, sel.value)) { changed(cur); renderAll(); focusKey('#groups tr[data-key="' + k + '"] select'); }
-    });
-    li2.appendChild(sel); ul.appendChild(li2); t2.appendChild(ul);
-    var t6 = cell(tr, 'no-print act', '');
-    var rm = el('button', 'btn danger', 'Remove group'); rm.type = 'button'; rm.setAttribute('aria-label', 'Remove group ' + G.teacherLabel(g, nm));
-    rm.addEventListener('click', function () {
-      if (!window.confirm('Remove the group “' + G.teacherLabel(g, nm) + '” and its runs? This cannot be undone.')) { rm.focus(); return; }
-      delete c.groups[k]; delete invalid[cur + '/' + k]; delete drafts[cur + '/' + k]; changed(cur); renderAll(); $('add-group').focus();
-    });
-    t6.appendChild(rm);
-    tb.appendChild(tr);
-  });
-  table.appendChild(tb); box.appendChild(table);
-}
-
-// Race day tab: the same groups, with five run boxes each, the best run and the points
+// Race day tab: one row per student group (the Groups tab), with five run boxes each, the best run and the points.
+// If the student groups cannot be read (old rules, no Wi-Fi), every row of the grades is shown here instead.
 function renderRuns() {
-  var box = $('runs'), c = D[cur]; box.textContent = '';
-  var keys = sortedKeys(c.groups);
+  var box = $('runs'), c = D[cur], t = c.teams; box.textContent = ''; pendingRuns = false;
+  var keys, note = '';
+  if (t === null || t === undefined) { box.appendChild(el('div', 'state', 'Loading groups…')); renderOlder(); return; }
+  if (Array.isArray(t)) {
+    keys = t.map(function (x) { return 't' + x.code; }).filter(function (k) { return c.groups[k]; });
+    if (c.full) note = c.full + (c.full === 1 ? ' group is' : ' groups are') + ' not here: a class can have ' + G.MAX_GROUPS + ' at most. Remove an older group below.';
+  } else {
+    keys = sortedKeys(c.groups);
+    note = 'The student groups did not load, so every group saved for this class is shown.';
+  }
+  if (note) box.appendChild(el('p', 'state bad', note));
   if (!keys.length) {
-    var st = el('div', 'state', 'No groups yet. Make the groups first.'), b = el('button', 'btn', 'Go to Groups'); b.type = 'button';
+    var st = el('div', 'state', 'No groups yet. Students make them on the Sail Car Lab page, or you can make them on the Groups tab.'), b = el('button', 'btn', 'Go to Groups'); b.type = 'button';
     b.addEventListener('click', function () { showTab('groups', true); });
-    st.appendChild(el('br')); st.appendChild(b); box.appendChild(st); return;
+    st.appendChild(el('br')); st.appendChild(b); box.appendChild(st); renderOlder(); return;
   }
   var table = el('table'); table.setAttribute('aria-label', 'Runs for each group');
   var thead = el('thead'), hr = el('tr');
@@ -472,9 +577,8 @@ function renderRuns() {
     var key = cur + '/' + k, draft = invalid[key] === true ? drafts[key] : null;   // a row with a bad box is drawn from what was typed
     if (!draft) { delete invalid[key]; delete drafts[key]; }
     var t1 = cell(tr, 'big', G.teacherLabel(g, nm), 'Group'); t1.setAttribute('data-out', 'label');
-    var t2 = cell(tr, '', '', 'Members');
-    if (g.members.length) t2.textContent = g.members.map(function (u) { return nm(u) || 'Student'; }).join(', ');
-    else t2.appendChild(el('span', 'none', 'No students yet'));
+    var t2 = cell(tr, '', '', 'Members'); t2.setAttribute('data-out', 'members');
+    fillMembers(t2, g, nm);
     // five run boxes
     var t3 = cell(tr, 'runcell', '', 'Runs (feet)'), rw = el('div', 'runs'); rw.setAttribute('role', 'group'); rw.setAttribute('aria-label', 'Runs in feet for ' + G.teacherLabel(g, nm));
     for (var i = 0; i < G.MAX_RUNS; i++) {
@@ -491,6 +595,96 @@ function renderRuns() {
     tb.appendChild(tr);
   });
   table.appendChild(tb); box.appendChild(table);
+  renderOlder();
+}
+function fillMembers(td, g, nm) {
+  td.textContent = '';
+  if (g.members.length) td.textContent = membersText(g, nm);
+  else td.appendChild(el('span', 'none', 'No students yet'));
+}
+
+// "Older groups": rows no student group backs. They keep their runs and still count (Grades and Race Results).
+// Each can become a student group (1 to 3 students) or be removed.
+var olderNote = { kind: '', text: '' };
+function renderOlder() {
+  var box = $('older'), c = D[cur]; box.textContent = '';
+  var keys = olderKeys(c);
+  if (!keys.length) return;
+  var h = el('h3', null, 'Older groups'); h.id = 'h-older'; box.appendChild(h);
+  box.appendChild(el('p', 'muted', 'These groups are from before, or their student group was deleted. Their runs still count in Grades and in the Race Results. Make each one a student group, or remove it.'));
+  var n = el('div', 'sl-team-msg' + (olderNote.kind ? ' ' + olderNote.kind : ''), olderNote.text); n.id = 'older-note'; n.setAttribute('role', 'status'); n.setAttribute('aria-live', 'polite'); box.appendChild(n);
+  var table = el('table'); table.setAttribute('aria-labelledby', 'h-older');
+  var thead = el('thead'), hr = el('tr');
+  th(hr, [['Group'], ['Members'], ['Runs'], ['Best ft', 'num'], ['Points', 'num'], ['']]);
+  thead.appendChild(hr); table.appendChild(thead);
+  var tb = el('tbody'), nm = nameOf(cur);
+  keys.forEach(function (k) {
+    var g = c.groups[k], tr = el('tr'); tr.setAttribute('data-key', k);
+    var label = G.teacherLabel(g, nm), b = G.best(g.runs);
+    cell(tr, 'big', label, 'Group');
+    var tm = cell(tr, '', '', 'Members'); fillMembers(tm, g, nm);
+    cell(tr, '', runsText(g.runs), 'Runs');
+    cell(tr, 'num big', b == null ? '–' : G.ftText(b) + ' ft', 'Best');
+    cell(tr, 'num big', b == null ? '–' : G.pointsText(b), 'Points');
+    var ac = cell(tr, 'act no-print', '');
+    if (g.members.length > 3) ac.appendChild(el('span', 'why', 'Too many students for a group of 3. It still counts.'));
+    else if (g.members.length) {
+      var mk = el('button', 'btn go', 'Make this a student group'); mk.type = 'button'; mk.setAttribute('data-act', 'make');
+      mk.setAttribute('aria-label', 'Make “' + label + '” a student group');
+      mk.addEventListener('click', function () { makeStudentGroup(k, mk); });
+      ac.appendChild(mk);
+    } else ac.appendChild(el('span', 'why', 'No students. Its runs still count in the Race Results.'));
+    var rm = el('button', 'btn danger', 'Remove'); rm.type = 'button'; rm.setAttribute('data-act', 'remove'); rm.setAttribute('aria-label', 'Remove “' + label + '”');
+    rm.addEventListener('click', function () { removeOlder(k, rm); });
+    ac.appendChild(rm);
+    tb.appendChild(tr);
+  });
+  table.appendChild(tb); box.appendChild(table);
+}
+function sayOlder(kind, text) { olderNote = { kind: kind, text: text }; var n = $('older-note'); if (n) { n.className = 'sl-team-msg' + (kind ? ' ' + kind : ''); n.textContent = text; } }
+
+// An older row with 1 to 3 students becomes a student group: first the group is made (its students leave any group
+// they are in), then ONE write moves the runs into the new row 't' + code and removes the old row. If that write fails,
+// the old row is still there with its runs; pressing the button again finds the group made the first time (same name,
+// same students, no runs yet) and only does the write.
+function makeStudentGroup(k, b) {
+  var id = cur, c = D[id], g = c.groups[k], nm = nameOf(id);
+  if (!g || !ed || !Array.isArray(c.teams)) return;
+  var members = g.members.slice(0, 3), name = (G.cleanName(g.name) || G.teacherLabel(g, nm)).slice(0, 30).trim() || 'Group';
+  b.disabled = true; sayOlder('', 'Making “' + name + '” a student group…');
+  var again = c.teams.filter(function (x) {
+    var row = c.groups['t' + x.code];
+    return x.name.toLowerCase() === name.toLowerCase() && sameSet(x.members, members) && !(row && row.runs.length);
+  })[0];
+  (again ? Promise.resolve(again.code) : ed.makeGroup(name, members)).then(function (code) {
+    var nk = 't' + code, runs = g.runs.slice(), upd = { classId: id, teacherEmail: me, updatedAt: ts() };
+    upd['groups.' + nk + '.name'] = name; upd['groups.' + nk + '.members'] = members; upd['groups.' + nk + '.runs'] = runs;
+    upd['groups.' + k] = firebase.firestore.FieldValue.delete();
+    return db.collection('sailcar_grades').doc(id).update(upd).then(function () {
+      var p = pend[id] || {};
+      Object.keys(p).forEach(function (q) { if (q === k || q.indexOf(k + '.') === 0 || q === nk + '.runs') delete p[q]; });
+      c.groups[nk] = { name: name, members: members, runs: runs }; delete c.groups[k];
+      delete invalid[id + '/' + k]; delete drafts[id + '/' + k];
+      sayOlder('good', '“' + name + '” is a student group now. Its runs moved with it.');
+      if (c.published) writeBoard(id, true).catch(function (err) { console.warn('Leaderboard not updated (' + ((err && err.code) || err) + ')'); });
+      if (cur === id) softDraw();
+    });
+  }).catch(function (err) {
+    console.warn('Make a student group failed (' + ((err && err.code) || err) + ')');
+    b.disabled = false;
+    sayOlder('bad', 'Could not finish. Nothing is lost: the runs are still here. Press “Make this a student group” again.');
+  });
+}
+function removeOlder(k, b) {
+  var id = cur, c = D[id], g = c.groups[k]; if (!g) return;
+  var label = G.teacherLabel(g, nameOf(id));
+  var q = g.runs.length ? 'Remove “' + label + '”? This deletes its runs (' + runsText(g.runs) + '). They will not count any more. This cannot be undone.' : 'Remove “' + label + '”? It has no runs.';
+  if (!window.confirm(q)) { b.focus(); return; }
+  delete c.groups[k]; delete invalid[id + '/' + k]; delete drafts[id + '/' + k];
+  queue(id, k, DEL);
+  sayOlder('good', 'Removed “' + label + '”.');
+  renderRuns(); refreshDerived();
+  if (document.querySelector('#older button')) focusKey('#older button'); else focusKey('#tab-raceday');
 }
 
 // the five boxes of one group -> its runs (blank boxes are skipped, so the saved runs are always a plain list of numbers)
@@ -504,9 +698,28 @@ function readRuns(k, tr) {
   });
   invalid[cur + '/' + k] = bad;
   if (bad) drafts[cur + '/' + k] = text; else delete drafts[cur + '/' + k];
-  if (!bad) c.groups[k].runs = runs;
-  changed(cur); refreshDerived();
+  if (!bad && c.groups[k]) { c.groups[k].runs = runs; queue(cur, k + '.runs', runs.slice()); }
+  else changed(cur);
+  refreshDerived();
 }
+
+// Redraw after a change from the database or the groups. While the teacher is typing in a run box, the rows are not
+// rebuilt: only the other rows' boxes and the labels are brought up to date, and the full redraw waits until they leave.
+function typingRuns() { var a = document.activeElement; return !!(a && $('runs') && $('runs').contains(a) && a.tagName === 'INPUT'); }
+function softDraw() {
+  if (!typingRuns()) { renderRuns(); refreshDerived(); return; }
+  pendingRuns = true;
+  var c = D[cur], a = document.activeElement;
+  Array.prototype.forEach.call(document.querySelectorAll('#runs tr[data-key]'), function (tr) {
+    var k = tr.getAttribute('data-key'), g = c.groups[k];
+    if (!g || tr.contains(a) || invalid[cur + '/' + k]) return;
+    var inputs = tr.querySelectorAll('input.run'), now = [];
+    inputs.forEach(function (inp) { var p = G.parseRun(inp.value); if (!p.blank && !p.bad) now.push(p.ft); });
+    if (!sameList(now, g.runs)) inputs.forEach(function (inp, i) { inp.value = g.runs[i] != null ? G.ftText(g.runs[i]) : ''; });
+  });
+  renderOlder(); refreshDerived();
+}
+document.addEventListener('focusout', function () { setTimeout(function () { if (pendingRuns && !typingRuns()) { renderRuns(); refreshDerived(); } }, 150); });
 
 // everything computed from the groups: best, points, labels, student table, the Race Results preview
 // (no inputs are redrawn here, so typing is never interrupted)
@@ -516,6 +729,7 @@ function refreshDerived() {
     var k = tr.getAttribute('data-key'), g = c.groups[k]; if (!g) return;
     var b = G.best(g.runs);
     tr.querySelector('[data-out=label]').textContent = G.teacherLabel(g, nm);
+    fillMembers(tr.querySelector('[data-out=members]'), g, nm);
     tr.querySelector('[data-out=best]').textContent = b == null ? '–' : G.ftText(b) + ' ft';
     tr.querySelector('[data-out=pts]').textContent = b == null ? '–' : G.pointsText(b);
   });
@@ -524,24 +738,17 @@ function refreshDerived() {
   if (!c.roster.length) st.appendChild(el('div', 'state', 'No students have joined this class yet.'));
   else {
     var table = el('table'); table.setAttribute('aria-label', 'Each student');
-    var hd = el('thead'), hr = el('tr'); th(hr, [['Student'], ['Group'], ['Best ft', 'num'], ['Points', 'num'], ['']]); hd.appendChild(hr); table.appendChild(hd);
+    var hd = el('thead'), hr = el('tr'); th(hr, [['Student'], ['Group'], ['Best ft', 'num'], ['Points', 'num']]); hd.appendChild(hr); table.appendChild(hd);
     var tb = el('tbody');
     G.studentRows(c.groups, c.roster).forEach(function (r) {
       var tr = el('tr'); cell(tr, '', r.name, 'Student');
       var gc = cell(tr, '', '', 'Group');
-      if (r.key) gc.textContent = r.group; else gc.appendChild(el('span', 'none', 'Solo, no distance entered yet'));
+      if (r.key) {
+        gc.appendChild(document.createTextNode(r.group));
+        if (r.also.length) gc.appendChild(el('span', 'also', 'Also in ' + r.also.join(', ') + ' (not counted)'));
+      } else gc.appendChild(el('span', 'none', 'No group'));
       cell(tr, 'num', r.ft == null ? '' : G.ftText(r.ft) + ' ft', 'Best');
       cell(tr, 'num big', G.pointsText(r.ft), 'Points');
-      var ac = cell(tr, 'no-print', '');
-      if (!r.key) {
-        var b = el('button', 'btn', 'Give this student a car'); b.type = 'button'; b.setAttribute('aria-label', 'Give ' + r.name + ' a car of their own');
-        b.addEventListener('click', function () {
-          var k = G.addGroup(c.groups, ''); if (!k) { setStatus('bad', 'You already have ' + G.MAX_GROUPS + ' groups.'); return; }
-          G.addMember(c.groups, k, r.uid); changed(cur); renderAll();
-          showTab('raceday', false); focusKey('#runs tr[data-key="' + k + '"] input.run');
-        });
-        ac.appendChild(b);
-      }
       tb.appendChild(tr);
     });
     table.appendChild(tb); st.appendChild(table);
@@ -575,112 +782,18 @@ function renderAll() {
   $('formula').textContent = G.FORMULA_TEXT;
   $('pub').checked = !!c.published;
   $('pub-state').textContent = c.published ? 'Posted: students in this class can see the Race Results.' : 'Not posted: students cannot see anything yet.';
-  renderGroups(); renderRuns(); refreshDerived();
-  if (c.teams !== undefined) renderTeams();
+  renderRuns(); refreshDerived();
 }
 
 function showClass(id) {
-  if (cur && dirty[cur]) flush();            // a pending save for the class we are leaving goes out first
-  if (cur !== id) previewPick = '';
-  cur = id; try { localStorage.setItem('sailClass', id); } catch (e) {}   // the same class on the Lab's progress panel, Groups box and Race Results
+  if (cur && isDirty(cur)) flush();          // a pending save for the class we are leaving goes out first
+  if (cur !== id) { previewPick = ''; olderNote = { kind: '', text: '' }; }
+  cur = id; try { localStorage.setItem('sailClass', id); } catch (e) {}   // the same class on the Lab's progress panel and Race Results
   renderAll();
   badStatus();                               // a bad run box in the class we left (or in this one) stays in view
-  loadTeams(id);
+  if (ed) ed.setClass(id, D[id].roster);     // the Groups tab: the live group editor (sailcar-groups-teacher.js)
+  watchGrades(id);
 }
-
-// ── student groups (sailcar_teams: groups the students made with a code; see firestore.rules) ──
-// c.teams: null while loading, 'denied' when the rules are not published yet, else [{code, name, members, memberNames, locked}]
-function loadTeams(id) {
-  var c = D[id]; c.teams = null; if (cur === id) renderTeams();
-  return db.collection('sailcar_teams').where('classId', '==', id).get().then(function (snap) {
-    c.teams = snap.docs.map(function (d) {
-      var x = d.data() || {};
-      return { code: d.id, name: G.cleanName(x.name) || 'Group', members: (Array.isArray(x.members) ? x.members : []).filter(function (u) { return typeof u === 'string' && u; }).slice(0, 3),
-        memberNames: Array.isArray(x.memberNames) ? x.memberNames.map(function (n) { return String(n).slice(0, 40); }) : [], locked: x.locked === true };
-    }).sort(function (a, b) { return a.name.localeCompare(b.name) || (a.code < b.code ? -1 : 1); });
-    if (cur === id) renderTeams();
-  }, function (err) {
-    console.warn('Student groups not loaded (' + ((err && err.code) || err) + ')');
-    c.teams = err && err.code === 'permission-denied' ? 'denied' : 'error';
-    if (cur === id) renderTeams();
-  });
-}
-function teamState(text) { $('team-state').textContent = text || ''; }
-function renderTeams() {
-  var c = D[cur], box = $('teams'), t = c.teams; box.textContent = '';
-  var ok = Array.isArray(t);
-  $('team-import').disabled = !ok || !t.length; $('team-lock').disabled = !ok || !t.length;
-  var allLocked = ok && t.length > 0 && t.every(function (x) { return x.locked; });
-  $('team-lock').textContent = allLocked ? 'Unlock groups' : 'Lock groups';
-  $('team-count').textContent = ok ? t.length + (t.length === 1 ? ' group' : ' groups') + (allLocked ? ' · locked' : '') : '';
-  if (t === null) { box.appendChild(el('div', 'state', 'Loading student groups…')); return; }
-  if (t === 'denied') { box.appendChild(el('div', 'state', 'Student groups are not ready yet (the new Firestore rules are not published). Everything else on this page works.')); return; }
-  if (t === 'error') { box.appendChild(el('div', 'state bad', 'Could not load the student groups. Check the Wi-Fi and press Refresh.')); return; }
-  if (!t.length) { box.appendChild(el('div', 'state', 'No student groups yet. Students make them on the Sail Car Lab page (“My group”).')); return; }
-  var nm = nameOf(cur);
-  var table = el('table'); table.setAttribute('aria-label', 'Student groups');
-  var hd = el('thead'), hr = el('tr'); th(hr, [['Group'], ['Code'], ['Members'], ['Status'], ['']]); hd.appendChild(hr); table.appendChild(hd);
-  var tb = el('tbody');
-  t.forEach(function (x) {
-    var tr = el('tr'); tr.setAttribute('data-code', x.code);
-    cell(tr, 'big', x.name, 'Group');
-    cell(tr, 'code', x.code, 'Code');
-    cell(tr, '', x.members.map(function (u, i) { return nm(u) || x.memberNames[i] || 'Student'; }).join(', ') || '(empty)', 'Members');
-    var g = c.groups['t' + x.code];
-    cell(tr, '', (x.locked ? '🔒 Locked. ' : '') + (g ? 'In your groups' : 'Not added yet'), 'Status');
-    var ac = cell(tr, 'act', '');
-    var rm = el('button', 'btn danger', 'Remove'); rm.type = 'button'; rm.setAttribute('aria-label', 'Remove the student group ' + x.name);
-    rm.addEventListener('click', function () { removeTeam(x, rm); });
-    ac.appendChild(rm);
-    tb.appendChild(tr);
-  });
-  table.appendChild(tb); box.appendChild(table);
-}
-// each student group becomes (or updates) the grades group 't' + code: its members are set to the students in the
-// group (moved out of any other group), the name is set only the first time, and the runs are never touched
-function importTeams() {
-  var c = D[cur], t = c.teams; if (!Array.isArray(t) || !t.length) return;
-  var inRoster = {}; c.roster.forEach(function (s) { inRoster[s.uid] = true; });
-  var added = 0, updated = 0, full = 0;
-  t.forEach(function (x) {
-    var k = 't' + x.code, g = c.groups[k];
-    if (!g) {
-      if (Object.keys(c.groups).length >= G.MAX_GROUPS) { full++; return; }
-      g = c.groups[k] = { name: G.cleanName(x.name), members: [], runs: [] }; added++;
-    } else updated++;
-    var want = x.members.filter(function (u) { return inRoster[u]; });
-    g.members = g.members.filter(function (u) { return want.indexOf(u) >= 0; });
-    want.forEach(function (u) { G.addMember(c.groups, k, u); });
-  });
-  changed(cur); renderAll(); renderTeams();
-  teamState((added ? added + ' added. ' : '') + (updated ? updated + ' updated. ' : '') + (full ? full + ' not added: you have ' + G.MAX_GROUPS + ' groups already.' : ''));
-}
-function lockTeams() {
-  var c = D[cur], t = c.teams, id = cur; if (!Array.isArray(t) || !t.length) return;
-  var want = !t.every(function (x) { return x.locked; }), b = $('team-lock');
-  b.disabled = true; teamState(want ? 'Locking…' : 'Unlocking…');
-  var batch = db.batch(), ts = firebase.firestore.FieldValue.serverTimestamp();
-  t.forEach(function (x) { batch.update(db.collection('sailcar_teams').doc(x.code), { locked: want, updatedAt: ts }); });
-  batch.commit().then(function () {
-    return loadTeams(id).then(function () { teamState(want ? 'Locked: students cannot join or leave.' : 'Unlocked: students can join and leave again.'); });
-  }, function (err) {
-    console.warn('Lock failed (' + ((err && err.code) || err) + ')');
-    b.disabled = false; teamState('Could not change it. Press Refresh and try again.');
-  });
-}
-function removeTeam(x, b) {
-  if (!window.confirm('Remove the student group “' + x.name + '” (' + x.code + ')? Its students can make or join another group. My groups and the runs are not changed.')) { b.focus(); return; }
-  var id = cur; b.disabled = true;
-  db.collection('sailcar_teams').doc(x.code).delete().then(function () {
-    return loadTeams(id).then(function () { teamState('Removed “' + x.name + '”.'); $('team-reload').focus(); });
-  }, function (err) {
-    console.warn('Remove failed (' + ((err && err.code) || err) + ')');
-    b.disabled = false; teamState('Could not remove it. Check the Wi-Fi and try again.');
-  });
-}
-$('team-import').addEventListener('click', importTeams);
-$('team-lock').addEventListener('click', lockTeams);
-$('team-reload').addEventListener('click', function () { teamState(''); loadTeams(cur); });
 
 // ── publish switch ──
 $('pub').addEventListener('change', function () {
@@ -697,11 +810,6 @@ $('pub').addEventListener('change', function () {
   });
 });
 
-$('add-group').addEventListener('click', function () {
-  var k = G.addGroup(D[cur].groups, '');
-  if (!k) { setStatus('bad', 'The most groups you can have is ' + G.MAX_GROUPS + '.'); return; }
-  changed(cur); renderAll(); focusKey('#groups tr[data-key="' + k + '"] input[data-f=name]');
-});
 $('cls').addEventListener('change', function () { showClass($('cls').value); });
 $('print').addEventListener('click', function () { window.print(); });
 $('copy').addEventListener('click', function () {
@@ -739,13 +847,13 @@ showTab(tabFromHash() || 'groups', false);
 
 // ── loading ──
 function readClass(cl) {
-  var c = D[cl.id] = { groups: {}, roster: [], published: false, loaded: false };
+  var c = D[cl.id] = { groups: {}, roster: [], published: false, loaded: false, exists: false, teams: undefined };
   var enr = db.collection('enrollments').where('classId', '==', cl.id).get().then(function (snap) {
     var seen = {}; c.roster = snap.docs.map(function (d) { var x = d.data(); return { uid: String(x.uid || ''), name: String(x.name || x.email || 'Student') }; })
       .filter(function (s) { if (!s.uid || seen[s.uid]) return false; seen[s.uid] = true; return true; })
       .sort(function (a, b) { return a.name.localeCompare(b.name); });
   });
-  var gr = db.collection('sailcar_grades').doc(cl.id).get().then(function (d) { c.groups = d.exists ? G.cleanGroups((d.data() || {}).groups) : {}; });
+  var gr = db.collection('sailcar_grades').doc(cl.id).get().then(function (d) { c.exists = d.exists; c.groups = d.exists ? G.cleanGroups((d.data() || {}).groups, true) : {}; });
   var bo = db.collection('sailcar_board').doc(cl.id).get().then(function (d) { c.published = !!(d.exists && d.data().published === true); }, function () { c.published = false; });
   return Promise.all([enr, gr, bo]).then(function () { G.pruneMembers(c.groups, c.roster.map(function (s) { return s.uid; })); c.loaded = true; });
 }
@@ -766,6 +874,7 @@ function load() {
       if (!classes.some(function (c) { return c.id === want; })) want = classes[0].id;
       sel.value = want;
       $('main').style.display = 'block';
+      if (!ed && window.SailGroupsTeacher) ed = window.SailGroupsTeacher.mount($('sl-tgroups'), { db: db, uid: myUid, classes: classes, onTeams: onTeams });
       setStatus('', ''); cur = ''; showClass(want);
     });
   }).catch(function (err) {
@@ -777,7 +886,7 @@ function load() {
 
 firebase.auth().onAuthStateChanged(function (user) {
   if (!user || started || (user.email || '').split('@')[1] !== ALLOWED_DOMAIN) return;
-  started = true; db = firebase.firestore(); me = String(user.email || '').toLowerCase();
+  started = true; db = firebase.firestore(); me = String(user.email || '').toLowerCase(); myUid = user.uid;
   var leave = function () { window.location.replace('sail-car-lab.html'); };
   TeacherRole.check(db, user).then(function (r) {
     if (!r || !r.isTeacher) { leave(); return; }

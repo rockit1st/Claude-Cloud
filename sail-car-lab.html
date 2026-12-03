@@ -62,6 +62,9 @@
     .sl-tbar { display: flex; align-items: center; justify-content: center; min-height: 48px; margin: 0 0 14px; padding: 10px 16px; border-radius: 12px; background: linear-gradient(135deg, #b44fff, #7a20d0); color: #fff; font-weight: 800; font-size: 1.05rem; text-decoration: none; text-align: center; }
     .sl-tbar:hover { filter: brightness(1.12); }
     .sl-tbar:focus-visible { outline: 3px solid #00f5ff; outline-offset: 2px; }
+    .sl-tgline { margin: -6px 0 14px; text-align: center; color: #c8b8ea; }
+    .sl-tgline a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; color: #e0c8ff; font-weight: 700; }
+    .sl-tgline a:focus-visible { outline: 3px solid #00f5ff; outline-offset: 2px; }
     .sl-summary .sl-sum-sep { color: #9080b0; }
     .sl-summary .sl-sum-part { display: inline-block; max-width: 100%; }   /* "Group: Wind Riders" stays on one line when it fits */
     .sl-summary a { color: #00f5ff; display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; margin: -10px 0; }   /* a 44px tap target; the negative margin keeps the line short */
@@ -97,28 +100,6 @@
     .sl-team-msg:empty { display: none; }
     .sl-team-msg { margin-top: 8px; padding: 9px 12px; border-radius: 10px; font-weight: 700; font-size: 1rem; }
     .sl-team-msg.bad { background: rgba(255,90,90,0.12); border-left: 4px solid #ff5a5a; color: #ffc0c0; }
-    /* the teacher's "Groups" box (sailcar-groups-teacher.js); it reuses the My group styles above */
-    #sl-tgroups { display: none; margin-top: 22px; }
-    .sl-tg-bar { align-items: center; }
-    .sl-tg-lbl { font-weight: 700; color: #c8b8ea; }
-    .sl-tg-select, .sl-tg-add, .sl-tg-name, .sl-tg-pick { min-height: 44px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(180,79,255,0.5); background: rgba(255,255,255,0.08); color: #f0e6ff; font-family: inherit; font-size: 1rem; max-width: 100%; }
-    .sl-tg-select option, .sl-tg-add option, .sl-tg-pick option, .sl-tg optgroup { background: #1a0035; color: #f0e6ff; }
-    .sl-tg-new { margin-top: 12px; padding: 14px; border-radius: 12px; border: 1px solid rgba(180,79,255,0.35); background: rgba(180,79,255,0.06); }
-    .sl-tg-new[hidden] { display: none; }
-    .sl-tg-count { color: #c8b8ea; margin: 12px 0 10px; line-height: 1.5; }
-    .sl-tg-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
-    .sl-tg-name { flex: 1 1 180px; min-width: 0; font-weight: 700; }
-    .sl-tg-rename { min-height: 44px; }
-    .sl-tg-code { font-family: 'Orbitron', monospace; font-size: 1.5rem; font-weight: 900; letter-spacing: 0.25em; color: #f0c040; }
-    .sl-tg-locked, .sl-tg-full { font-weight: 700; color: #ffd9a8; }
-    .sl-tg-full { align-self: center; }
-    .sl-tg-group .sl-team-members { margin: 10px 0 2px; }
-    .sl-tg-chip { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px 2px 12px !important; }
-    .sl-tg-x { min-width: 36px; min-height: 36px; border: none; background: none; color: inherit; font-size: 1.2rem; cursor: pointer; border-radius: 50%; }
-    .sl-tg-x:hover { background: rgba(255,90,90,0.25); }
-    .sl-tg-x:focus-visible, .sl-tg-name:focus-visible, .sl-tg-add:focus-visible { outline: 3px solid #00f5ff; outline-offset: 2px; }
-    .sl-tg-empty { font-style: italic; color: #9080b0; background: none !important; border: none !important; }
-    .sl-tg .sl-team-row .sl-team-leave { margin-top: 0; }
     .sl-team-msg.good { background: rgba(64,224,128,0.1); border-left: 4px solid #40e080; color: #b8f5d0; }
 
     /* module player */
@@ -302,6 +283,8 @@
     .sl-lb-ol { list-style: none; display: flex; flex-direction: column; gap: 6px; }
     .sl-lb-row { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,0.05); }
     .sl-lb-row.first { background: rgba(240,192,64,0.16); border: 1px solid rgba(240,192,64,0.5); }
+    .sl-lb-row.mine { outline: 3px solid #00f5ff; outline-offset: -1px; background: rgba(0,245,255,0.12); }
+    .sl-lb-you { display: inline-block; margin-left: 4px; padding: 1px 10px; border-radius: 99px; background: #00f5ff; color: #0a000f; font-size: 0.8rem; font-weight: 800; vertical-align: middle; white-space: nowrap; }
     .sl-lb-rank { flex: none; width: 2.2em; font-family: 'Orbitron', sans-serif; font-weight: 900; color: #f0c040; text-align: center; }
     .sl-lb-who { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
     .sl-lb-who b { color: #fff; }
@@ -351,7 +334,6 @@
   <!-- the hub, top to bottom: summary line, progress (+ "continue your quiz"), My group, the modules, Race Results -->
   <div id="sl-hub-wrap" style="display:none">
     <div id="sl-hub"><p id="sl-summary" class="sl-summary" hidden></p><div id="sl-hub-top"></div><div id="sl-teams"></div><div id="sl-hub-grid"></div></div>
-    <div id="sl-tgroups"></div>
     <div id="sl-board" style="display:none"></div>
   </div>
   <div id="sl-module" role="region" aria-label="Module"></div>
@@ -376,7 +358,6 @@
 <script src="sailcar-m6.js"></script>
 <script src="sailcar-studio.js"></script>
 <script src="sailcar-teams.js"></script>
-<script src="sailcar-groups-teacher.js"></script>
 <script src="sailcar-grades-logic.js"></script>
 <script src="sailcar-board.js"></script>
 <script>

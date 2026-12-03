@@ -1245,7 +1245,7 @@
 
   // The hub is #sl-hub: #sl-summary (one line: group + race), #sl-hub-top (progress + "continue your quiz"), #sl-teams (My group,
   // sailcar-teams.js fills it), #sl-hub-grid (the module cards). renderHub redraws only its own parts, so the My group box
-  // (and anything typed in it) is never touched. Race Results (#sl-board, sailcar-board.js) sits below, after #sl-tgroups.
+  // (and anything typed in it) is never touched. Race Results (#sl-board, sailcar-board.js) sits below, after the modules.
   function hubCounts() {
     const graded = modules.filter(function (m) { return !m.noQuiz; });
     return { graded: graded, doneN: graded.filter(function (m) { return progress.passed(m.id); }).length };
@@ -1278,6 +1278,8 @@
     hub.textContent = '';
     // teachers: one clear way to the Sail Car Teacher page (groups, race day, grades, Race Results)
     if (state.isTeacher) hub.appendChild(h('a', { class: 'sl-tbar', href: 'sailcar-grades.html', text: '👩‍🏫 Sail Car Teacher page →' }));
+    // groups are changed in one place only: the Groups tab of that page
+    if (state.isTeacher) hub.appendChild(h('p', { class: 'sl-tgline' }, [h('a', { href: 'sailcar-grades.html#groups', text: '👥 Groups: make and change them on the Sail Car Teacher page' })]));
     const counts = hubCounts(), graded = counts.graded, doneN = counts.doneN;
     const studioOpen = modules.some(function (m) { return m.noQuiz && !m.closed; });   // the Design Studio may be closed for now
     hub.appendChild(h('div', { class: 'sl-progress' }, [
@@ -1927,7 +1929,7 @@
           classes = snap.docs.map(function (d) { return { id: d.id, name: String(d.data().name || 'Class') }; }).sort(function (a, b) { return a.name.localeCompare(b.name); });
           if (!classes.length) { sel.appendChild(h('option', { value: '', text: 'No classes yet — create one on the Classes page' })); return; }
           classes.forEach(function (c) { sel.appendChild(h('option', { value: c.id, text: c.name })); });
-          // the class the teacher last picked here, on the Sail Car Teacher page or in the Groups box (localStorage 'sailClass')
+          // the class the teacher last picked here or on the Sail Car Teacher page (localStorage 'sailClass')
           let want = ''; try { want = localStorage.getItem('sailClass') || ''; } catch (e) {}
           if (!classes.some(function (c) { return c.id === want; })) want = classes[0].id;
           sel.value = want;

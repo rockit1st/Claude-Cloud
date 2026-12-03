@@ -11,7 +11,11 @@
 //
 // THE DATA (see firestore.rules, "SAIL CAR GRADES AND LEADERBOARD"):
 //   groups = { gKey: { name: string <= 40, members: [uid, ... <= 8], runs: [feet, ... <= 5] } }
-//   A student is in at most one group. A student in no group has no car and no distance yet.
+//   Rows keyed 't' + code follow a student group (sailcar_teams/{code}); other keys (g1, g2, ...) are older hand-made rows.
+//   A student counts for ONE row: if the same student is in two rows (an older row and a student group, say), the
+//   FIRST row in plain key order counts (so g1, g2, ... before t...): the rule the page has always used when it reads
+//   the grades. The other rows still show the student and still count on the Race Results. A student in no row has no
+//   car and no distance yet ("No group").
 (function (root, factory) {
   var api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -62,12 +66,14 @@
   // ── groups ──
   // anything read from the database is cleaned before use: wrong types are dropped, limits applied
   function cleanName(n) { return String(n == null ? '' : n).replace(/\s+/g, ' ').trim().slice(0, NAME_MAX); }
-  function cleanGroups(raw) {
+  // keepShared: keep a student who is in several rows in each of them (the Sail Car Teacher page; points still use
+  // only the first row, see rowOf); without it a student stays only in the first row
+  function cleanGroups(raw, keepShared) {
     var out = {}, seen = {}, keys = Object.keys(raw && typeof raw === 'object' ? raw : {}).filter(function (k) { return /^[A-Za-z0-9]{1,12}$/.test(k); }).sort().slice(0, MAX_GROUPS);
     keys.forEach(function (k) {
       var g = raw[k] || {};
-      var members = (Array.isArray(g.members) ? g.members : []).filter(function (u) { return typeof u === 'string' && u && !seen[u]; }).slice(0, MAX_MEMBERS);
-      members.forEach(function (u) { seen[u] = true; });          // a student can be in only one group
+      var members = (Array.isArray(g.members) ? g.members : []).filter(function (u, i, a) { return typeof u === 'string' && u && a.indexOf(u) === i && (keepShared || !seen[u]); }).slice(0, MAX_MEMBERS);
+      if (!keepShared) members.forEach(function (u) { seen[u] = true; });          // a student can be in only one group
       out[k] = { name: cleanName(g.name), members: members, runs: (Array.isArray(g.runs) ? g.runs : []).filter(validFt).slice(0, MAX_RUNS) };
     });
     return out;
@@ -86,6 +92,12 @@
     var found = null;
     Object.keys(groups).forEach(function (k) { if (groups[k].members.indexOf(uid) >= 0) found = k; });
     return found;
+  }
+  // the row a student counts for: the first in plain key order that holds them (see THE DATA above), or null
+  function rowOf(groups, uid) {
+    var keys = Object.keys(groups).sort();
+    for (var i = 0; i < keys.length; i++) if (groups[keys[i]].members.indexOf(uid) >= 0) return keys[i];
+    return null;
   }
   // put a student in a group; leaving any other group first. false when the group is full or missing.
   function addMember(groups, key, uid) {
@@ -149,11 +161,14 @@
     return top(rank(rows, function (r) { return r.ft; }), n);
   }
 
-  // one row per student in the class: their group and its best distance. Students in no group: no distance, no points.
+  // one row per student in the class: the row they count for (rowOf), its best distance, and the other rows they are
+  // also in (not counted). Students in no group: no distance, no points.
   function studentRows(groups, roster) {
+    var nm = function (u) { return (roster.filter(function (x) { return x.uid === u; })[0] || {}).name; };
     return roster.map(function (s) {
-      var k = groupOf(groups, s.uid), g = k ? groups[k] : null, b = g ? best(g.runs) : null;
-      return { uid: s.uid, name: s.name, key: k, group: g ? teacherLabel(g, function (u) { return (roster.filter(function (x) { return x.uid === u; })[0] || {}).name; }) : '', ft: b, pts: points(b) };
+      var k = rowOf(groups, s.uid), g = k ? groups[k] : null, b = g ? best(g.runs) : null;
+      var also = Object.keys(groups).sort().filter(function (x) { return x !== k && groups[x].members.indexOf(s.uid) >= 0; });
+      return { uid: s.uid, name: s.name, key: k, group: g ? teacherLabel(g, nm) : '', ft: b, pts: points(b), also: also.map(function (x) { return teacherLabel(groups[x], nm); }) };
     });
   }
 
@@ -176,7 +191,7 @@
   // boards: [{ className, entries }] -> the Top 10 of all of them
   function studentTop(boards, n) {
     var rows = [];
-    boards.forEach(function (b) { cleanEntries(b.entries).forEach(function (e) { rows.push({ name: e.name, ft: e.ft, className: b.className }); }); });
+    boards.forEach(function (b) { cleanEntries(b.entries).forEach(function (e) { var r = { name: e.name, ft: e.ft, className: b.className }; if (b.classId) r.classId = b.classId; rows.push(r); }); });
     return top(rank(rows, function (r) { return r.ft; }), n);
   }
 
@@ -184,7 +199,7 @@
   function gradebookText(groups, roster) {
     var lines = ['Student\tGroup\tBest ft\tPoints'];
     studentRows(groups, roster).forEach(function (r) {
-      lines.push([r.name, r.group || 'Solo', r.ft == null ? '' : ftText(r.ft), pointsText(r.ft)].map(function (c) { return String(c).replace(/[\t\r\n]+/g, ' '); }).join('\t'));
+      lines.push([r.name, r.group || 'No group', r.ft == null ? '' : ftText(r.ft), pointsText(r.ft)].map(function (c) { return String(c).replace(/[\t\r\n]+/g, ' '); }).join('\t'));
     });
     return lines.join('\n');
   }
@@ -194,7 +209,7 @@
     MAX_RUNS: MAX_RUNS, MAX_FT: MAX_FT, MAX_GROUPS: MAX_GROUPS, MAX_MEMBERS: MAX_MEMBERS, NAME_MAX: NAME_MAX, MAX_ENTRIES: MAX_ENTRIES, TOP_N: TOP_N,
     SOLO_NAME: SOLO_NAME, FORMULA_TEXT: FORMULA_TEXT,
     points: points, round1: round1, pointsText: pointsText, ftText: ftText, parseRun: parseRun, best: best, validFt: validFt,
-    cleanName: cleanName, cleanGroups: cleanGroups, addGroup: addGroup, groupOf: groupOf, addMember: addMember, removeMember: removeMember,
+    cleanName: cleanName, cleanGroups: cleanGroups, addGroup: addGroup, groupOf: groupOf, rowOf: rowOf, addMember: addMember, removeMember: removeMember,
     pruneMembers: pruneMembers, teacherLabel: teacherLabel, publicName: publicName,
     rank: rank, top: top, classBoard: classBoard, topAcross: topAcross, studentRows: studentRows, boardEntries: boardEntries,
     cleanEntries: cleanEntries, studentRank: studentRank, studentTop: studentTop, gradebookText: gradebookText

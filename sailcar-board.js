@@ -9,13 +9,17 @@
 // (localStorage 'sailClass'). SailBoard.card(boards, opts) draws the card; the Sail Car Teacher page reuses it for its preview.
 // window.SailBoard.race tells the hub's summary line what it knows: 'up' (one of my classes is published with results),
 // 'notyet', or null (unknown / no class). It fires a 'sl-board-change' event on document when that changes.
+// A student's own group is marked "Your group": the row whose name is the name of a group they are in (sailcar_teams,
+// read with where('members', 'array-contains', me)) in the same class. The teacher page keeps each group's Race
+// Results name the same as the student group's name, so the names match; a failed read just shows no mark.
 // All text goes in with textContent. Needs firebase, student-classes.js (loadMyClasses) and sailcar-grades-logic.js.
 (function () {
   var api = window.SailBoard = { race: null, shown: false };
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   // The card itself (title, "Show" menu, ranked list), built from boards = [{ classId, className, entries, mine }].
   // The Sail Car Teacher page (sailcar-grades.html) draws its "what students see" preview with this same function.
-  // opts: { teacher: true adds the "how to make one appear" tip; idPrefix: element ids (default 'sl-lb'); pick: the class to show first }
+  // opts: { teacher: true adds the "how to make one appear" tip; idPrefix: element ids (default 'sl-lb'); pick: the class to show first;
+  //         myGroups: { classId: [group names, lower case] } marks those rows "Your group" }
   function card(boards, opts) {
     opts = opts || {};
     var G = window.SailGrades, ids = opts.idPrefix || 'sl-lb';
@@ -45,9 +49,13 @@
       if (!rows.length) { list.appendChild(el('p', 'sl-lb-empty', 'Results come after race day.')); return; }
       var ol = el('ol', 'sl-lb-ol');
       rows.forEach(function (r) {
-        var li = el('li', 'sl-lb-row' + (r.rank === 1 ? ' first' : ''));
+        var cid = sel.value === '__top' ? r.classId : b.classId, my = opts.myGroups && cid && opts.myGroups[cid];
+        var yours = !!my && my.indexOf(String(r.name).replace(/\s+/g, ' ').trim().toLowerCase()) >= 0;
+        var li = el('li', 'sl-lb-row' + (r.rank === 1 ? ' first' : '') + (yours ? ' mine' : ''));
         li.appendChild(el('span', 'sl-lb-rank', String(r.rank)));
-        var mid = el('span', 'sl-lb-who'); mid.appendChild(el('b', null, r.name)); mid.appendChild(el('span', 'sl-lb-class', r.className));
+        var mid = el('span', 'sl-lb-who'), nm = el('b', null, r.name); mid.appendChild(nm);
+        if (yours) { nm.appendChild(document.createTextNode(' ')); nm.appendChild(el('span', 'sl-lb-you', 'Your group')); }
+        mid.appendChild(el('span', 'sl-lb-class', r.className));
         li.appendChild(mid);
         li.appendChild(el('span', 'sl-lb-ft', G.ftText(r.ft) + ' ft'));
         ol.appendChild(li);
@@ -62,7 +70,7 @@
 
   var box = document.getElementById('sl-board');
   if (!box || typeof firebase === 'undefined' || !window.SailGrades) return;
-  var G = window.SailGrades, started = false, isTeacher = false;
+  var G = window.SailGrades, started = false, isTeacher = false, myGroups = {};
 
   function tell(race, shown) {
     api.race = race; api.shown = shown;
@@ -81,7 +89,7 @@
   function show(boards) {
     // boards: [{ classId, className, entries, mine }]; the select lists my classes with a published board
     var mine = boards.filter(function (b) { return b.mine; });
-    put(card(boards, { teacher: isTeacher, pick: isTeacher ? savedClass() : '',
+    put(card(boards, { teacher: isTeacher, pick: isTeacher ? savedClass() : '', myGroups: isTeacher ? null : myGroups,
       onPick: isTeacher ? function (v) { if (v !== '__top') { try { localStorage.setItem('sailClass', v); } catch (e) {} } } : null }));
     if (!boards.length) { tell(isTeacher ? null : 'notyet', true); return; }
     // 'up' only when one of my published boards has a run to show (a board published before race day is empty)
@@ -125,7 +133,14 @@
       var tp = me.teacher ? Promise.resolve() : Promise.all(classes.map(function (c) {
         return db.collection('classes').doc(c.classId).get().then(function (d) { var t = d.exists && d.data().teacherEmail; if (t) teachers[String(t).toLowerCase()] = true; }, function () {});
       }));
-      return Promise.all([db.collection('sailcar_board').where('published', '==', true).get(), tp]).then(function (r) {
+      // my own groups (students only): their names mark "Your group"; a failed read (old rules) marks nothing
+      var gp = me.teacher ? Promise.resolve() : db.collection('sailcar_teams').where('members', 'array-contains', user.uid).get().then(function (s) {
+        s.forEach(function (d) {
+          var x = d.data() || {}, cid = String(x.classId || ''), n = String(x.name || '').replace(/\s+/g, ' ').trim().toLowerCase();
+          if (cid && n && mineIds[cid]) (myGroups[cid] = myGroups[cid] || []).push(n);
+        });
+      }, function (e) { console.warn('Race Results: my group not read (' + ((e && e.code) || e) + ')'); });
+      return Promise.all([db.collection('sailcar_board').where('published', '==', true).get(), tp, gp]).then(function (r) {
         var boards = [];
         r[0].forEach(function (d) {
           var x = d.data() || {};
