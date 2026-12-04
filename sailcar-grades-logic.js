@@ -13,8 +13,8 @@
 //   groups = { gKey: { name: string <= 40, members: [uid, ... <= 8], runs: [feet, ... <= 5] } }
 //   Rows keyed 't' + code follow a student group (sailcar_teams/{code}); other keys (g1, g2, ...) are older hand-made rows.
 //   A student counts for ONE row: if the same student is in two rows (an older row and a student group, say), the
-//   FIRST row in plain key order counts (so g1, g2, ... before t...): the rule the page has always used when it reads
-//   the grades. The other rows still show the student and still count on the Race Results. A student in no row has no
+//   row of their CURRENT student group counts (the Sail Car Teacher page passes those rows as `first`); otherwise the
+//   FIRST row in plain key order (so g1, g2, ... before t...). The other rows still show the student and still count on the Race Results. A student in no row has no
 //   car and no distance yet ("No group").
 (function (root, factory) {
   var api = factory();
@@ -93,9 +93,12 @@
     Object.keys(groups).forEach(function (k) { if (groups[k].members.indexOf(uid) >= 0) found = k; });
     return found;
   }
-  // the row a student counts for: the first in plain key order that holds them (see THE DATA above), or null
-  function rowOf(groups, uid) {
+  // the row a student counts for: the first in plain key order that holds them (see THE DATA above), or null.
+  // first (optional, { key: true }): rows that win over the others, e.g. the rows of the current student groups, so a
+  // student's own group counts before an older row they are still listed in
+  function rowOf(groups, uid, first) {
     var keys = Object.keys(groups).sort();
+    if (first) keys = keys.filter(function (k) { return first[k]; }).concat(keys.filter(function (k) { return !first[k]; }));
     for (var i = 0; i < keys.length; i++) if (groups[keys[i]].members.indexOf(uid) >= 0) return keys[i];
     return null;
   }
@@ -161,12 +164,12 @@
     return top(rank(rows, function (r) { return r.ft; }), n);
   }
 
-  // one row per student in the class: the row they count for (rowOf), its best distance, and the other rows they are
+  // one row per student in the class: the row they count for (rowOf, with first), its best distance, and the other rows they are
   // also in (not counted). Students in no group: no distance, no points.
-  function studentRows(groups, roster) {
+  function studentRows(groups, roster, first) {
     var nm = function (u) { return (roster.filter(function (x) { return x.uid === u; })[0] || {}).name; };
     return roster.map(function (s) {
-      var k = rowOf(groups, s.uid), g = k ? groups[k] : null, b = g ? best(g.runs) : null;
+      var k = rowOf(groups, s.uid, first), g = k ? groups[k] : null, b = g ? best(g.runs) : null;
       var also = Object.keys(groups).sort().filter(function (x) { return x !== k && groups[x].members.indexOf(s.uid) >= 0; });
       return { uid: s.uid, name: s.name, key: k, group: g ? teacherLabel(g, nm) : '', ft: b, pts: points(b), also: also.map(function (x) { return teacherLabel(groups[x], nm); }) };
     });
@@ -196,9 +199,9 @@
   }
 
   // tab-separated text for the gradebook: Student, Group, Best ft, Points
-  function gradebookText(groups, roster) {
+  function gradebookText(groups, roster, first) {
     var lines = ['Student\tGroup\tBest ft\tPoints'];
-    studentRows(groups, roster).forEach(function (r) {
+    studentRows(groups, roster, first).forEach(function (r) {
       lines.push([r.name, r.group || 'No group', r.ft == null ? '' : ftText(r.ft), pointsText(r.ft)].map(function (c) { return String(c).replace(/[\t\r\n]+/g, ' '); }).join('\t'));
     });
     return lines.join('\n');

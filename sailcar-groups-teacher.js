@@ -9,8 +9,9 @@
 //   var ed = SailGroupsTeacher.mount(box, { db, uid, classes: [{id, name}], onTeams: function (classId, teams) {} });
 //   ed.setClass(classId, roster)     roster = [{uid, name}] (sorted); starts the live list for that class
 //   ed.makeGroup(name, [uid])        -> Promise of the new code (moves those students out of their old groups)
-// onTeams(classId, teams) is called on every change: teams is null (loading), 'denied' (the rules are not published),
-// 'error', or [{code, name, members, memberNames, locked}] sorted by name.
+// onTeams(classId, teams, fromCache) is called on every change: teams is null (loading), 'denied' (the rules are not
+// published), 'error', or [{code, name, members, memberNames, locked}] sorted by name; fromCache is true when the list
+// came from the browser's memory and may be out of date (the server's list follows).
 // New page, old rules: a denied read says "not ready yet"; a denied action says so; the rest of the page is untouched.
 // All text goes in with textContent. Needs firebase and sailcar-teams.js (SailTeams.makeCode).
 (function () {
@@ -35,7 +36,7 @@
 
   function mount(box, opts) {
     var db = opts.db, uid = opts.uid, classes = opts.classes || [], onTeams = opts.onTeams || function () {};
-    var cur = '', roster = [], teams = null, unsub = null, pendingDraw = false, note = { kind: '', text: '' };
+    var cur = '', roster = [], teams = null, unsub = null, pendingDraw = false, refocus = null, note = { kind: '', text: '' };
     function $(id) { return document.getElementById(id); }
     function nameOf(u) { var s = roster.filter(function (r) { return r.uid === u; })[0]; return s ? s.name : ''; }
     function groupOf(u) { return (Array.isArray(teams) ? teams : []).filter(function (t) { return t.members.indexOf(u) >= 0; })[0]; }
@@ -127,6 +128,14 @@
       drawDups();
       if (busyTyping()) { pendingDraw = true; return; }       // do not wipe what the teacher is typing; draw when they leave the box
       pendingDraw = false;
+      // after take out / add / delete, the button pressed is gone in the rebuilt list: keep the keyboard in that card
+      // (or on "+ New group" when the card was deleted) instead of dropping focus to the top of the page
+      // (any redraw keeps the keyboard where it was: the same kind of control in the same card)
+      var back = refocus, a = document.activeElement, kind = '', nth = 0; refocus = null;
+      if (a && list.contains(a) && a.closest('.sl-tg-group')) {
+        var c0 = a.closest('.sl-tg-group'); back = c0.getAttribute('data-code'); kind = a.className;
+        nth = Array.prototype.indexOf.call(c0.querySelectorAll('[class="' + kind + '"]'), a);
+      } else if (back && a && a !== document.body) back = null;   // the teacher has moved on: leave focus alone
       list.textContent = '';
       var ok = Array.isArray(teams);
       $('sl-tg-newbtn').disabled = !ok; $('sl-tg-lock').disabled = !ok || !teams.length;
@@ -138,9 +147,15 @@
       var loose = roster.filter(function (s) { return !groupOf(s.uid); });
       list.appendChild(el('p', 'sl-tg-count', teams.length + (teams.length === 1 ? ' group' : ' groups') + (allLocked ? ' · 🔒 locked' : '') +
         (roster.length ? ' · ' + (loose.length ? loose.length + ' not in a group: ' + loose.map(function (s) { return s.name; }).join(', ') : 'everyone is in a group') : '')));
-      if (!teams.length) { list.appendChild(el('p', 'sl-team-help', 'No groups yet in this class. Students make them on the Sail Car Lab page, or press “+ New group”.')); return; }
+      if (!teams.length) { list.appendChild(el('p', 'sl-team-help', 'No groups yet in this class. Students make them on the Sail Car Lab page, or press “+ New group”.')); if (back) $('sl-tg-newbtn').focus(); return; }
       var dupNames = {}; duplicates(teams).forEach(function (x) { dupNames[cleanName(x.name).toLowerCase()] = true; });
       teams.forEach(function (t) { list.appendChild(groupCard(t, !!dupNames[cleanName(t.name).toLowerCase()])); });
+      if (back) {
+        var card = list.querySelector('.sl-tg-group[data-code="' + back + '"]');
+        var same = card && kind ? card.querySelectorAll('[class="' + kind + '"]') : [];
+        var f = card && (same[nth] || card.querySelector('.sl-tg-x') || card.querySelector('select.sl-tg-add') || card.querySelector('.sl-tg-rename'));
+        if (f) f.focus(); else if (!card) $('sl-tg-newbtn').focus();
+      }
     }
 
     function groupCard(t, dup) {
@@ -152,8 +167,9 @@
         var n = cleanName(inp.value);
         if (!n) { say('bad', 'Type a group name.'); inp.focus(); return; }
         if (n === t.name) return;
-        save.disabled = true;
-        ref(t.code).update({ name: n, updatedAt: ts() }).then(function () { say('good', 'Renamed to “' + n + '”.'); }, failed('rename it'));
+        save.disabled = true;                                // on again when the write is done (the redraw waits while the box has focus)
+        ref(t.code).update({ name: n, updatedAt: ts() }).then(function () { save.disabled = false; t.name = n; say('good', 'Renamed to “' + n + '”.'); },
+          function (e) { save.disabled = false; failed('rename it')(e); });
       });
       inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); save.click(); } });
       inp.addEventListener('blur', function () { setTimeout(function () { if (pendingDraw) draw(); }, 200); });
@@ -165,7 +181,7 @@
       t.members.forEach(function (u, i) {
         var li = el('li', 'sl-tg-chip'); li.appendChild(el('span', null, nameOf(u) || t.memberNames[i] || 'Student'));
         var x = el('button', 'sl-tg-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Take ' + (nameOf(u) || t.memberNames[i] || 'student') + ' out of ' + t.name);
-        x.addEventListener('click', function () { removeMember(t, u); });
+        x.addEventListener('click', function () { refocus = t.code; removeMember(t, u); });
         li.appendChild(x); ul.appendChild(li);
       });
       if (!t.members.length) ul.appendChild(el('li', 'sl-tg-empty', 'No students'));
@@ -175,12 +191,13 @@
         var sel = document.createElement('select'); sel.className = 'sl-tg-add'; sel.setAttribute('aria-label', 'Add a student to ' + t.name);
         sel.appendChild(new Option('+ Add a student', ''));
         studentOptions(sel, t.code);
-        sel.addEventListener('change', function () { if (sel.value) { var u = sel.value; sel.blur(); addMember(t, u); } });
+        sel.addEventListener('change', function () { if (sel.value) { var u = sel.value; refocus = t.code; sel.blur(); addMember(t, u); } });
         sel.addEventListener('blur', function () { setTimeout(function () { if (pendingDraw) draw(); }, 200); });
         row.appendChild(sel);
       } else row.appendChild(el('span', 'sl-tg-full', 'Full (3 of 3)'));
       row.appendChild(btn('danger sl-team-leave', 'Delete group', function () {
         if (!window.confirm('Delete the group “' + t.name + '” (' + t.code + ')? Its students can make or join another group. Runs you typed for it stay (under Older groups on Race day).')) return;
+        refocus = t.code;
         ref(t.code).delete().then(function () { say('good', 'Deleted “' + t.name + '”.'); }, failed('delete it'));
       }));
       w.appendChild(row);
@@ -239,15 +256,15 @@
       return { code: d.id, name: cleanName(x.name).slice(0, NAME_MAX) || 'Group', members: (Array.isArray(x.members) ? x.members : []).filter(function (u) { return typeof u === 'string' && u; }).slice(0, MAX),
         memberNames: (Array.isArray(x.memberNames) ? x.memberNames : []).map(function (n) { return String(n).slice(0, 40); }), locked: x.locked === true };
     }
-    function setTeams(id, t) { teams = t; draw(); try { onTeams(id, t); } catch (e) { console.warn('Groups: ' + e); } }
+    function setTeams(id, t, cached) { teams = t; draw(); try { onTeams(id, t, !!cached); } catch (e) { console.warn('Groups: ' + e); } }
     function setClass(id, list) {
       if (cur === id && unsub) { roster = list || roster; draw(); return; }
-      cur = id; roster = list || []; note = { kind: '', text: '' };
+      cur = id; roster = list || []; note = { kind: '', text: '' }; refocus = null;
       if (unsub) { try { unsub(); } catch (e) {} unsub = null; }
       frame(); setTeams(id, null);
       unsub = db.collection('sailcar_teams').where('classId', '==', id).onSnapshot(function (snap) {
         if (cur !== id) return;
-        setTeams(id, snap.docs.map(clean).sort(function (a, b) { return a.name.localeCompare(b.name) || (a.code < b.code ? -1 : 1); }));
+        setTeams(id, snap.docs.map(clean).sort(function (a, b) { return a.name.localeCompare(b.name) || (a.code < b.code ? -1 : 1); }), snap.metadata && snap.metadata.fromCache);
       }, function (e) {
         console.warn('Groups not loaded (' + ((e && e.code) || e) + ')');
         if (cur !== id) return;

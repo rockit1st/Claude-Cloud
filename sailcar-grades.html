@@ -150,6 +150,7 @@
     .older .why { display: block; color: var(--warn); font-weight: 700; font-size: 0.86rem; margin-bottom: 6px; white-space: normal; }
     .older td.act { white-space: normal; width: 260px; }
     .also { display: block; font-size: 0.8rem; color: var(--muted); }
+    .older td .btn[data-act=takeout] { margin-top: 6px; }
     a.btn { display: inline-flex; align-items: center; text-decoration: none; }
     .btn.go { background: linear-gradient(135deg, #b44fff, #7a20d0); border-color: transparent; color: #fff; }
 
@@ -375,7 +376,7 @@ function isDirty(id) { return !!pend[id] && Object.keys(pend[id]).length > 0; }
 // one field of one row to save: path is 'gKey' (DEL removes the row) or 'gKey.name' | 'gKey.members' | 'gKey.runs'
 function queue(id, path, val) {
   var p = pend[id] = pend[id] || {};
-  if (val === DEL) Object.keys(p).forEach(function (k) { if (k.indexOf(path + '.') === 0) delete p[k]; });
+  if (val === DEL) { delete autoDel[id + '/' + path]; Object.keys(p).forEach(function (k) { if (k.indexOf(path + '.') === 0) delete p[k]; }); }
   p[path] = val;
   changed(id);
 }
@@ -487,11 +488,17 @@ function mergeServer(id, srv) {
   G.pruneMembers(out, c.roster.map(function (s) { return s.uid; }));
   c.groups = out;
 }
+// c.gradesFresh: the grades of this class came from the server since the class was shown. Until then (just switched
+// back to it, offline) the rows in memory may be old, so sync() does not remove any row: a row that looks empty here
+// may have runs saved meanwhile in another tab or on another device.
 function watchGrades(id) {
   if (unsubGrades) { try { unsubGrades(); } catch (e) {} unsubGrades = null; }
-  unsubGrades = db.collection('sailcar_grades').doc(id).onSnapshot(function (d) {
+  if (D[id]) D[id].gradesFresh = false;
+  unsubGrades = db.collection('sailcar_grades').doc(id).onSnapshot({ includeMetadataChanges: true }, function (d) {
     var c = D[id]; if (!c) return;
     c.exists = d.exists;
+    c.gradesFresh = !(d.metadata && d.metadata.fromCache);
+    if (c.gradesFresh) keepRunsOnServer(id, d.exists ? (d.data() || {}).groups : null);
     mergeServer(id, d.exists ? G.cleanGroups((d.data() || {}).groups, true) : {});
     sync(id);
     if (cur === id) softDraw();
@@ -500,14 +507,25 @@ function watchGrades(id) {
 
 // The rows follow the student groups: each group of the class has the row 't' + code, whose name and members are kept
 // the same as the group's (members only students on the roster). Runs are never written here.
+// an empty row the sync removes (autoDel) is kept after all if the server has runs for it and the removal is not sent yet
+var autoDel = {};
+function keepRunsOnServer(id, srv) {
+  var p = pend[id]; if (!p || !srv) return;
+  Object.keys(p).forEach(function (k) {
+    if (p[k] === DEL && autoDel[id + '/' + k] && srv[k] && Array.isArray(srv[k].runs) && srv[k].runs.length) { delete p[k]; delete autoDel[id + '/' + k]; }
+  });
+}
+function autoRemove(id, k) { delete D[id].groups[k]; queue(id, k, DEL); autoDel[id + '/' + k] = true; }
 function sync(id) {
   var c = D[id]; if (!c || !c.loaded || !Array.isArray(c.teams)) return;
+  var fresh = !c.teamsCached && c.gradesFresh;            // both lists are the server's: rows may be removed
   var inRoster = {}; c.roster.forEach(function (s) { inRoster[s.uid] = true; });
   var live = {}; c.teams.forEach(function (x) { live['t' + x.code] = true; });
   // a group deleted on the Groups tab (or by its last student) whose row has no runs: the row goes too (nothing is lost);
-  // a row WITH runs stays, under "Older groups"
-  Object.keys(c.groups).forEach(function (k) {
-    if (k[0] === 't' && !live[k] && !c.groups[k].runs.length && !invalid[id + '/' + k]) { delete c.groups[k]; queue(id, k, DEL); }
+  // a row WITH runs stays, under "Older groups". Only when both the groups and the grades came from the server: a list
+  // from the browser's memory may miss a group made a moment ago, or runs saved somewhere else.
+  if (fresh) Object.keys(c.groups).forEach(function (k) {
+    if (k[0] === 't' && !live[k] && !c.groups[k].runs.length && !invalid[id + '/' + k]) autoRemove(id, k);
   });
   c.full = 0;
   c.teams.forEach(function (x) {
@@ -516,9 +534,9 @@ function sync(id) {
     if (!g) {
       if (Object.keys(c.groups).length >= G.MAX_GROUPS) {
         // full: make room by removing an older row that has no students and no runs (nothing is lost)
-        var spare = Object.keys(c.groups).sort().filter(function (q) { return !live[q] && !c.groups[q].members.length && !c.groups[q].runs.length; })[0];
+        var spare = fresh && Object.keys(c.groups).sort().filter(function (q) { return !live[q] && !c.groups[q].members.length && !c.groups[q].runs.length; })[0];
         if (!spare) { c.full++; return; }
-        delete c.groups[spare]; queue(id, spare, DEL);
+        autoRemove(id, spare);
       }
       g = c.groups[k] = { name: name, members: want.slice(), runs: [] };
       queue(id, k + '.name', name); queue(id, k + '.members', want.slice());
@@ -528,9 +546,9 @@ function sync(id) {
     if (!sameList(g.members, want)) { g.members = want.slice(); queue(id, k + '.members', want.slice()); }
   });
 }
-function onTeams(id, t) {
+function onTeams(id, t, cached) {
   var c = D[id]; if (!c) return;
-  c.teams = t;
+  c.teams = t; c.teamsCached = !!cached;
   sync(id);
   if (cur === id) softDraw();
 }
@@ -538,6 +556,12 @@ function onTeams(id, t) {
 // ── drawing ──
 // the rows no current student group backs: hand-made rows (g1, g2, ...) and rows of groups that were deleted;
 // shown only when they have students or runs
+// the rows of the current student groups: they count first for a student's grade (G.rowOf's `first`), so an older row
+// a student is still listed in never wins over their own group
+function liveFirst(c) {
+  if (!Array.isArray(c.teams)) return undefined;
+  var f = {}; c.teams.forEach(function (x) { f['t' + x.code] = true; }); return f;
+}
 function olderKeys(c) {
   if (!Array.isArray(c.teams)) return [];
   var live = {}; c.teams.forEach(function (x) { live['t' + x.code] = true; });
@@ -612,22 +636,41 @@ function fillMembers(td, g, nm) {
 // Each can become a student group (1 to 3 students) or be removed.
 var olderNote = { kind: '', text: '' };
 function renderOlder() {
-  var box = $('older'), c = D[cur]; box.textContent = '';
+  var box = $('older'), c = D[cur], a = document.activeElement, had = null;
+  // a redraw keeps the keyboard on the same button of the same row (or the first button left)
+  if (a && box.contains(a) && a.closest('tr[data-key]')) had = { key: a.closest('tr[data-key]').getAttribute('data-key'), act: a.getAttribute('data-act') };
+  box.textContent = '';
+  drawOlder(box, c);
+  if (had) {
+    var f = box.querySelector('tr[data-key="' + had.key + '"] [data-act="' + had.act + '"]') || box.querySelector('tr[data-key="' + had.key + '"] button') || box.querySelector('button');
+    if (f) f.focus(); else focusKey('#tab-raceday');
+  }
+}
+function drawOlder(box, c) {
   var keys = olderKeys(c);
   if (!keys.length) return;
   var h = el('h3', null, 'Older groups'); h.id = 'h-older'; box.appendChild(h);
-  box.appendChild(el('p', 'muted', 'These groups are from before, or their student group was deleted. Their runs still count in Grades and in the Race Results. Make each one a student group, or remove it.'));
+  box.appendChild(el('p', 'muted', 'These groups are from before, or their student group was deleted. Their runs count in the Race Results, and in Grades for students who are not in a student group. Make each one a student group, or remove it.'));
   var n = el('div', 'sl-team-msg' + (olderNote.kind ? ' ' + olderNote.kind : ''), olderNote.text); n.id = 'older-note'; n.setAttribute('role', 'status'); n.setAttribute('aria-live', 'polite'); box.appendChild(n);
   var table = el('table'); table.setAttribute('aria-labelledby', 'h-older');
   var thead = el('thead'), hr = el('tr');
   th(hr, [['Group'], ['Members'], ['Runs'], ['Best ft', 'num'], ['Points', 'num'], ['']]);
   thead.appendChild(hr); table.appendChild(thead);
-  var tb = el('tbody'), nm = nameOf(cur);
+  var tb = el('tbody'), nm = nameOf(cur), first = liveFirst(c);
   keys.forEach(function (k) {
     var g = c.groups[k], tr = el('tr'); tr.setAttribute('data-key', k);
     var label = G.teacherLabel(g, nm), b = G.best(g.runs);
     cell(tr, 'big', label, 'Group');
-    var tm = cell(tr, '', '', 'Members'); fillMembers(tm, g, nm);
+    var tm = cell(tr, '', '', 'Members'), elsewhere = inStudentGroup(c, g, first);
+    fillMembers(tm, g, nm);
+    // students who are in a student group too: their grade comes from that group, not from this row
+    if (elsewhere.length) {
+      tm.appendChild(el('span', 'also', elsewhere.map(function (u) { return (nm(u) || 'Student') + ': grade comes from ' + G.teacherLabel(c.groups[G.rowOf(c.groups, u, first)], nm); }).join('. ') + '.'));
+      var out = el('button', 'btn', 'Take them out of this group'); out.type = 'button'; out.setAttribute('data-act', 'takeout');
+      out.setAttribute('aria-label', 'Take ' + elsewhere.map(function (u) { return nm(u) || 'Student'; }).join(', ') + ' out of “' + label + '” (they stay in their student group)');
+      out.addEventListener('click', function () { takeOutOlder(k, elsewhere); });
+      tm.appendChild(out);
+    }
     cell(tr, '', runsText(g.runs), 'Runs');
     cell(tr, 'num big', b == null ? '–' : G.ftText(b) + ' ft', 'Best');
     cell(tr, 'num big', b == null ? '–' : G.pointsText(b), 'Points');
@@ -680,10 +723,24 @@ function makeStudentGroup(k, b) {
     sayOlder('bad', 'Could not finish. Nothing is lost: the runs are still here. Press “Make this a student group” again.');
   });
 }
+// members of an older row whose grade comes from another row (their student group's)
+function inStudentGroup(c, g, first) {
+  return first ? g.members.filter(function (u) { var r = G.rowOf(c.groups, u, first); return r && first[r]; }) : [];
+}
+function takeOutOlder(k, uids) {
+  var id = cur, c = D[id], g = c.groups[k]; if (!g) return;
+  g.members = g.members.filter(function (u) { return uids.indexOf(u) < 0; });
+  queue(id, k + '.members', g.members.slice());
+  sayOlder('good', 'Took ' + uids.length + (uids.length === 1 ? ' student' : ' students') + ' out of “' + G.teacherLabel(g, nameOf(id)) + '”. They stay in their student group.');
+  renderRuns(); refreshDerived();
+  var row = document.querySelector('#older tr[data-key="' + k + '"] button'); if (row) row.focus(); else if (document.querySelector('#older button')) focusKey('#older button'); else focusKey('#tab-raceday');
+}
 function removeOlder(k, b) {
   var id = cur, c = D[id], g = c.groups[k]; if (!g) return;
-  var label = G.teacherLabel(g, nameOf(id));
-  var q = g.runs.length ? 'Remove “' + label + '”? This deletes its runs (' + runsText(g.runs) + '). They will not count any more. This cannot be undone.' : 'Remove “' + label + '”? It has no runs.';
+  var nm = nameOf(id), label = G.teacherLabel(g, nm), first = liveFirst(c);
+  var counted = g.members.filter(function (u) { return G.rowOf(c.groups, u, first) === k; }).map(function (u) { return nm(u) || 'Student'; });
+  var q = g.runs.length ? 'Remove “' + label + '”? This deletes its runs (' + runsText(g.runs) + '). They will not count any more.' +
+    (counted.length ? ' Points change for: ' + counted.join(', ') + '.' : '') + ' This cannot be undone.' : 'Remove “' + label + '”? It has no runs.';
   if (!window.confirm(q)) { b.focus(); return; }
   delete c.groups[k]; delete invalid[id + '/' + k]; delete drafts[id + '/' + k];
   queue(id, k, DEL);
@@ -745,7 +802,7 @@ function refreshDerived() {
     var table = el('table'); table.setAttribute('aria-label', 'Each student');
     var hd = el('thead'), hr = el('tr'); th(hr, [['Student'], ['Group'], ['Best ft', 'num'], ['Points', 'num']]); hd.appendChild(hr); table.appendChild(hd);
     var tb = el('tbody');
-    G.studentRows(c.groups, c.roster).forEach(function (r) {
+    G.studentRows(c.groups, c.roster, liveFirst(c)).forEach(function (r) {
       var tr = el('tr'); cell(tr, '', r.name, 'Student');
       var gc = cell(tr, '', '', 'Group');
       if (r.key) {
@@ -818,7 +875,7 @@ $('pub').addEventListener('change', function () {
 $('cls').addEventListener('change', function () { showClass($('cls').value); });
 $('print').addEventListener('click', function () { window.print(); });
 $('copy').addEventListener('click', function () {
-  var text = G.gradebookText(D[cur].groups, D[cur].roster), box = $('copybox'), ta = $('copytext');
+  var text = G.gradebookText(D[cur].groups, D[cur].roster, liveFirst(D[cur])), box = $('copybox'), ta = $('copytext');
   ta.value = text;
   function fallback() { box.style.display = 'block'; ta.focus(); ta.select(); setStatus('', 'Press Ctrl+C to copy'); }
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { box.style.display = 'none'; setStatus('saved', 'Copied for your gradebook'); }, fallback);

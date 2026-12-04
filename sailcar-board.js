@@ -47,10 +47,20 @@
       var b = mine.filter(function (x) { return x.classId === sel.value; })[0] || {};
       var rows = sel.value === '__top' ? G.studentTop(boards) : G.studentRank(b.entries, b.className);
       if (!rows.length) { list.appendChild(el('p', 'sl-lb-empty', 'Results come after race day.')); return; }
-      var ol = el('ol', 'sl-lb-ol');
+      var ol = el('ol', 'sl-lb-ol'), counts = {};
+      var key = function (n) { return String(n).replace(/\s+/g, ' ').trim().toLowerCase(); };
+      // how many rows of that class's whole board have this name: names need not be unique, and the badge goes on a
+      // row only when exactly one row of the class has the student's group name (no badge beats a wrong one)
+      function sameName(cid, n) {
+        if (!counts[cid]) {
+          var m = counts[cid] = {}, bb = boards.filter(function (x) { return x.classId === cid; })[0];
+          if (bb) G.studentRank(bb.entries, bb.className).forEach(function (x) { m[key(x.name)] = (m[key(x.name)] || 0) + 1; });
+        }
+        return counts[cid][key(n)] || 0;
+      }
       rows.forEach(function (r) {
         var cid = sel.value === '__top' ? r.classId : b.classId, my = opts.myGroups && cid && opts.myGroups[cid];
-        var yours = !!my && my.indexOf(String(r.name).replace(/\s+/g, ' ').trim().toLowerCase()) >= 0;
+        var yours = !!my && my.indexOf(key(r.name)) >= 0 && sameName(cid, r.name) === 1;
         var li = el('li', 'sl-lb-row' + (r.rank === 1 ? ' first' : '') + (yours ? ' mine' : ''));
         li.appendChild(el('span', 'sl-lb-rank', String(r.rank)));
         var mid = el('span', 'sl-lb-who'), nm = el('b', null, r.name); mid.appendChild(nm);
