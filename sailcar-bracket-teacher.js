@@ -66,14 +66,35 @@
 
     // ── what can go in a round-1 place ──
     // class: the groups of the class on screen; champ: every group of every class, the class winners first
+    // (a name two groups share is offered once: rename one on the Groups tab, see dupNote)
     function choices(kind) {
-      if (kind === 'class') return (groupsOf(cur) || []).map(function (g) { return { name: g.name }; });
-      var out = [];
-      classes.forEach(function (c) {
-        (groupsOf(c.id) || []).forEach(function (g) { out.push({ name: g.name, cls: c.name, cid: c.id }); });
+      var out = [], seen = {}, b = st[kind] && st[kind].b;
+      (kind === 'class' ? classes.filter(function (c) { return c.id === cur; }) : classes).forEach(function (c) {
+        (groupsOf(c.id) || []).forEach(function (g) {
+          var e = B.entry(kind === 'class' ? { name: g.name } : { name: g.name, cls: c.name, cid: c.id }), k = c.id + '|' + (e ? B.key(e.name) : '');
+          if (!e) return;
+          // the one already in the bracket wins (same name, other upper/lower case)
+          if (seen[k] == null) { seen[k] = out.length; out.push(e); } else if (b && B.placeOf(b, e) >= 0) out[seen[k]] = e;
+        });
       });
-      return out.map(B.entry).filter(Boolean);
+      return out;
     }
+    // the names two (or more) groups share: in the class on screen, or (champ) in any of my classes
+    function dupNames(kind) {
+      var out = [];
+      (kind === 'class' ? classes.filter(function (c) { return c.id === cur; }) : classes).forEach(function (c) {
+        (groupsOf(c.id) || []).forEach(function (g) {
+          var n = g.name + (kind === 'class' ? '' : ' (' + c.name + ')');
+          if (g.dup && !out.some(function (x) { return B.key(x) === B.key(n); })) out.push(n);
+        });
+      });
+      return out;
+    }
+    function dupText(names) {
+      return (names.length === 1 ? 'Two groups are named “' + names[0] + '”.' : 'Some groups have the same name: ' + names.map(function (n) { return '“' + n + '”'; }).join(', ') + '.') +
+        ' A bracket can only tell groups apart by name. Rename one on the Groups tab first.';
+    }
+    function dupNote(kind, body) { var d = dupNames(kind); if (d.length) body.appendChild(el('p', 'sl-team-msg bad br-dup', dupText(d))); }
     function slotSelect(kind, b, k) {
       var sel = document.createElement('select'), list = choices(kind), at = b.slots[k];
       sel.className = 'sb-slot'; sel.setAttribute('data-k', 'slot-' + k); sel.setAttribute('aria-label', 'Place ' + (k + 1) + ' in round 1');
@@ -100,6 +121,8 @@
     function autoClass() {
       var gs = (groupsOf(cur) || []).filter(function (g) { return g.real !== false; });
       if (gs.length < 2) { tell('bad', 'You need at least 2 groups. Make groups on the Groups tab.'); return; }
+      var dn = dupNames('class');
+      if (dn.length) { tell('bad', 'No bracket made. First rename one of the groups with the same name, on the Groups tab.'); return; }
       if (st.class.b && !window.confirm('Make a new bracket? The bracket now on screen and its winners are replaced.')) return;
       var b = B.auto(gs), cut = gs.length > B.MAX;
       edit.class = false;
@@ -143,16 +166,19 @@
       edit.champ = true;
       save('champ', B.blank(size), function () { tell('good', 'Pick a group (or Bye) for each place in round 1.'); });
     }
-    function onPick(kind, m, side) { save(kind, B.pick(B.copy(st[kind].b), m, side)); }
+    // the picked button is gone after a pick (the race is decided), so the keyboard goes to that race's Undo
+    function onPick(kind, m, side) { save(kind, B.pick(B.copy(st[kind].b), m, side)); focusK('undo-' + m); }
     function onUndo(kind, m) {
       var b = B.copy(st[kind].b), n = B.laterDecided(b, m);
       if (n && !window.confirm('Undo this win? It also clears ' + n + (n === 1 ? ' later result' : ' later results') + ' that came from it.')) { focusK('undo-' + m); return; }
       save(kind, B.undo(b, m));
       tell('', '');
+      focusK('pick-' + m + '-0');                      // the Undo button is gone; back to the race's first name
     }
 
     // ── drawing ──
-    function focusK(k) { var e = box.querySelector('[data-k="' + k + '"]'); if (e) e.focus(); }
+    function focusFirst(sel) { var e = box.querySelector(sel); if (e && !e.disabled) { e.focus(); return true; } return false; }
+    function focusK(k) { return focusFirst('[data-k="' + k + '"]'); }
     function sizeSelect(id, n) {
       var sel = document.createElement('select'); sel.id = id;
       B.SIZES.forEach(function (s) { sel.appendChild(new Option(s + ' places', String(s))); });
@@ -172,6 +198,7 @@
       row.appendChild(lbl); row.appendChild(sel);
       row.appendChild(btn('', '✏️ Fill in myself', function () { (isC ? fillClass : fillChamp)(+sel.value); }, 'fill'));
       body.appendChild(row);
+      dupNote(kind, body);
     }
     function bracket(kind, body) {
       var s = st[kind], b = s.b, isC = kind === 'class', title = isC ? className(cur) : CHAMP_TITLE;
@@ -194,6 +221,7 @@
       var rs = btn('', '↺ Reset winners', function () {
         if (!window.confirm('Clear all the winners? The groups stay where they are.')) { focusK('reset'); return; }
         save(kind, B.reset(B.copy(b))); tell('good', 'Winners cleared.');
+        if (!focusFirst('#br-tree [data-k^="pick-"]')) focusK('edit');   // Reset is disabled now
       }, 'reset');
       rs.disabled = !B.anyWins(b); row.appendChild(rs);
       row.appendChild(btn('', isC ? '⚡ Make a new one' : '🏆 Make a new one', isC ? autoClass : autoChamp, isC ? 'auto' : 'autochamp'));
@@ -202,6 +230,7 @@
         edit[kind] = false; remove(kind); tell('good', 'Bracket deleted.');
       }, 'delete'));
       body.appendChild(row);
+      dupNote(kind, body);
       if (edit[kind]) body.appendChild(el('p', 'muted br-edithelp', 'Pick a group or Bye for each place in round 1. Picking a group that is already in the bracket swaps the two. Byes go next to the best groups.'));
       var w = B.render(b, { label: title + ' race bracket', big: true, editable: true, edit: edit[kind],
         slotSelect: function (k) { return slotSelect(kind, b, k); },
@@ -236,7 +265,12 @@
         d2.appendChild(el('br')); d2.appendChild(btn('', '↻ Try again', function () { watch(view); draw(); }, 'retry')); body.appendChild(d2);
       } else if (!s.b) setup(view, body);
       else bracket(view, body);
-      if (k) { var f = box.querySelector('[data-k="' + k + '"]') || (k && document.getElementById(k)); if (f && box.contains(f)) f.focus(); }
+      if (k) {
+        var f = box.querySelector('[data-k="' + k + '"]') || document.getElementById(k);
+        if (f && box.contains(f) && !f.disabled) f.focus();
+        // what had the keyboard is gone (or off): keep it in the tab rather than on the page body
+        else ['#br-tree', '[data-k=auto]', '[data-k=autochamp]', '[data-k="view-' + view + '"]'].some(focusFirst);
+      }
     }
 
     watch('champ');

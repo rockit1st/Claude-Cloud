@@ -87,8 +87,9 @@
       }
       out.push(round); prev = off; off += cnt;
     }
+    // no champion until at least 2 groups are in the bracket (one group alone has raced no one)
     var f = res[size - 2];
-    return { rounds: out, champ: f && f.t === 'team' ? f.e : null };
+    return { rounds: out, champ: f && f.t === 'team' && filled(b) >= 2 ? f.e : null };
   }
   function champion(b) { return b ? solve(b).champ : null; }
   // how many later results an undo of match m would clear
@@ -222,7 +223,7 @@
   // Students: the bracket of each class they are in, and the Champions bracket of each of their teachers, when the
   // teacher has it shown (live). Teachers: their own classes' brackets and their Champions bracket, one at a time.
   // Each one is watched (onSnapshot), so a win shows up without a reload. Nothing to show (none made, none shown, old
-  // rules, no class): no box at all.
+  // rules, no class, fewer than 2 groups in it): no box at all.
   var box = document.getElementById('sl-bracket');
   if (!box || typeof firebase === 'undefined') return;
   var started = false, items = {}, order = [], isTeacher = false, myGroups = {}, pickKey = '', scrolls = {};
@@ -237,7 +238,8 @@
     };
   }
   function draw() {
-    var live = order.filter(function (k) { return items[k] && items[k].b && items[k].b.live && api.filled(items[k].b) > 0; });
+    // a bracket is shown once it has at least 2 groups (not while the teacher is putting in the first one)
+    var live = order.filter(function (k) { return items[k] && items[k].b && items[k].b.live && api.filled(items[k].b) >= 2; });
     // keep where each bracket was scrolled to
     Array.prototype.forEach.call(box.querySelectorAll('.sb-wrap[data-key]'), function (w) { scrolls[w.getAttribute('data-key')] = w.scrollLeft; });
     if (!live.length) { hide(); return; }

@@ -1021,12 +1021,16 @@ showTab(tabFromHash() || 'groups', false);
 // The groups a Race Bracket can hold, with their best Race day run (ft, or null): the student groups of the class on
 // screen (the Groups tab), or, for another class (or if the groups did not load), the rows of its grades.
 // real: false for a group with no students and no runs (auto-generate leaves it out).
+// dup: true for each group whose name another group of the class also has (any upper/lower case). A bracket tells
+// groups apart by name only, so the Bracket tab asks the teacher to rename one first (the Groups tab flags them too).
 function bracketGroups(id) {
   var c = D[id]; if (!c) return [];
   var out = [], seen = {};
   function add(name, g) {
-    name = G.cleanName(name) || 'Group'; if (seen[name]) return; seen[name] = true;
-    out.push({ name: name, ft: g ? G.best(g.runs) : null, real: !!g && (g.members.length > 0 || g.runs.length > 0) });
+    name = G.cleanName(name) || 'Group';
+    var row = { name: name, ft: g ? G.best(g.runs) : null, real: !!g && (g.members.length > 0 || g.runs.length > 0) }, k = name.toLowerCase();
+    if (seen[k]) { seen[k].dup = true; row.dup = true; } else seen[k] = row;
+    out.push(row);
   }
   if (Array.isArray(c.teams)) c.teams.forEach(function (x) {
     var g = c.groups['t' + x.code];
