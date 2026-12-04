@@ -875,7 +875,7 @@
         why: 'A spacer keeps a small gap between the wheel and the chassis. Rubbing makes lots of friction.',
         whyNot: ['A spacer leaves a gap. It does not squeeze the wheel against the chassis.', '', 'A spacer is tiny. It adds almost no weight and does not hold the car down.', 'Wheels grip the floor without a spacer. A spacer works at the chassis.'],
         hint: 'Picture the wheel next to the chassis. What happens there if nothing keeps them apart?' },
-      { q: 'Your car has rubbing wheels. You take them off and put on wheels that spin freely. The sail and fans stay the same. How far does the car roll now?', options: ['About the same as before', 'Less far than before', 'It does not move at all', 'Much farther than before'], answer: 3, step: 1,
+      { q: 'Your car has rubbing wheels. You take them off and put on wheels that spin freely. The sail and fans stay the same. How far does the car roll now?', options: ['About the same distance as before', 'Less far than before', 'It does not move at all', 'Much farther than before'], answer: 3, step: 1,
         why: 'In our model, the car with rubbing wheels ' + rollText(RUN.rub) + '. With wheels that spin freely, it ' + rollText(RUN.smooth) + '.',
         whyNot: ['Rubbing wheels have much more friction than wheels that spin freely. So the car does not go the same.', 'Wheels that spin freely have less friction, not more. The car goes farther, not less far.', 'The wind still pushes the car, and the wheels roll it forward.', ''],
         hint: 'Less friction means the car goes farther. Which wheels have less friction? Look at the race in step 2.' },
