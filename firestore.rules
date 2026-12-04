@@ -135,6 +135,19 @@
 //   The page imports groups into sailcar_grades (key 't' + code); this collection never holds runs or points.
 //   LIMITS: one group per student per class is kept by the page only; a lock is per group, so a student who is in
 //   no group can still make a new one after the teacher locks (the teacher can lock again or delete it).
+// RACE BRACKETS (the "Bracket" tab of the Sail Car Teacher page; students watch it live on the Sail Car Lab hub):
+//   sailcar_bracket/{classId} = {classId, className, teacherEmail, size, slots, wins, live, updatedAt}
+//   sailcar_champ/{teacher's lowercase email} = {teacherEmail, size, slots, wins, live, updatedAt}  (class winners)
+//   size is 2, 4, 8, 16 or 32; slots has size items (a group {name}, or {name, cls, cid} in the Champions bracket,
+//   or null for a bye); wins has size - 1 items (0, 1 or 2: who won each race). Only group and class names: no
+//   codes, no student ids, no runs, no points. live is the "students can see it" switch (the page hides it when off).
+//   A class bracket: the owner or the class's own teacher writes it; they and the students ENROLLED in that class
+//   may read it (a student of another class may not). A Champions bracket: only that teacher writes their own; any
+//   signed-in school account may read one (it holds only group and class names, like a posted Race Results board,
+//   and the rules cannot cheaply check "is in one of this teacher's classes").
+//   LIMITS: what is inside each slot and each win is checked by the page only (the rules cannot loop); only the
+//   teacher writes, so a bad value can only be the teacher's own. New rules, old pages: nothing changes. New pages,
+//   old rules: the Bracket tab says "not ready yet" and the students' box stays hidden.
 //
 // TECH BUCKS: every award is its own document, techbucks/{uid}_{key}. The ledger is the
 // truth: a student's balance is the sum of their ledger documents (earnings are positive,
@@ -1126,6 +1139,33 @@ service cloud.firestore {
                       || (isTeacher() && resource.data.teacherEmail == request.auth.token.email));
       allow create, update: if mayGrade(id) && boardShape(id);
       allow delete: if mayGrade(id);
+    }
+
+    // ── SAIL CAR RACE BRACKETS (see the header) ───────────────────────────────
+    // The fields every bracket has; keys are the allowed fields of that kind of document.
+    function bracketShape(keys) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(keys) && d.keys().hasAll(keys)
+             && d.teacherEmail == request.auth.token.email
+             && d.size in [2, 4, 8, 16, 32]
+             && d.slots is list && d.slots.size() == d.size
+             && d.wins is list && d.wins.size() == d.size - 1
+             && d.live is bool
+             && d.updatedAt == request.time;
+    }
+    match /sailcar_bracket/{id} {
+      allow get: if mayGrade(id) || (signedIn() && inClass(id));
+      allow create, update: if mayGrade(id)
+                            && bracketShape(['classId', 'className', 'teacherEmail', 'size', 'slots', 'wins', 'live', 'updatedAt'])
+                            && request.resource.data.classId == id
+                            && request.resource.data.className is string && request.resource.data.className.size() <= 60;
+      allow delete: if mayGrade(id);
+    }
+    match /sailcar_champ/{email} {
+      allow get: if signedIn();
+      allow create, update: if isTeacher() && email == request.auth.token.email.lower()
+                            && bracketShape(['teacherEmail', 'size', 'slots', 'wins', 'live', 'updatedAt']);
+      allow delete: if isTeacher() && email == request.auth.token.email.lower();
     }
 
     // ── SAIL CAR STUDENT GROUPS (see the header) ──────────────────────────────

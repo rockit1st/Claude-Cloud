@@ -294,6 +294,15 @@
     .sl-lb-tip { margin-top: 6px; font-size: 0.9rem; color: #b0a0d0; }
     .sl-lb-tip a { color: #00f5ff; }
 
+    /* 🏆 Race Bracket below Race Results (sailcar-bracket.js): live while the teacher picks winners */
+    #sl-bracket { margin-top: 20px; }
+    .sl-br { min-width: 0; }
+    .sl-br-help { color: #d0c4ec; font-size: 1rem; margin: -4px 0 10px; }
+    .sl-br-swipe { display: none; color: #c8b8ea; font-size: 0.95rem; margin: -4px 0 8px; }
+    @media (max-width: 700px) { .sl-br-swipe { display: block; } }
+    .sl-br-sub { font-family: 'Orbitron', sans-serif; font-size: 0.92rem; color: #e0c8ff; letter-spacing: 1px; margin: 14px 0 6px; overflow-wrap: anywhere; }
+    .sl-br-win { margin: 0 0 8px; padding: 8px 12px; border-radius: 10px; background: rgba(240,192,64,0.16); border: 1px solid rgba(240,192,64,0.5); color: #ffe9a8; font-weight: 800; font-size: 1.05rem; overflow-wrap: anywhere; }
+
     #sl-loading { text-align: center; color: #9080b0; padding: 50px 0; }
     footer { text-align: center; padding: 30px; color: rgba(144,128,176,0.4); font-size: 0.8rem; border-top: 1px solid rgba(180,79,255,0.1); }
     @media (max-width: 600px) { .sl-step { padding: 16px 12px; } .sl-step-body { font-size: 0.95rem; } }
@@ -335,6 +344,7 @@
   <div id="sl-hub-wrap" style="display:none">
     <div id="sl-hub"><p id="sl-summary" class="sl-summary" hidden></p><div id="sl-hub-top"></div><div id="sl-teams"></div><div id="sl-hub-grid"></div></div>
     <div id="sl-board" style="display:none"></div>
+    <div id="sl-bracket" style="display:none"></div>
   </div>
   <div id="sl-module" role="region" aria-label="Module"></div>
   <div id="sl-teacher"></div>
@@ -360,6 +370,7 @@
 <script src="sailcar-teams.js"></script>
 <script src="sailcar-grades-logic.js"></script>
 <script src="sailcar-board.js"></script>
+<script src="sailcar-bracket.js"></script>
 <script>
   firebase.auth().onAuthStateChanged(function (user) {
     if (!user || (user.email || '').split('@')[1] !== ALLOWED_DOMAIN || window.__slStarted) return;
