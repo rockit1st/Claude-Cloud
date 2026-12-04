@@ -408,7 +408,7 @@ function flush() {
       function (err) { saving = false; console.warn('Leaderboard not updated (' + ((err && err.code) || err) + ')'); setStatus('bad', 'Saved for you, but the Race Results students see could not be updated.', true); });
     return;
   }
-  if (!ids.length) { badStatus(); return; }
+  if (!ids.length) { if (!badStatus() && !Object.keys(boardRetry).length) setStatus('saved', 'Saved'); return; }
   var id = ids[0], ops = pend[id]; pend[id] = {}; inflight[id] = ops; saving = true;
   if (!badStatus()) setStatus('', 'Saving…');
   saveClass(id, ops).then(function (r) {
@@ -423,10 +423,14 @@ function flush() {
     Object.keys(ops).forEach(function (k) {
       var row = k.split('.')[0];
       if (k in p || p[row] === DEL) return;
+      if (ops[k] !== DEL && D[id] && !D[id].groups[row]) return;   // the page let go of this row meanwhile (full class)
       p[k] = ops[k];
     });
+    if (D[id]) { sync(id); if (cur === id) softDraw(); }      // a class that is full shows its note
     console.warn('Grades not saved (' + ((err && err.code) || err) + ')');
-    setStatus('bad', err && err.code === 'permission-denied' ? 'Could not save (the new rules may not be published yet).' : 'Could not save. Check the Wi-Fi.', true);
+    var full = err && err.code === 'permission-denied' && D[id] && Object.keys(D[id].groups).length >= G.MAX_GROUPS;
+    setStatus('bad', full ? 'Could not save: this class has ' + G.MAX_GROUPS + ' groups, the most it can have. Remove an older group on Race day, then press Try again.'
+      : err && err.code === 'permission-denied' ? 'Could not save (the new rules may not be published yet).' : 'Could not save. Check the Wi-Fi.', true);
   });
 }
 window.addEventListener('beforeunload', function (e) { if (Object.keys(pend).some(isDirty) || saving) { e.preventDefault(); e.returnValue = ''; } });
@@ -460,25 +464,42 @@ function saveClass(id, ops) {
   // and removes it only if it still has no runs there: runs saved a moment ago on another device are never lost
   var autos = dels.filter(function (k) { return autoDel[id + '/' + k]; });
   dels = dels.filter(function (k) { return !autoDel[id + '/' + k]; });
+  // Once the transaction has decided, the removals are done (or dropped) and leave ops, so a later failed write never
+  // puts them back as plain removals. A removal that is not decided (the transaction failed) keeps its autoDel mark.
+  var kept = {};
+  function decided() {
+    autos.forEach(function (k) { delete ops[k]; delete autoDel[id + '/' + k]; });
+    Object.keys(kept).forEach(function (k) {
+      if (!c.groups[k]) c.groups[k] = kept[k];                    // show it again (Older groups) with its runs
+      var nk = spareFor[id + '/' + k]; delete spareFor[id + '/' + k];
+      if (nk) sets = dropNewRow(id, nk, ops, sets);               // no room for the new row after all
+    });
+    autos.forEach(function (k) { delete spareFor[id + '/' + k]; });
+  }
   function emptyRows() {
-    if (!autos.length || !c.exists) { autos.forEach(function (k) { delete autoDel[id + '/' + k]; }); return Promise.resolve(); }
+    if (!autos.length || !c.exists) { decided(); return Promise.resolve(); }
     return db.runTransaction(function (tx) {
+      kept = {};
       return tx.get(ref).then(function (d) {
         var srv = d.exists ? ((d.data() || {}).groups || {}) : {}, upd = head(), any = false;
         autos.forEach(function (k) {
           var r = srv[k];
           if (!r) return;                                          // gone already
-          if (Array.isArray(r.runs) && r.runs.length) return;     // runs on the server: the row stays (Older groups)
+          if (Array.isArray(r.runs) && r.runs.length) {           // runs on the server: the row stays (Older groups)
+            var o = {}; o[k] = r; kept[k] = G.cleanGroups(o, true)[k] || { name: '', members: [], runs: r.runs.slice() }; return;
+          }
           upd['groups.' + k] = firebase.firestore.FieldValue.delete(); any = true;
         });
         if (any) tx.update(ref, upd);
       });
-    }).then(function () { autos.forEach(function (k) { delete autoDel[id + '/' + k]; }); });
+    }).then(decided);
   }
   var clash = sets.some(function (p) { return dels.concat(autos).indexOf(p.split('.')[0]) >= 0; });
   var w = clash ? emptyRows().then(function () { return write(dels); }).then(function () { return write(sets); })
     : emptyRows().then(function () { return write(dels.concat(sets)); });
   return w.then(function () {
+    if (Object.keys(kept).length) { sync(id); if (cur === id) softDraw(); }   // shows "a class can have 40 at most"
+
     if (sets.length) c.exists = true;
     if (!c.published) return 'ok';
     return writeBoard(id, true).then(function () { delete boardRetry[id]; return 'ok'; }, function (err) { console.warn('Leaderboard not updated (' + ((err && err.code) || err) + ')'); return 'board'; });
@@ -506,7 +527,7 @@ function mergeServer(id, srv) {
     out[k] = { name: lg && has('name') ? lg.name : b.name, members: (lg && has('members') ? lg.members : b.members).slice(), runs: (lg && has('runs') ? lg.runs : b.runs).slice() };
   });
   G.pruneMembers(out, c.roster.map(function (s) { return s.uid; }));
-  c.groups = out;
+  c.groups = out; c.srvKeys = {}; Object.keys(srv).forEach(function (k) { c.srvKeys[k] = true; });
 }
 // c.gradesFresh: the grades of this class came from the server since the class was shown. Until then (just switched
 // back to it, offline) the rows in memory may be old, so sync() does not remove any row: a row that looks empty here
@@ -532,10 +553,30 @@ var autoDel = {};
 function keepRunsOnServer(id, srv) {
   var p = pend[id]; if (!p || !srv) return;
   Object.keys(p).forEach(function (k) {
-    if (p[k] === DEL && autoDel[id + '/' + k] && srv[k] && Array.isArray(srv[k].runs) && srv[k].runs.length) { delete p[k]; delete autoDel[id + '/' + k]; }
+    if (p[k] === DEL && autoDel[id + '/' + k] && srv[k] && Array.isArray(srv[k].runs) && srv[k].runs.length) {
+      delete p[k]; delete autoDel[id + '/' + k];
+      var nk = spareFor[id + '/' + k]; delete spareFor[id + '/' + k];
+      if (nk) dropNewRow(id, nk, p, []);                          // the spare stays, so there is no room for the new row
+    }
   });
 }
+// spareFor['class/spareKey'] = the new row that needs the spare's place (the class is full)
+var spareFor = {};
+// takes a new student-group row back out (not saved yet: name and members only, no runs typed), so a full class never
+// tries to save a 41st row; the sync then counts it as "not here" and the teacher sees the note. Returns the sets left.
+function dropNewRow(id, nk, ops, sets) {
+  var g = D[id].groups[nk], p = pend[id] || {};
+  if ((g && g.runs.length) || (nk + '.runs') in ops || (nk + '.runs') in p) return sets;   // runs typed: keep them (Try again)
+  [ops, p].forEach(function (o) { delete o[nk + '.name']; delete o[nk + '.members']; });
+  delete D[id].groups[nk];
+  return sets.filter(function (q) { return q.split('.')[0] !== nk; });
+}
 function autoRemove(id, k) { delete D[id].groups[k]; queue(id, k, DEL); autoDel[id + '/' + k] = true; }
+// the row the teacher is typing in right now (Race day): the sync does not remove it until they leave the box
+function typingKey(id) {
+  if (cur !== id || !typingRuns()) return '';
+  var tr = document.activeElement.closest && document.activeElement.closest('tr[data-key]'); return tr ? tr.getAttribute('data-key') : '';
+}
 function sync(id) {
   var c = D[id]; if (!c || !c.loaded || !Array.isArray(c.teams)) return;
   var fresh = !c.teamsCached && c.gradesFresh;            // both lists are the server's: rows may be removed
@@ -544,8 +585,9 @@ function sync(id) {
   // a group deleted on the Groups tab (or by its last student) whose row has no runs: the row goes too (nothing is lost);
   // a row WITH runs stays, under "Older groups". Only when both the groups and the grades came from the server: a list
   // from the browser's memory may miss a group made a moment ago, or runs saved somewhere else.
+  var typing = typingKey(id);
   if (fresh) Object.keys(c.groups).forEach(function (k) {
-    if (k[0] === 't' && !live[k] && !c.groups[k].runs.length && !invalid[id + '/' + k]) autoRemove(id, k);
+    if (k[0] === 't' && !live[k] && !c.groups[k].runs.length && !invalid[id + '/' + k] && k !== typing) autoRemove(id, k);
   });
   c.full = 0;
   c.teams.forEach(function (x) {
@@ -554,9 +596,9 @@ function sync(id) {
     if (!g) {
       if (Object.keys(c.groups).length >= G.MAX_GROUPS) {
         // full: make room by removing an older row that has no students and no runs (nothing is lost)
-        var spare = fresh && Object.keys(c.groups).sort().filter(function (q) { return !live[q] && !c.groups[q].members.length && !c.groups[q].runs.length; })[0];
+        var spare = fresh && Object.keys(c.groups).sort().filter(function (q) { return !live[q] && !c.groups[q].members.length && !c.groups[q].runs.length && q !== typing; })[0];
         if (!spare) { c.full++; return; }
-        autoRemove(id, spare);
+        autoRemove(id, spare); spareFor[id + '/' + spare] = k;
       }
       g = c.groups[k] = { name: name, members: want.slice(), runs: [] };
       queue(id, k + '.name', name); queue(id, k + '.members', want.slice());
@@ -564,6 +606,14 @@ function sync(id) {
     }
     if (g.name !== name) { g.name = name; queue(id, k + '.name', name); }
     if (!sameList(g.members, want)) { g.members = want.slice(); queue(id, k + '.members', want.slice()); }
+  });
+  // more rows here than a class can have (a row came back on the server after this page made room): new rows that are
+  // not saved yet and have no runs wait ("not here"), so the other runs still save
+  var over = Object.keys(c.groups).length - G.MAX_GROUPS, p = pend[id] || {};
+  if (over > 0 && c.srvKeys) c.teams.slice().reverse().forEach(function (x) {
+    var k = 't' + x.code, g = c.groups[k];
+    if (over <= 0 || c.srvKeys[k] || !g || g.runs.length || k === typing || (k + '.runs') in p) return;
+    delete p[k + '.name']; delete p[k + '.members']; delete c.groups[k]; c.full++; over--;
   });
 }
 function onTeams(id, t, cached) {
@@ -634,6 +684,7 @@ function renderRuns() {
       var r = el('input', 'run'); r.type = 'text'; r.inputMode = 'decimal'; r.autocomplete = 'off';
       r.value = draft ? draft[i] || '' : g.runs[i] != null ? G.ftText(g.runs[i]) : '';
       if (draft && G.parseRun(r.value).bad) r.setAttribute('aria-invalid', 'true');
+      if (locked[key]) r.disabled = true;
       r.setAttribute('aria-label', 'Run ' + (i + 1) + ' (feet)'); r.setAttribute('data-f', 'run'); r.placeholder = String(i + 1);
       r.addEventListener('input', function () { readRuns(k, tr); });
       rw.appendChild(r);
@@ -722,28 +773,39 @@ function makeStudentGroup(k, b) {
   if (!g || !ed || !Array.isArray(c.teams)) return;
   var members = g.members.slice(0, 3), name = (G.cleanName(g.name) || G.teacherLabel(g, nm)).slice(0, 30).trim() || 'Group';
   b.disabled = true; sayOlder('', 'Making “' + name + '” a student group…');
-  var again = c.teams.filter(function (x) {
-    var row = c.groups['t' + x.code];
-    return x.name.toLowerCase() === name.toLowerCase() && sameSet(x.members, members) && !(row && row.runs.length);
-  })[0];
+  // (runs typed in its row since then are kept: the old runs first, then the new ones, at most 5)
+  var again = c.teams.filter(function (x) { return x.name.toLowerCase() === name.toLowerCase() && sameSet(x.members, members); })[0];
   (again ? Promise.resolve(again.code) : ed.makeGroup(name, members)).then(function (code) {
-    var nk = 't' + code, runs = g.runs.slice(), upd = { classId: id, teacherEmail: me, updatedAt: ts() };
+    var nk = 't' + code, since = (c.groups[nk] ? c.groups[nk].runs : []).slice(), e;
+    if (g.runs.length + since.length > G.MAX_RUNS) { e = new Error('too many runs'); e.code = 'too-many-runs'; throw e; }
+    if (inflight[id] && (nk + '.runs') in inflight[id]) { e = new Error('saving'); e.code = 'unavailable'; throw e; }   // try again in a moment
+    lockRow(id, nk, true);                                 // no typing in the new row until the runs have moved
+    var runs = g.runs.concat(since), upd = { classId: id, teacherEmail: me, updatedAt: ts() };
     upd['groups.' + nk + '.name'] = name; upd['groups.' + nk + '.members'] = members; upd['groups.' + nk + '.runs'] = runs;
     upd['groups.' + k] = firebase.firestore.FieldValue.delete();
     return db.collection('sailcar_grades').doc(id).update(upd).then(function () {
       var p = pend[id] || {};
       Object.keys(p).forEach(function (q) { if (q === k || q.indexOf(k + '.') === 0 || q === nk + '.runs') delete p[q]; });
       c.groups[nk] = { name: name, members: members, runs: runs }; delete c.groups[k];
+      lockRow(id, nk, false);
       delete invalid[id + '/' + k]; delete drafts[id + '/' + k];
       sayOlder('good', '“' + name + '” is a student group now. Its runs moved with it.');
       if (c.published) writeBoard(id, true).catch(function (err) { console.warn('Leaderboard not updated (' + ((err && err.code) || err) + ')'); });
       if (cur === id) softDraw();
-    });
+    }, function (err) { lockRow(id, nk, false); throw err; });
   }).catch(function (err) {
     console.warn('Make a student group failed (' + ((err && err.code) || err) + ')');
     b.disabled = false;
+    if (err && err.code === 'too-many-runs') { sayOlder('bad', 'The group “' + name + '” already has runs. Together they are more than ' + G.MAX_RUNS + '. Remove some runs, then press the button again.'); return; }
     sayOlder('bad', 'Could not finish. Nothing is lost: the runs are still here. Press “Make this a student group” again.');
   });
+}
+// locked['class/row']: the runs of an older row are moving into this row right now, so its run boxes are off
+var locked = {};
+function lockRow(id, k, on) {
+  if (on) locked[id + '/' + k] = true; else delete locked[id + '/' + k];
+  if (cur !== id) return;
+  Array.prototype.forEach.call(document.querySelectorAll('#runs tr[data-key="' + k + '"] input.run'), function (inp) { inp.disabled = on; });
 }
 // members of an older row whose grade comes from another row (their student group's)
 function inStudentGroup(c, g, first) {
@@ -782,6 +844,10 @@ function readRuns(k, tr) {
   });
   invalid[cur + '/' + k] = bad;
   if (bad) drafts[cur + '/' + k] = text; else delete drafts[cur + '/' + k];
+  if (!bad && !c.groups[k] && runs.length && tr._last) {     // the row went away while the box was open: keep the runs
+    c.groups[k] = { name: tr._last.name, members: tr._last.members.slice(), runs: [] };
+    queue(cur, k + '.name', c.groups[k].name); queue(cur, k + '.members', c.groups[k].members.slice());
+  }
   if (!bad && c.groups[k]) { c.groups[k].runs = runs; queue(cur, k + '.runs', runs.slice()); }
   else changed(cur);
   refreshDerived();
@@ -803,7 +869,7 @@ function softDraw() {
   });
   renderOlder(); refreshDerived();
 }
-document.addEventListener('focusout', function () { setTimeout(function () { if (pendingRuns && !typingRuns()) { renderRuns(); refreshDerived(); } }, 150); });
+document.addEventListener('focusout', function () { setTimeout(function () { if (pendingRuns && !typingRuns()) { if (D[cur]) sync(cur); renderRuns(); refreshDerived(); } }, 150); });
 
 // everything computed from the groups: best, points, labels, student table, the Race Results preview
 // (no inputs are redrawn here, so typing is never interrupted)
@@ -811,6 +877,7 @@ function refreshDerived() {
   var c = D[cur], nm = nameOf(cur);
   Array.prototype.forEach.call(document.querySelectorAll('#runs tr[data-key]'), function (tr) {
     var k = tr.getAttribute('data-key'), g = c.groups[k]; if (!g) return;
+    tr._last = { name: g.name, members: g.members.slice() };
     var b = G.best(g.runs);
     tr.querySelector('[data-out=label]').textContent = G.teacherLabel(g, nm);
     fillMembers(tr.querySelector('[data-out=members]'), g, nm);
