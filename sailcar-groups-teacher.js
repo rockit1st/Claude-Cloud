@@ -115,7 +115,11 @@
     }
 
     // ── the list ──
-    function busyTyping() { var a = document.activeElement; return !!(a && $('sl-tg-list') && $('sl-tg-list').contains(a) && /^(INPUT|SELECT)$/.test(a.tagName)); }
+    // a box or menu the teacher is using is not redrawn under them. One the page itself put the keyboard on after a redraw
+    // (placed) does not count until the teacher presses a key or clicks in the list, so the list still keeps up meanwhile.
+    var placed = null;
+    ['keydown', 'mousedown', 'input', 'change'].forEach(function (ev) { box.addEventListener(ev, function (e) { if (e.target === placed) placed = null; }, true); });
+    function busyTyping() { var a = document.activeElement; return !!(a && a !== placed && $('sl-tg-list') && $('sl-tg-list').contains(a) && /^(INPUT|SELECT)$/.test(a.tagName)); }
     function drawDups() {
       var d = $('sl-tg-dups'); if (!d) return;
       d.textContent = '';
@@ -128,14 +132,16 @@
       drawDups();
       if (busyTyping()) { pendingDraw = true; return; }       // do not wipe what the teacher is typing; draw when they leave the box
       pendingDraw = false;
-      // after take out / add / delete, the button pressed is gone in the rebuilt list: keep the keyboard in that card
-      // (or on "+ New group" when the card was deleted) instead of dropping focus to the top of the page
-      // (any redraw keeps the keyboard where it was: the same kind of control in the same card)
-      var back = refocus, a = document.activeElement, kind = '', nth = 0; refocus = null;
-      if (a && list.contains(a) && a.closest('.sl-tg-group')) {
+      // after take out / add / delete (refocus = that card's code), the control pressed is gone in the rebuilt list: the
+      // keyboard goes to the same card's "Add a student" menu (or its name box when the card is full), or to "+ New group"
+      // when the card was deleted. Any other redraw keeps the keyboard on the same kind of control in the same card.
+      var act = refocus, a = document.activeElement, back = '', kind = '', nth = 0; refocus = null;
+      var inList = a && list.contains(a), idle = !a || a === document.body;
+      if (act && (inList || idle)) back = act;
+      else if (inList && a.closest('.sl-tg-group')) {
         var c0 = a.closest('.sl-tg-group'); back = c0.getAttribute('data-code'); kind = a.className;
         nth = Array.prototype.indexOf.call(c0.querySelectorAll('[class="' + kind + '"]'), a);
-      } else if (back && a && a !== document.body) back = null;   // the teacher has moved on: leave focus alone
+      }
       list.textContent = '';
       var ok = Array.isArray(teams);
       $('sl-tg-newbtn').disabled = !ok; $('sl-tg-lock').disabled = !ok || !teams.length;
@@ -153,8 +159,8 @@
       if (back) {
         var card = list.querySelector('.sl-tg-group[data-code="' + back + '"]');
         var same = card && kind ? card.querySelectorAll('[class="' + kind + '"]') : [];
-        var f = card && (same[nth] || card.querySelector('.sl-tg-x') || card.querySelector('select.sl-tg-add') || card.querySelector('.sl-tg-rename'));
-        if (f) f.focus(); else if (!card) $('sl-tg-newbtn').focus();
+        var f = card && (same[nth] || card.querySelector('select.sl-tg-add') || card.querySelector('input.sl-tg-name'));
+        if (f) { f.focus(); placed = f; } else if (!card) $('sl-tg-newbtn').focus();
       }
     }
 
@@ -262,8 +268,11 @@
       cur = id; roster = list || []; note = { kind: '', text: '' }; refocus = null;
       if (unsub) { try { unsub(); } catch (e) {} unsub = null; }
       frame(); setTeams(id, null);
-      unsub = db.collection('sailcar_teams').where('classId', '==', id).onSnapshot(function (snap) {
+      // metadata changes too, so the page learns when a list from the browser's memory is confirmed by the server
+      // (only then may the grades page remove an empty row); a change of metadata alone does not redraw the list
+      unsub = db.collection('sailcar_teams').where('classId', '==', id).onSnapshot({ includeMetadataChanges: true }, function (snap) {
         if (cur !== id) return;
+        if (Array.isArray(teams) && !snap.docChanges().length) { try { onTeams(id, teams, snap.metadata && snap.metadata.fromCache); } catch (e) { console.warn('Groups: ' + e); } return; }
         setTeams(id, snap.docs.map(clean).sort(function (a, b) { return a.name.localeCompare(b.name) || (a.code < b.code ? -1 : 1); }), snap.metadata && snap.metadata.fromCache);
       }, function (e) {
         console.warn('Groups not loaded (' + ((e && e.code) || e) + ')');

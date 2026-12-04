@@ -150,7 +150,7 @@
     .older .why { display: block; color: var(--warn); font-weight: 700; font-size: 0.86rem; margin-bottom: 6px; white-space: normal; }
     .older td.act { white-space: normal; width: 260px; }
     .also { display: block; font-size: 0.8rem; color: var(--muted); }
-    .older td .btn[data-act=takeout] { margin-top: 6px; }
+    .older td .btn[data-act=takeout] { display: flex; margin-top: 6px; }
     a.btn { display: inline-flex; align-items: center; text-decoration: none; }
     .btn.go { background: linear-gradient(135deg, #b44fff, #7a20d0); border-color: transparent; color: #fff; }
 
@@ -456,8 +456,28 @@ function saveClass(id, ops) {
       throw err;
     });
   }
-  var clash = sets.some(function (p) { return dels.indexOf(p.split('.')[0]) >= 0; });
-  var w = clash ? write(dels).then(function () { return write(sets); }) : write(dels.concat(sets));
+  // rows the sync removes because they look empty (autoDel) go in a transaction that reads the row on the server first
+  // and removes it only if it still has no runs there: runs saved a moment ago on another device are never lost
+  var autos = dels.filter(function (k) { return autoDel[id + '/' + k]; });
+  dels = dels.filter(function (k) { return !autoDel[id + '/' + k]; });
+  function emptyRows() {
+    if (!autos.length || !c.exists) { autos.forEach(function (k) { delete autoDel[id + '/' + k]; }); return Promise.resolve(); }
+    return db.runTransaction(function (tx) {
+      return tx.get(ref).then(function (d) {
+        var srv = d.exists ? ((d.data() || {}).groups || {}) : {}, upd = head(), any = false;
+        autos.forEach(function (k) {
+          var r = srv[k];
+          if (!r) return;                                          // gone already
+          if (Array.isArray(r.runs) && r.runs.length) return;     // runs on the server: the row stays (Older groups)
+          upd['groups.' + k] = firebase.firestore.FieldValue.delete(); any = true;
+        });
+        if (any) tx.update(ref, upd);
+      });
+    }).then(function () { autos.forEach(function (k) { delete autoDel[id + '/' + k]; }); });
+  }
+  var clash = sets.some(function (p) { return dels.concat(autos).indexOf(p.split('.')[0]) >= 0; });
+  var w = clash ? emptyRows().then(function () { return write(dels); }).then(function () { return write(sets); })
+    : emptyRows().then(function () { return write(dels.concat(sets)); });
   return w.then(function () {
     if (sets.length) c.exists = true;
     if (!c.published) return 'ok';
@@ -493,7 +513,7 @@ function mergeServer(id, srv) {
 // may have runs saved meanwhile in another tab or on another device.
 function watchGrades(id) {
   if (unsubGrades) { try { unsubGrades(); } catch (e) {} unsubGrades = null; }
-  if (D[id]) D[id].gradesFresh = false;
+  Object.keys(D).forEach(function (k) { D[k].gradesFresh = false; });   // a class not watched any more goes stale
   unsubGrades = db.collection('sailcar_grades').doc(id).onSnapshot({ includeMetadataChanges: true }, function (d) {
     var c = D[id]; if (!c) return;
     c.exists = d.exists;
@@ -665,8 +685,10 @@ function drawOlder(box, c) {
     fillMembers(tm, g, nm);
     // students who are in a student group too: their grade comes from that group, not from this row
     if (elsewhere.length) {
-      tm.appendChild(el('span', 'also', elsewhere.map(function (u) { return (nm(u) || 'Student') + ': grade comes from ' + G.teacherLabel(c.groups[G.rowOf(c.groups, u, first)], nm); }).join('. ') + '.'));
-      var out = el('button', 'btn', 'Take them out of this group'); out.type = 'button'; out.setAttribute('data-act', 'takeout');
+      tm.textContent = g.members.map(function (u) {
+        return (nm(u) || 'Student') + (elsewhere.indexOf(u) >= 0 ? ' (graded with ' + G.teacherLabel(c.groups[G.rowOf(c.groups, u, first)], nm) + ')' : '');
+      }).join(', ');
+      var out = el('button', 'btn no-print', elsewhere.length === 1 ? 'Take ' + (nm(elsewhere[0]) || 'them') + ' out of this group' : 'Take them out of this group'); out.type = 'button'; out.setAttribute('data-act', 'takeout');
       out.setAttribute('aria-label', 'Take ' + elsewhere.map(function (u) { return nm(u) || 'Student'; }).join(', ') + ' out of “' + label + '” (they stay in their student group)');
       out.addEventListener('click', function () { takeOutOlder(k, elsewhere); });
       tm.appendChild(out);
@@ -853,8 +875,8 @@ function showClass(id) {
   cur = id; try { localStorage.setItem('sailClass', id); } catch (e) {}   // the same class on the Lab's progress panel and Race Results
   renderAll();
   badStatus();                               // a bad run box in the class we left (or in this one) stays in view
+  watchGrades(id);                           // first: the rows of this class count as old until the server's copy comes
   if (ed) ed.setClass(id, D[id].roster);     // the Groups tab: the live group editor (sailcar-groups-teacher.js)
-  watchGrades(id);
 }
 
 // ── publish switch ──
