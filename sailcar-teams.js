@@ -1,8 +1,8 @@
 // The "My group" box on the Sail Car Lab hub (students only).
 //
 // Students make their own sail car group (up to 3) and their partners join it with a 4-character code.
-// Data: sailcar_teams/{code} (see firestore.rules, "STUDENT GROUPS"). The teacher brings the groups into the
-// performance grades on sailcar-grades.html; nothing here ever shows runs or points.
+// Data: sailcar_teams/{code} (see firestore.rules, "STUDENT GROUPS"). The teacher changes the groups in the Groups tab of
+// the Sail Car Teacher page (sailcar-grades.html), and Race day there follows them; nothing here ever shows runs or points.
 // One group per student per class is kept here (the rules cannot check it).
 // A student in no class sees "Join your class first" with a link to the Classes page.
 // Any failed read (rules not published yet, offline) hides the box quietly: the hub works as before.
