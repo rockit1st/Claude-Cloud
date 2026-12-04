@@ -183,6 +183,19 @@
     .preview .sl-lb-empty { color: #d0c4ec; font-size: 1rem; }
     .prevnote { margin: 14px 0 8px; color: var(--soft); font-weight: 700; line-height: 1.5; }
 
+    /* Bracket tab (sailcar-bracket-teacher.js; the bracket itself is drawn by sailcar-bracket.js) */
+    .br-views { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+    .br-view { flex: 1 1 220px; }
+    .br-view[aria-pressed="true"] { background: #7a20d0; border-color: #b44fff; color: #fff; }
+    .br-bar { min-height: 0; }
+    .br-h3 { font-family: 'Orbitron', sans-serif; font-size: 0.95rem; color: var(--soft); margin: 6px 0 8px; }
+    .br-champ { margin: 0 0 12px; padding: 14px 16px; border-radius: 14px; border: 2px solid #f0c040; background: rgba(240,192,64,0.14); font-weight: 900; font-size: clamp(1.1rem, 3vw, 1.6rem); color: var(--fg); text-align: center; }
+    .br-champ.none { border-style: dashed; border-color: var(--line); background: var(--panel); font-weight: 700; font-size: 1rem; color: var(--soft); }
+    #bracket .toolbar label { font-weight: 600; }
+    #bracket { --sb-fg: var(--fg); --sb-muted: var(--muted); --sb-head: var(--cyan); }
+    body.light-mode #bracket { --sb-side: rgba(0,0,0,0.05); --sb-bg: #fff; --sb-winbg: rgba(10,160,80,0.16); --sb-wintx: #0a6a38; --sb-gold: #5a3a00; --sb-field: #fff; --sb-pick: #00808a; }
+    body.light-mode #bracket .sb-slot option, body.light-mode #bracket .sb-slot optgroup { background: #fff; color: #1a0030; }
+
     @media (max-width: 760px) {
       .content { padding: 14px 16px 80px; }
       table, tbody, tr, td { display: block; width: 100%; }
@@ -269,6 +282,7 @@
         <button type="button" class="tab" role="tab" id="tab-raceday" data-tab="raceday" aria-controls="panel-raceday"><span aria-hidden="true">🏎️ </span>Race day</button>
         <button type="button" class="tab" role="tab" id="tab-grades" data-tab="grades" aria-controls="panel-grades"><span aria-hidden="true">📋 </span>Grades</button>
         <button type="button" class="tab" role="tab" id="tab-results" data-tab="results" aria-controls="panel-results"><span aria-hidden="true">🏁 </span>Race Results</button>
+        <button type="button" class="tab" role="tab" id="tab-bracket" data-tab="bracket" aria-controls="panel-bracket"><span aria-hidden="true">🏆 </span>Bracket</button>
       </div>
 
       <section class="tabpanel" role="tabpanel" id="panel-groups" aria-labelledby="tab-groups" tabindex="0">
@@ -314,6 +328,10 @@
         <div class="preview" id="preview"></div>
         <p class="foot">Ranked by best distance. Groups with the same distance share a rank, and a tie at 10th place keeps everyone tied. Groups with no runs yet are not ranked. “Top 10 across classes” uses your classes that are posted.</p>
       </section>
+
+      <section class="tabpanel" role="tabpanel" id="panel-bracket" aria-labelledby="tab-bracket" tabindex="0" hidden>
+        <div id="bracket"><div class="state">Loading the bracket…</div></div>
+      </section>
     </div>
   </div>
 </main>
@@ -331,11 +349,13 @@
 <script src="sailcar-groups-teacher.js"></script>
 <script src="sailcar-board.js"></script>
 <script src="sailcar-teacher-nav.js"></script>
+<script src="sailcar-bracket.js"></script>
+<script src="sailcar-bracket-teacher.js"></script>
 <script>
 (function(){const btn=document.getElementById('theme-toggle'),body=document.body;function apply(light){body.classList.toggle('light-mode',light);btn.textContent=light?'🌙':'☀️';btn.title=light?'Switch to dark mode':'Switch to light mode';}let l=false;try{l=localStorage.getItem('theme')==='light';}catch(e){}apply(l);btn.addEventListener('click',()=>{const light=!body.classList.contains('light-mode');apply(light);try{localStorage.setItem('theme',light?'light':'dark');}catch(e){}});})();
 
 var G = window.SailGrades;
-var db, me = '', myUid = '', started = false, ed = null;
+var db, me = '', myUid = '', started = false, ed = null, bt = null;
 var classes = [];            // [{ id, name }]
 var D = {};                  // classId -> { groups, roster:[{uid,name}], published, loaded, exists, teams }
 var cur = '';                // the class on screen
@@ -620,7 +640,7 @@ function onTeams(id, t, cached) {
   var c = D[id]; if (!c) return;
   c.teams = t; c.teamsCached = !!cached;
   sync(id);
-  if (cur === id) softDraw();
+  if (cur === id) { softDraw(); if (bt) bt.refresh(); }
 }
 
 // ── drawing ──
@@ -944,6 +964,7 @@ function showClass(id) {
   badStatus();                               // a bad run box in the class we left (or in this one) stays in view
   watchGrades(id);                           // first: the rows of this class count as old until the server's copy comes
   if (ed) ed.setClass(id, D[id].roster);     // the Groups tab: the live group editor (sailcar-groups-teacher.js)
+  if (bt) bt.setClass(id);                   // the Bracket tab (sailcar-bracket-teacher.js)
 }
 
 // ── publish switch ──
@@ -971,8 +992,8 @@ $('copy').addEventListener('click', function () {
   else fallback();
 });
 
-// ── tabs (the open one is kept in the URL hash: #groups #progress #raceday #grades #results) ──
-var TABS = ['groups', 'progress', 'raceday', 'grades', 'results'];
+// ── tabs (the open one is kept in the URL hash: #groups #progress #raceday #grades #results #bracket) ──
+var TABS = ['groups', 'progress', 'raceday', 'grades', 'results', 'bracket'];
 function tabFromHash() { var h = String(location.hash || '').replace(/^#/, ''); return TABS.indexOf(h) >= 0 ? h : ''; }
 function showTab(name, focus) {
   if (TABS.indexOf(name) < 0) name = 'groups';
@@ -983,6 +1004,7 @@ function showTab(name, focus) {
   });
   if (location.hash !== '#' + name) { try { history.replaceState(null, '', '#' + name); } catch (e) { location.hash = name; } }
   if (focus) $('tab-' + name).focus();
+  if (name === 'bracket' && bt) bt.draw();
 }
 TABS.forEach(function (t, i) {
   var b = $('tab-' + t);
@@ -995,6 +1017,24 @@ TABS.forEach(function (t, i) {
 });
 window.addEventListener('hashchange', function () { showTab(tabFromHash() || 'groups', false); });
 showTab(tabFromHash() || 'groups', false);
+
+// The groups a Race Bracket can hold, with their best Race day run (ft, or null): the student groups of the class on
+// screen (the Groups tab), or, for another class (or if the groups did not load), the rows of its grades.
+// real: false for a group with no students and no runs (auto-generate leaves it out).
+function bracketGroups(id) {
+  var c = D[id]; if (!c) return [];
+  var out = [], seen = {};
+  function add(name, g) {
+    name = G.cleanName(name) || 'Group'; if (seen[name]) return; seen[name] = true;
+    out.push({ name: name, ft: g ? G.best(g.runs) : null, real: !!g && (g.members.length > 0 || g.runs.length > 0) });
+  }
+  if (Array.isArray(c.teams)) c.teams.forEach(function (x) {
+    var g = c.groups['t' + x.code];
+    add(x.name, { members: x.members || [], runs: g ? g.runs : [] });
+  });
+  else sortedKeys(c.groups).forEach(function (k) { var g = c.groups[k]; if (g.members.length || g.runs.length) add(G.publicName(g), g); });
+  return out;
+}
 
 // ── loading ──
 function readClass(cl) {
@@ -1026,6 +1066,7 @@ function load() {
       sel.value = want;
       $('main').style.display = 'block';
       if (!ed && window.SailGroupsTeacher) ed = window.SailGroupsTeacher.mount($('sl-tgroups'), { db: db, uid: myUid, classes: classes, onTeams: onTeams });
+      if (!bt && window.SailBracketTeacher && window.SailBracket) bt = window.SailBracketTeacher.mount($('bracket'), { db: db, me: me, classes: classes, groupsOf: bracketGroups });
       setStatus('', ''); cur = ''; showClass(want);
     });
   }).catch(function (err) {
