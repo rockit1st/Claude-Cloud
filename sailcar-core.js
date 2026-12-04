@@ -26,7 +26,7 @@
   const QUIZ_SIZE = 5, PASS_COUNT = 4;              // 4 of 5 (80%) unlocks the next module
   // The version of the quiz questions, for the owner's "Quiz stats" page (quizstats/{uid}_{module}_v{QUIZ_VER}).
   // Bump it whenever quiz questions are added, removed, reordered or reworded, so old counts are never mixed with new questions.
-  const QUIZ_VER = 2;
+  const QUIZ_VER = 3;
   const modules = [];
 
   // ── tiny DOM helpers ──────────────────────────────────────────────────────
