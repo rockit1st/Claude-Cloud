@@ -4,8 +4,12 @@
 // 20 questions on one page, in 3 parts (multiple choice, scenarios, true or false). ONE try: the teacher opens the quiz
 // for a class (sailcar_finalopen/{classId}) and can give one student another try (allowRetake on the student's result).
 // The result is sailcar_final/{uid} = {uid, classId, answers: [20 option numbers], score, total, tries, takenAt,
-// firstScore, firstAt, ver}. The database works the score out again from the answers (finalScore() in firestore.rules,
-// the same answer key as QUIZ below; a test checks they agree), so a made-up score is refused.
+// firstScore, firstAt, ver}. The database works the score out again from the answers (finalScore() in firestore.rules),
+// so a made-up score is refused. THIS PAGE HAS NO ANSWER KEY (so a student cannot read it in the page's code): to learn
+// the score it sends the try once for each possible score and the rules keep only the true one (sendTry below).
+// The right answers and the reasons are in sailcar_finalkey/v1 (written by a teacher page from sailcar-final-key.js).
+// A student can read that doc only after their try, once the teacher has closed their class and no other try waits,
+// so the review after a try shows the right answers only then. Until then it shows the score only.
 // Tech Bucks: 1 for each right answer of the FIRST try (techbucks key 'sailfinal', amount = firstScore). Another try
 // never pays again.
 // Picks are kept on this device while the student works (localStorage 'sailcar-final-<uid>'), so a reload or the Back
@@ -15,31 +19,30 @@
   'use strict';
   if (window.SailFinal) return;
 
-  // The questions, word for word as the teacher approved them. answer = the number of the right option (0 = the first).
+  // The questions, word for word as the teacher approved them (the right answers are NOT here: see sailcar-final-key.js).
   var QUIZ = { ver: 1, title: 'Sail Car Final Quiz', questions: [
-    {"n": 1, "type": "mc", "module": 1, "q": "What is a force?", "options": ["How fast something moves", "A push or a pull", "How heavy something is", "How big something is"], "answer": 1, "why": "A force is any push or pull."},
-    {"n": 2, "type": "mc", "module": 1, "q": "In the lab's force pictures, what does a longer arrow show?", "options": ["A faster car", "A heavier car", "How long the push lasts", "A bigger force"], "answer": 3, "why": "The length of an arrow shows how big the force is, so a longer arrow means a bigger force."},
-    {"n": 3, "type": "mc", "module": 2, "q": "On a sail car, what is thrust?", "options": ["The wind's push on the sail", "The rubbing at the wheels", "Air pushing back on the car", "Gravity pulling the car down"], "answer": 0, "why": "Thrust is the push from the fans' wind on the sail that moves the car forward."},
-    {"n": 4, "type": "mc", "module": 2, "q": "Sail area is width × height. A sail is 5 inches wide and 4 inches tall. What is its sail area?", "options": ["9 square inches", "18 square inches", "20 square inches", "1 square inch"], "answer": 2, "why": "5 × 4 = 20, so the sail area is 20 square inches."},
-    {"n": 5, "type": "mc", "module": 3, "q": "What is drag?", "options": ["The fans pushing the car ahead", "Air pushing back on a moving car", "Wheels rubbing on the axles", "Gravity pulling the car down to the floor"], "answer": 1, "why": "Drag is the air pushing back on something that moves through it."},
-    {"n": 6, "type": "mc", "module": 3, "q": "The fans are off. Three car bodies are the same size and roll at the same speed. Which front has the most drag?", "options": ["A rounded front", "A pointed front", "They all have the same drag", "A flat box front"], "answer": 3, "why": "A flat front slams into the air, while rounded and pointed fronts let the air slide around."},
-    {"n": 7, "type": "mc", "module": 4, "q": "What does friction do to a rolling car?", "options": ["It makes the car go faster", "It pulls the car down to the floor", "It slows the car down", "It makes the sail catch more wind"], "answer": 2, "why": "Friction is rubbing that holds the car back and slows it down."},
-    {"n": 8, "type": "mc", "module": 4, "q": "Which axle lets the wheels spin most easily?", "options": ["A skewer spinning inside a straw", "A skewer in a tight cardstock hole", "A skewer glued down to the car", "A skewer with wheels rubbing the car"], "answer": 0, "why": "A skewer spinning in a straw turns easily, so it has the least friction."},
-    {"n": 9, "type": "mc", "module": 5, "q": "What is mass?", "options": ["How fast an object moves", "How much space the object takes up", "How hard the wind pushes it", "How much stuff is in an object"], "answer": 3, "why": "Mass is how much stuff is in an object, and we measure it in grams."},
-    {"n": 10, "type": "mc", "module": 6, "q": "What is a car's balance point?", "options": ["Where the wind hits the sail", "Where it balances on a finger", "The spot at the very top of the mast", "The front end of the car"], "answer": 1, "why": "The balance point is the spot where the car balances on one finger."},
-    {"n": 11, "type": "scenario", "module": 1, "scenario": "Your car is rolling down the hall. Then the fans turn off, so there is no push from the wind. Friction still pushes back at the wheels.", "q": "What does your car do next?", "options": ["It slows down, then stops", "It speeds up", "It keeps the same speed", "It rolls back toward the fans"], "answer": 0, "why": "With no push, friction wins, so the forces are unbalanced and the car slows down until it stops."},
-    {"n": 12, "type": "scenario", "module": 2, "scenario": "Your car sits at the start line with the fans on. Its sail faces the fans straight on. Then you turn the sail so only its thin edge points at the fans.", "q": "How much push does the sail get now?", "options": ["More push than before", "The same push as before", "Almost no push", "It pulls the car toward the fans"], "answer": 2, "why": "The fans only see the thin edge, so the sail catches almost no wind."},
-    {"n": 13, "type": "scenario", "module": 5, "scenario": "You and a friend build cars with the same sail. Your car has a mass of 50 grams. Your friend's car has a mass of 100 grams. The fans give both cars the same push.", "q": "Which car speeds up faster?", "options": ["Your 50 gram car", "Your friend's 100 gram car", "Both speed up the same", "Neither car moves"], "answer": 0, "why": "The same push speeds up a car with less mass faster."},
-    {"n": 14, "type": "scenario", "module": 6, "scenario": "The fans turn on. Your car's back wheels lift off the floor, and the car starts to tip forward onto its nose.", "q": "Which change will help keep your car on its wheels?", "options": ["Make the sail bigger", "Use a taller mast", "Put the sail low", "Make the fans blow harder"], "answer": 2, "why": "A low sail has less turning power, so it tips the car less."},
-    {"n": 15, "type": "scenario", "module": 4, "scenario": "Your car's wheels rub on the car when they turn. You fix them so they spin freely. The sail, the fans, and the car's mass stay the same.", "q": "How far does your car roll now?", "options": ["Less far than before", "The same as before", "It will not roll at all", "Farther than before"], "answer": 3, "why": "Wheels that spin freely have less friction, so the car rolls farther."},
-    {"n": 16, "type": "tf", "module": 1, "q": "If the forces on a still car are balanced, the car starts to roll.", "options": ["True", "False"], "answer": 1, "why": "Balanced forces cancel out, so a still car stays still."},
-    {"n": 17, "type": "tf", "module": 3, "q": "The fans are off. The faster your car rolls, the more drag it has.", "options": ["True", "False"], "answer": 0, "why": "The faster a car moves through the air, the harder the air pushes back."},
-    {"n": 18, "type": "tf", "module": 4, "q": "Taping coins on your car gives it less friction.", "options": ["True", "False"], "answer": 1, "why": "A heavier car presses down harder on its wheels and axles, so it has more friction."},
-    {"n": 19, "type": "tf", "module": 5, "q": "An object with more mass has more inertia.", "options": ["True", "False"], "answer": 0, "why": "More mass means more inertia, so the object is harder to speed up and harder to stop."},
-    {"n": 20, "type": "tf", "module": 6, "q": "You tape coins to the back of your car. The balance point moves toward the back.", "options": ["True", "False"], "answer": 0, "why": "The balance point moves toward the heavy part of the car."}
+    {"n": 1, "type": "mc", "module": 1, "q": "What is a force?", "options": ["How fast something moves", "A push or a pull", "How heavy something is", "How big something is"]},
+    {"n": 2, "type": "mc", "module": 1, "q": "In the lab's force pictures, what does a longer arrow show?", "options": ["A faster car", "A heavier car", "How long the push lasts", "A bigger force"]},
+    {"n": 3, "type": "mc", "module": 2, "q": "On a sail car, what is thrust?", "options": ["The wind's push on the sail", "The rubbing at the wheels", "Air pushing back on the car", "Gravity pulling the car down"]},
+    {"n": 4, "type": "mc", "module": 2, "q": "Sail area is width × height. A sail is 5 inches wide and 4 inches tall. What is its sail area?", "options": ["9 square inches", "18 square inches", "20 square inches", "1 square inch"]},
+    {"n": 5, "type": "mc", "module": 3, "q": "What is drag?", "options": ["The fans pushing the car ahead", "Air pushing back on a moving car", "Wheels rubbing on the axles", "Gravity pulling the car down to the floor"]},
+    {"n": 6, "type": "mc", "module": 3, "q": "The fans are off. Three car bodies are the same size and roll at the same speed. Which front has the most drag?", "options": ["A rounded front", "A pointed front", "They all have the same drag", "A flat box front"]},
+    {"n": 7, "type": "mc", "module": 4, "q": "What does friction do to a rolling car?", "options": ["It makes the car go faster", "It pulls the car down to the floor", "It slows the car down", "It makes the sail catch more wind"]},
+    {"n": 8, "type": "mc", "module": 4, "q": "Which axle lets the wheels spin most easily?", "options": ["A skewer spinning inside a straw", "A skewer in a tight cardstock hole", "A skewer glued down to the car", "A skewer with wheels rubbing the car"]},
+    {"n": 9, "type": "mc", "module": 5, "q": "What is mass?", "options": ["How fast an object moves", "How much space the object takes up", "How hard the wind pushes it", "How much stuff is in an object"]},
+    {"n": 10, "type": "mc", "module": 6, "q": "What is a car's balance point?", "options": ["Where the wind hits the sail", "Where it balances on a finger", "The spot at the very top of the mast", "The front end of the car"]},
+    {"n": 11, "type": "scenario", "module": 1, "scenario": "Your car is rolling down the hall. Then the fans turn off, so there is no push from the wind. Friction still pushes back at the wheels.", "q": "What does your car do next?", "options": ["It slows down, then stops", "It speeds up", "It keeps the same speed", "It rolls back toward the fans"]},
+    {"n": 12, "type": "scenario", "module": 2, "scenario": "Your car sits at the start line with the fans on. Its sail faces the fans straight on. Then you turn the sail so only its thin edge points at the fans.", "q": "How much push does the sail get now?", "options": ["More push than before", "The same push as before", "Almost no push", "It pulls the car toward the fans"]},
+    {"n": 13, "type": "scenario", "module": 5, "scenario": "You and a friend build cars with the same sail. Your car has a mass of 50 grams. Your friend's car has a mass of 100 grams. The fans give both cars the same push.", "q": "Which car speeds up faster?", "options": ["Your 50 gram car", "Your friend's 100 gram car", "Both speed up the same", "Neither car moves"]},
+    {"n": 14, "type": "scenario", "module": 6, "scenario": "The fans turn on. Your car's back wheels lift off the floor, and the car starts to tip forward onto its nose.", "q": "Which change will help keep your car on its wheels?", "options": ["Make the sail bigger", "Use a taller mast", "Put the sail low", "Make the fans blow harder"]},
+    {"n": 15, "type": "scenario", "module": 4, "scenario": "Your car's wheels rub on the car when they turn. You fix them so they spin freely. The sail, the fans, and the car's mass stay the same.", "q": "How far does your car roll now?", "options": ["Less far than before", "The same as before", "It will not roll at all", "Farther than before"]},
+    {"n": 16, "type": "tf", "module": 1, "q": "If the forces on a still car are balanced, the car starts to roll.", "options": ["True", "False"]},
+    {"n": 17, "type": "tf", "module": 3, "q": "The fans are off. The faster your car rolls, the more drag it has.", "options": ["True", "False"]},
+    {"n": 18, "type": "tf", "module": 4, "q": "Taping coins on your car gives it less friction.", "options": ["True", "False"]},
+    {"n": 19, "type": "tf", "module": 5, "q": "An object with more mass has more inertia.", "options": ["True", "False"]},
+    {"n": 20, "type": "tf", "module": 6, "q": "You tape coins to the back of your car. The balance point moves toward the back.", "options": ["True", "False"]}
   ] };
   var QS = QUIZ.questions, TOTAL = QS.length;
-  var KEY = QS.map(function (q) { return q.answer; });
   var PARTS = [
     { title: 'Part 1: Multiple choice', help: 'Pick the best answer.', type: 'mc' },
     { title: 'Part 2: Scenarios', help: 'Read the story first. Then pick the best answer.', type: 'scenario' },
@@ -48,14 +51,9 @@
   var LETTERS = ['A', 'B', 'C', 'D'];
   var DRAFT_MAX_AGE = 7 * 24 * 3600 * 1000;
 
-  function scoreOf(answers) {
-    var n = 0;
-    for (var i = 0; i < TOTAL; i++) if (answers && answers[i] === KEY[i]) n++;
-    return n;
-  }
   // a fingerprint of the questions: a saved draft is thrown away if the questions ever change
   var QHASH = (function () {
-    var str = JSON.stringify(QS.map(function (q) { return [q.q, q.scenario || '', q.options, q.answer]; })), x = 5381;
+    var str = JSON.stringify(QS.map(function (q) { return [q.q, q.scenario || '', q.options]; })), x = 5381;
     for (var k = 0; k < str.length; k++) x = ((x * 33) ^ str.charCodeAt(k)) >>> 0;
     return x.toString(36);
   })();
@@ -123,32 +121,37 @@
   }
 
   // ── the card on the Sail Car Lab hub ──
-  var hub = { st: null, loading: false, el: null };
-  function hubLoad(user) {
+  var hub = { st: null, loading: false, el: null, checked: false };
+  // go: the student tapped the card to check again; if the quiz is open for them now, go straight to it
+  function hubLoad(user, go) {
     hub.loading = true;
-    loadStatus(user).then(function (st) { hub.st = st; hub.loading = false; paint(); claimBucks(st); });
+    loadStatus(user).then(function (st) {
+      hub.st = st; hub.loading = false;
+      if (go && (st.state === 'open' || st.state === 'retake')) { location.href = 'sailcar-final.html'; return; }
+      paint(); claimBucks(st);
+    });
   }
   function paint() {
     var card = hub.el;
     if (!card) return;
     var teacher = !!(window.SailLab && window.SailLab.isTeacher && window.SailLab.isTeacher());
     var st = teacher ? { state: 'teacher' } : hub.st || { state: 'loading' }, r = st.result;
-    var lockedStates = { loading: 1, notready: 1, noclass: 1, closed: 1 };
+    var lockLook = { loading: 1, notready: 1, noclass: 1, closed: 1 }, cannotTap = { loading: 1, notready: 1 };
     var status = {
       teacher: 'Preview the quiz',
       loading: 'Checking…',
       notready: 'Not ready yet',
       error: 'Could not check. Tap to try again.',
-      noclass: 'Join a class first',
-      closed: 'Your teacher will open the final quiz.',
+      noclass: hub.checked ? 'Not yet. Join a class first. Tap to check again.' : 'Join a class first. Tap to check.',
+      closed: hub.checked ? 'Not open yet. Tap to check again.' : 'Your teacher will open the final quiz. Tap to check.',
       open: 'Open now! Tap to start',
       taken: r ? 'Your score: ' + r.score + ' of ' + TOTAL : '',
       retakeWait: r ? 'Your score: ' + r.score + ' of ' + TOTAL : '',
       retake: 'Your teacher gave you another try'
     }[st.state] || '';
-    var locked = !!lockedStates[st.state];
-    card.className = 'sl-card sl-final-card' + (locked ? ' locked' : '') + (st.state === 'taken' || st.state === 'retakeWait' ? ' passed' : '');
-    card.disabled = locked;
+    // closed / noclass look locked, but a tap checks again (the teacher may have just opened it)
+    card.className = 'sl-card sl-final-card' + (lockLook[st.state] ? ' locked' : '') + (st.state === 'taken' || st.state === 'retakeWait' ? ' passed' : '');
+    card.disabled = !!cannotTap[st.state];
     card.setAttribute('data-state', st.state);
     card.setAttribute('aria-label', 'Final Quiz: ' + status);
     card.textContent = '';
@@ -163,7 +166,12 @@
     var card = el('button', { type: 'button', class: 'sl-card sl-final-card' });
     card.addEventListener('click', function () {
       var st = hub.st;
-      if (st && st.state === 'error') { var u = firebase.auth().currentUser; hub.st = null; paint(); if (u) hubLoad(u); return; }
+      if (st && (st.state === 'error' || st.state === 'closed' || st.state === 'noclass')) {
+        var u = firebase.auth().currentUser;
+        hub.checked = st.state !== 'error'; hub.st = null; paint();
+        if (u) hubLoad(u, true);
+        return;
+      }
       location.href = 'sailcar-final.html';
     });
     hub.el = card;
@@ -244,8 +252,8 @@
     root.textContent = '';
     if (st.state === 'notready') root.appendChild(stateBox(page, 'bad', 'The final quiz is not ready yet.', 'Ask your teacher. Nothing is lost.'));
     else if (st.state === 'error') root.appendChild(stateBox(page, 'bad', 'We could not load the quiz.', 'Check the Wi-Fi. Then try again.', true));
-    else if (st.state === 'noclass') root.appendChild(stateBox(page, '', '🔒 Join a class first.', 'Your teacher will open the final quiz for your class.'));
-    else if (st.state === 'closed') root.appendChild(stateBox(page, '', '🔒 Your teacher will open the final quiz.', 'Come back when your teacher says so.'));
+    else if (st.state === 'noclass') root.appendChild(stateBox(page, '', '🔒 Join a class first.', 'Your teacher will open the final quiz for your class.', true));
+    else if (st.state === 'closed') root.appendChild(stateBox(page, '', '🔒 Your teacher will open the final quiz.', 'When your teacher says so, press Try again.', true));
     else if (st.state === 'open') renderForm(page, 1);
     else if (st.state === 'retake') {
       var tryNo = (st.result.tries || 1) + 1, d = readDraft(page.user.uid, tryNo);
@@ -260,6 +268,26 @@
       root.appendChild(box);
     } else renderResults(page, st.result, false);
     if (st.result) claimBucks(st);
+  }
+
+  // Send a try. The page has no answer key, so it cannot work out the score. It sends the try once for each possible
+  // score (0 to 20), all at once; the rules keep only the one whose score matches the answers (finalScore) and refuse
+  // the rest (after one is kept, the others are refused too: a first try is never made twice, and another try is used
+  // up). Waits for all of them, then resolves the score that was kept, or rejects (closed, already taken, or Wi-Fi).
+  function sendTry(ref, tryNo, answers, st, uid) {
+    var ws = [];
+    for (var n = 0; n <= TOTAL; n++) {
+      ws.push((tryNo > 1
+        ? ref.update({ answers: answers, score: n, takenAt: ts(), tries: tryNo, allowRetake: false })
+        : ref.set({ uid: uid, classId: st.classId, answers: answers, score: n, total: TOTAL, tries: 1, takenAt: ts(), firstScore: n, firstAt: ts(), ver: QUIZ.ver })
+      ).then((function (k) { return function () { return { ok: true, score: k }; }; })(n), function (e) { return { ok: false, err: e }; }));
+    }
+    return Promise.all(ws).then(function (out) {
+      var kept = out.filter(function (o) { return o.ok; })[0];
+      if (kept) return kept.score;
+      var errs = out.map(function (o) { return o.err; });
+      throw errs.filter(function (e) { return e && e.code !== 'permission-denied'; })[0] || errs[0];
+    });
   }
 
   // the 20 questions, the "12 of 20 answered" bar and Submit
@@ -313,11 +341,9 @@
       if (!window.confirm('You get one try. Ready?')) return;
       page.sending = true; update();
       submit.textContent = 'Sending…'; msg.textContent = '';
-      var answers = picks.slice(), sc = scoreOf(answers), ref = fs().collection('sailcar_final').doc(uid);
-      var w = tryNo > 1
-        ? ref.update({ answers: answers, score: sc, takenAt: ts(), tries: tryNo, allowRetake: false })
-        : ref.set({ uid: uid, classId: st.classId, answers: answers, score: sc, total: TOTAL, tries: 1, takenAt: ts(), firstScore: sc, firstAt: ts(), ver: QUIZ.ver });
-      withTimeout(w, 15000).then(function () {
+      var answers = picks.slice(), ref = fs().collection('sailcar_final').doc(uid), sc = null;
+      withTimeout(sendTry(ref, tryNo, answers, st, uid), 15000).then(function (kept) {
+        sc = kept;
         clearDraft(uid);
         return fs().collection('sailcar_final').doc(uid).get().then(function (d) { return d.exists ? d.data() : null; }, function () { return null; });
       }).then(function (r) {
@@ -341,8 +367,31 @@
     });
   }
 
-  // the score, the Tech Bucks, and every question with the right answer and why
-  function renderResults(page, r, justNow) {
+  // the answer key and the reasons (sailcar_finalkey/v1), or null when this student may not see them yet
+  function validKey(k) {
+    return k && Array.isArray(k.answers) && k.answers.length === TOTAL && Array.isArray(k.why) && k.why.length === TOTAL ? k : null;
+  }
+  function loadKey() {
+    return fs().collection('sailcar_finalkey').doc('v1').get().then(function (d) { return d.exists ? validKey(d.data()) : null; }, function () { return null; });
+  }
+  // a teacher's page: the key file (sailcar-final-key.js), added only now, so students never load it
+  function teacherKey() {
+    if (window.SailFinalKey) return Promise.resolve(window.SailFinalKey);
+    return new Promise(function (resolve) {
+      var sc = document.createElement('script');
+      sc.src = 'sailcar-final-key.js';
+      sc.onload = function () { resolve(window.SailFinalKey || null); };
+      sc.onerror = function () { resolve(null); };
+      document.head.appendChild(sc);
+    }).then(function (k) {
+      if (k) { k.ensure(fs()); return k; }
+      return loadKey();
+    });
+  }
+
+  // the score and the Tech Bucks; then every question with the right answer and why, once the student may see them
+  // (key: given for the teacher's preview; for a student it is read from the database)
+  function renderResults(page, r, justNow, key) {
     var root = page.root;
     root.textContent = '';
     var answers = Array.isArray(r.answers) ? r.answers : [];
@@ -361,31 +410,57 @@
     var row = el('div', { class: 'fq-row' }); row.appendChild(backLink()); top.appendChild(row);
     root.appendChild(top);
     }
-    root.appendChild(el('h2', { class: 'fq-part-title', text: 'Look at each question' }));
+    var rest = el('div', { id: 'fq-review' });
+    root.appendChild(rest);
+    if (key || page.teacher) { drawReview(page, rest, answers, validKey(key)); return; }
+    rest.appendChild(el('p', { class: 'fq-sub', text: 'Loading…' }));
+    loadKey().then(function (k) { if (rest.isConnected) drawReview(page, rest, answers, k); });
+  }
+  function drawReview(page, rest, answers, key) {
+    rest.textContent = '';
+    if (!key) {
+      var waiting = page.st && page.st.state === 'retakeWait';
+      var box = el('div', { class: 'fq-state', id: 'fq-later' }, [
+        el('p', { class: 'fq-state-title', text: waiting ? 'You will see the right answers after your other try.' : 'You will see the right answers after your teacher closes the quiz.' })]);
+      var row = el('div', { class: 'fq-row' });
+      if (!page.teacher) row.appendChild(el('button', { type: 'button', class: 'fq-btn', id: 'fq-check', text: '↻ Check again', onclick: function () { reload(page); } }));
+      if (page.teacher) box.appendChild(el('p', { text: 'Could not load the answers. Open the 📝 Final quiz tab on the Sail Car Teacher page once, then try again.' }));
+      box.appendChild(row);
+      rest.appendChild(box);
+      return;
+    }
+    rest.appendChild(el('h2', { class: 'fq-part-title', text: 'Look at each question' }));
     QS.forEach(function (q, i) {
-      var a = answers[i], right = a === q.answer;
+      var a = answers[i], ok = key.answers[i], right = a === ok;
       var box = el('div', { class: 'fq-q fq-review ' + (right ? 'right' : 'wrong'), id: 'fq-r' + q.n });
       box.appendChild(el('div', { class: 'fq-num', text: 'Question ' + q.n + (page.teacher ? '' : right ? ' ✓ Right' : ' ✗ Not right') }));
       if (q.scenario) box.appendChild(el('p', { class: 'fq-scen' }, [el('b', { text: 'Story: ' }), q.scenario]));
       box.appendChild(el('p', { class: 'fq-text', text: q.q }));
       box.appendChild(el('p', { class: 'fq-line' }, [el('b', { text: page.teacher ? 'Answer: ' : 'Your answer: ' }), a != null && q.options[a] != null ? q.options[a] : '(none)']));
-      if (!right) box.appendChild(el('p', { class: 'fq-line fq-right' }, [el('b', { text: 'Right answer: ' }), q.options[q.answer]]));
-      box.appendChild(el('p', { class: 'fq-why' }, [el('b', { text: 'Why: ' }), q.why]));
-      root.appendChild(box);
+      if (!right) box.appendChild(el('p', { class: 'fq-line fq-right' }, [el('b', { text: 'Right answer: ' }), q.options[ok]]));
+      box.appendChild(el('p', { class: 'fq-why' }, [el('b', { text: 'Why: ' }), String(key.why[i] || '')]));
+      rest.appendChild(box);
     });
-    root.appendChild(el('div', { class: 'fq-row' }, [backLink()]));
+    rest.appendChild(el('div', { class: 'fq-row' }, [backLink()]));
   }
 
   // a teacher sees the quiz as students do (Submit is off), and can show every answer
   function renderPreview(page) {
     var root = page.root;
     root.textContent = '';
+    var show = el('button', { type: 'button', class: 'fq-btn', id: 'fq-show', text: 'Show the answers', onclick: function () {
+      show.disabled = true; show.textContent = 'Loading…';
+      teacherKey().then(function (k) {
+        k = validKey(k);
+        renderResults(page, { answers: k ? k.answers.slice() : [], score: TOTAL, tries: 1, firstScore: 0 }, false, k);
+        window.scrollTo(0, 0);
+      });
+    } });
     root.appendChild(el('div', { class: 'fq-state good' }, [
       el('p', { class: 'fq-state-title', text: 'Teacher preview' }),
       el('p', { text: 'This is what students see. Teachers cannot submit. Open or close the quiz, see the scores and give another try on the Sail Car Teacher page.' }),
       el('div', { class: 'fq-row' }, [
-        el('a', { class: 'fq-btn fq-go', href: 'sailcar-grades.html#final', text: '📝 Final quiz tab →' }),
-        el('button', { type: 'button', class: 'fq-btn', id: 'fq-show', text: 'Show the answers', onclick: function () { renderResults(page, { answers: KEY.slice(), score: TOTAL, tries: 1, firstScore: 0 }, false); window.scrollTo(0, 0); } })])]));
+        el('a', { class: 'fq-btn fq-go', href: 'sailcar-grades.html#final', text: '📝 Final quiz tab →' }), show])]));
     PARTS.forEach(function (part) {
       var sec = el('section', { class: 'fq-part' });
       sec.appendChild(el('h2', { class: 'fq-part-title', text: part.title }));
@@ -396,5 +471,5 @@
     root.appendChild(el('div', { class: 'fq-bar' }, [el('span', { class: 'fq-count', text: 'Preview only' }), el('button', { type: 'button', class: 'fq-btn fq-go', disabled: true, text: 'Submit' })]));
   }
 
-  window.SailFinal = { QUIZ: QUIZ, KEY: KEY, TOTAL: TOTAL, scoreOf: scoreOf, hubCard: hubCard, startPage: startPage, loadStatus: loadStatus };
+  window.SailFinal = { QUIZ: QUIZ, TOTAL: TOTAL, hubCard: hubCard, startPage: startPage, loadStatus: loadStatus };
 })();

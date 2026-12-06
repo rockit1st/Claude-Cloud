@@ -356,6 +356,7 @@
 <script src="sailcar-teacher-nav.js"></script>
 <script src="sailcar-bracket.js"></script>
 <script src="sailcar-bracket-teacher.js"></script>
+<script src="sailcar-final-key.js"></script>
 <script src="sailcar-final-teacher.js"></script>
 <script>
 (function(){const btn=document.getElementById('theme-toggle'),body=document.body;function apply(light){body.classList.toggle('light-mode',light);btn.textContent=light?'🌙':'☀️';btn.title=light?'Switch to dark mode':'Switch to light mode';}let l=false;try{l=localStorage.getItem('theme')==='light';}catch(e){}apply(l);btn.addEventListener('click',()=>{const light=!body.classList.contains('light-mode');apply(light);try{localStorage.setItem('theme',light?'light':'dark');}catch(e){}});})();

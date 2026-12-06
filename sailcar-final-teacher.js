@@ -7,6 +7,9 @@
 //   ft.draw()              redraw (the tab was opened, or the roster loaded)
 // The database works each score out from the answers (firestore.rules finalScore), so the score shown is the real one.
 // If the rules are not published yet, the tab says "not ready yet" and nothing is written.
+// The tab watches the class's roster itself (enrollments where classId == the class), so a student who joins after the
+// page loaded is counted; until that list loads it uses the page's roster (rosterOf). It also copies the answer key
+// (sailcar-final-key.js, loaded only by this teacher page) into sailcar_finalkey/v1 for the students' review.
 (function () {
   var TOTAL = 20;
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -16,12 +19,13 @@
 
   function mount(box, opts) {
     var db = opts.db, me = opts.me, classes = opts.classes || [], rosterOf = opts.rosterOf || function () { return []; };
-    var cur = '', unsub = { open: null, res: null };
+    var cur = '', unsub = { open: null, res: null, roster: null };
+    if (window.SailFinalKey && typeof window.SailFinalKey.ensure === 'function') window.SailFinalKey.ensure(db);
     // s: { openLoaded, open, resLoaded, results: {uid: data}, denied, err }
     var s = {}, note = { kind: '', text: '' }, busy = false;
     function className(id) { var c = classes.filter(function (x) { return x.id === id; })[0]; return c ? c.name : 'Class'; }
 
-    function stop() { ['open', 'res'].forEach(function (k) { if (unsub[k]) { try { unsub[k](); } catch (e) {} unsub[k] = null; } }); }
+    function stop() { ['open', 'res', 'roster'].forEach(function (k) { if (unsub[k]) { try { unsub[k](); } catch (e) {} unsub[k] = null; } }); }
     function failed(err) {
       try { console.warn('Final quiz tab: ' + (err && err.code === 'permission-denied' ? 'not ready yet (the new rules are not published).' : 'could not load (' + ((err && err.code) || err) + ').')); } catch (e) {}
       if (err && err.code === 'permission-denied') s.denied = true; else s.err = true;
@@ -41,6 +45,15 @@
         var r = {}; snap.docs.forEach(function (d) { r[d.id] = d.data(); });
         s.resLoaded = true; s.results = r; draw();
       }, function (err) { if (id === cur) failed(err); });
+      // the live roster (if it cannot be read, the page's roster is used)
+      unsub.roster = db.collection('enrollments').where('classId', '==', id).onSnapshot(function (snap) {
+        if (id !== cur) return;
+        var seen = {};
+        s.roster = snap.docs.map(function (d) { var x = d.data(); return { uid: String(x.uid || ''), name: String(x.name || x.email || 'Student') }; })
+          .filter(function (k) { if (!k.uid || seen[k.uid]) return false; seen[k.uid] = true; return true; })
+          .sort(function (a, b) { return a.name.localeCompare(b.name); });
+        draw();
+      }, function () { if (id === cur) { s.roster = null; draw(); } });
     }
 
     function tell(kind, text) { note = { kind: kind, text: text }; var n = box.querySelector('#fqt-note'); if (n) { n.className = 'sl-team-msg' + (kind ? ' ' + kind : ''); n.textContent = text; } }
@@ -70,7 +83,8 @@
     function retake(uid, name, allow) {
       var r = s.results[uid];
       if (!r) return;
-      if (allow && !window.confirm('Give ' + name + ' another try?\n\nTheir new score will take the place of ' + r.score + '/' + TOTAL + '. Tech Bucks stay from the first try.')) return;
+      if (allow && !window.confirm('Give ' + name + ' another try?\n\nTheir new score will take the place of ' + r.score + '/' + TOTAL + '. Tech Bucks stay from the first try.'
+          + (s.open ? '' : '\n\nThe quiz is closed now, so ' + name + ' may have seen the right answers.'))) return;
       busy = true; tell('', 'Saving…');
       db.collection('sailcar_final').doc(uid).update({ allowRetake: allow, grantedBy: me, grantedAt: ts() }).then(function () {
         busy = false; tell('good', allow ? name + ' can take the final quiz again (once).' : name + ': the other try is taken back.'); draw();
@@ -80,7 +94,7 @@
 
     // rows: the roster (by name), then any result of this class whose student is not on the roster now
     function rows() {
-      var roster = rosterOf(cur) || [], seen = {}, out = [];
+      var roster = s.roster || rosterOf(cur) || [], seen = {}, out = [];
       roster.forEach(function (k) { seen[k.uid] = true; out.push({ uid: k.uid, name: k.name || 'Student', r: s.results[k.uid] || null }); });
       Object.keys(s.results).sort().forEach(function (uid) { if (!seen[uid]) out.push({ uid: uid, name: 'Student (not in this class now)', r: s.results[uid], gone: true }); });
       return out;
@@ -105,7 +119,7 @@
       inp.addEventListener('change', function () { switchOne(inp.checked); });
       sw.appendChild(inp); sw.appendChild(el('i')); sw.lastChild.setAttribute('aria-hidden', 'true'); pub.appendChild(sw);
       var txt = el('div'); txt.appendChild(el('b', null, 'Students in ' + className(cur) + ' can take the final quiz')); txt.lastChild.id = 'fqt-open-lbl';
-      var help = el('span', 'muted', 'One try each. You can give a student another try in the table below. Tech Bucks: 1 for each right answer, first try only.'); help.id = 'fqt-open-help'; txt.appendChild(help);
+      var help = el('span', 'muted', 'One try each. You can give a student another try in the table below. Tech Bucks: 1 for each right answer, first try only. Students see the right answers after you close the quiz for their class.'); help.id = 'fqt-open-help'; txt.appendChild(help);
       txt.appendChild(el('div', 'muted', s.open ? 'Open now.' : 'Closed. Students see “Your teacher will open the final quiz.”')); txt.lastChild.id = 'fqt-open-state';
       pub.appendChild(txt); box.appendChild(pub);
 
@@ -149,6 +163,7 @@
         cell('num', r ? String(r.tries || 1) : '', 'Tries');
         var a = cell('act', '', 'Another try');
         if (!r) a.appendChild(el('span', 'none', 'Not taken'));
+        else if (x.gone && r.allowRetake !== true) a.appendChild(el('span', 'small', 'Not in this class now'));
         else if (r.allowRetake === true) {
           a.appendChild(el('span', 'small', 'Another try allowed (not used yet)'));
           var u = btn('', 'Undo', function () { retake(x.uid, x.name, false); }, 'undo-' + x.uid); u.disabled = busy; a.appendChild(u);

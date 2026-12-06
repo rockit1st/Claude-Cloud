@@ -160,8 +160,15 @@
 //     grantedBy and grantedAt, and nothing else. The student's next save must use it up (allowRetake false, tries + 1),
 //     in the same class, while it is open; firstScore and firstAt never change.
 //   - Tech Bucks: techbucks/{uid}_sailfinal pays exactly firstScore (1 to 20; see validEarn), once: a retake never pays.
-//   LIMITS: the answer key is also in sailcar-final.js (the page shows the right answers after a try), so a student who
-//   reads the page's code could find it; the teacher sees each score and when it was taken. A student in two classes
+//   sailcar_finalkey/v1 = {ver: 1, answers: [the key], why: [20 reasons]}: what the page shows after a try. Teachers
+//     write it (only with exactly the key in finalScore) from sailcar-final-key.js, a file only teacher pages load.
+//     Teachers read it; a student reads it only once their own result exists, their class is closed again and no other
+//     try is waiting (so the right answers are not on screen while classmates may still be taking it, and another try
+//     is a real test). The student page has no key: it sends one write per possible score and the rules keep the one
+//     that matches the answers (finalScore), so the page learns the score without knowing the key.
+//   LIMITS: the key is in firestore.rules and in sailcar-final-key.js, which a student could find only by knowing to
+//   look for those files; once a class is closed its students can see the right answers, which matters if another
+//   class takes the quiz on a later day. The teacher sees each score and when it was taken. A student in two classes
 //   has the result in the class that was open when they took it. New rules, old pages: nothing changes. New pages, old
 //   rules: the card and the teacher's tab say "not ready yet"; nothing is saved.
 //
@@ -1187,7 +1194,7 @@ service cloud.firestore {
 
     // ── SAIL CAR FINAL QUIZ (see the header) ──────────────────────────────────
     // The score of 20 answers (each the number of the option picked, 0 = the first). THE answer key: the same as
-    // sailcar-final.js (a test fails if they ever differ). One expression per question, so it costs about 60.
+    // sailcar-final-key.js and sailcar_finalkey below (a test fails if they ever differ). One expression per question, so it costs about 60.
     function finalScore(a) {
       return (a[0] == 1 ? 1 : 0) + (a[1] == 3 ? 1 : 0) + (a[2] == 0 ? 1 : 0) + (a[3] == 2 ? 1 : 0) + (a[4] == 1 ? 1 : 0)
            + (a[5] == 3 ? 1 : 0) + (a[6] == 2 ? 1 : 0) + (a[7] == 0 ? 1 : 0) + (a[8] == 3 ? 1 : 0) + (a[9] == 1 ? 1 : 0)
@@ -1232,6 +1239,24 @@ service cloud.firestore {
                         && request.resource.data.allowRetake is bool
                         && request.resource.data.get('grantedBy', '') == request.auth.token.email
                         && request.resource.data.get('grantedAt', null) == request.time);
+      allow delete: if isOwner();
+    }
+    // sailcar_finalkey/v1: the answer key and the reasons, for the page's review after a try (see the header).
+    // A student may read it after their own try, while the class of that try is closed and no other try is waiting.
+    function finalReviewFor(uid) {
+      let p = /databases/$(database)/documents/sailcar_final/$(uid);
+      let o = /databases/$(database)/documents/sailcar_finalopen/$(exists(p) ? get(p).data.classId : 'none');
+      return exists(p) && get(p).data.get('allowRetake', false) != true
+             && (!exists(o) || get(o).data.get('open', false) != true);
+    }
+    match /sailcar_finalkey/{id} {
+      allow get: if isTeacher() || (signedIn() && finalReviewFor(request.auth.uid));
+      allow create, update: if isTeacher() && id == 'v1'
+                            && request.resource.data.keys().hasOnly(['ver', 'answers', 'why'])
+                            && request.resource.data.keys().hasAll(['ver', 'answers', 'why'])
+                            && request.resource.data.ver == 1
+                            && request.resource.data.answers == [1, 3, 0, 2, 1, 3, 2, 0, 3, 1, 0, 2, 0, 2, 3, 1, 0, 1, 0, 0]
+                            && request.resource.data.why is list && request.resource.data.why.size() == 20;
       allow delete: if isOwner();
     }
     // sailcar_finalopen/{classId} = {classId, teacherEmail, open, updatedAt}: the class's open/closed switch.
