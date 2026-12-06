@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sail Car Final Quiz | Tech Class Hub</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Exo 2', sans-serif; background: #0a000f; color: #f0e6ff; min-height: 100vh; overflow-wrap: anywhere; }
+
+    .topnav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 14px 32px; background: rgba(10,0,15,0.88); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(180,79,255,0.3); }
+    .nav-brand { font-family: 'Orbitron', sans-serif; font-size: 1rem; font-weight: 900; color: #ff2d78; text-decoration: none; letter-spacing: 3px; text-shadow: 0 0 12px rgba(255,45,120,0.7); }
+    .nav-links { display: flex; gap: 6px; flex-wrap: wrap; }
+    .nav-link { text-decoration: none; color: #9080b0; padding: 7px 14px; border-radius: 6px; font-size: 0.82rem; font-weight: 600; border: 1px solid transparent; }
+    .nav-link:hover { color: #fff; background: rgba(180,79,255,0.15); }
+    .nav-link.active { color: #b44fff; background: rgba(180,79,255,0.08); border-color: rgba(180,79,255,0.35); }
+    .nav-user { align-items: center; gap: 10px; }
+    .nav-user-name { font-size: 0.78rem; color: #9080b0; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .signout-btn { background: none; border: 1px solid rgba(255,45,120,0.4); color: #ff2d78; padding: 6px 12px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; font-family: 'Exo 2', sans-serif; }
+    @media (max-width: 700px) { .topnav { padding: 10px 12px; } .nav-link { padding: 5px 8px; font-size: 0.72rem; } .nav-user { display: none !important; } }
+
+    .banner { margin-top: 60px; background: linear-gradient(135deg, #0a000f 0%, #1a0035 50%, #0a000f 100%); padding: 28px 16px 24px; text-align: center; border-bottom: 2px solid rgba(180,79,255,0.3); }
+    .banner-icon { font-size: 2.4rem; margin-bottom: 6px; }
+    .banner-title { font-family: 'Orbitron', sans-serif; font-size: clamp(1.4rem, 6vw, 2.4rem); font-weight: 900; color: #b44fff; letter-spacing: 3px; text-shadow: 0 0 20px rgba(180,79,255,0.7); }
+    .content { max-width: 760px; margin: 0 auto; padding: 20px 16px 120px; }
+    .breadcrumb { font-size: 0.85rem; color: #9080b0; margin-bottom: 16px; }
+    .breadcrumb a { color: #9080b0; }
+
+    .fq-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 18px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.06); color: #f0e6ff; font-family: inherit; font-weight: 800; font-size: 1.05rem; text-decoration: none; cursor: pointer; }
+    .fq-btn:hover:not(:disabled) { background: rgba(255,255,255,0.12); }
+    .fq-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .fq-go { background: linear-gradient(135deg, #b44fff, #7a20d0); border-color: transparent; color: #fff; }
+    .fq-btn:focus-visible, .fq-link:focus-visible, a:focus-visible { outline: 3px solid #00f5ff; outline-offset: 2px; }
+    .fq-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .fq-link { background: none; border: none; color: #00f5ff; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; min-height: 44px; padding: 0 4px; }
+    .fq-link[hidden] { display: none; }
+
+    .fq-state { padding: 20px 18px; border-radius: 16px; border: 1px solid rgba(180,79,255,0.4); background: rgba(180,79,255,0.08); font-size: 1.1rem; line-height: 1.55; }
+    .fq-state.bad { border-color: rgba(255,160,64,0.6); background: rgba(255,160,64,0.1); }
+    .fq-state.good { border-color: rgba(64,224,128,0.6); background: rgba(64,224,128,0.08); }
+    #fq-later { margin-top: 16px; }   /* "You will see the right answers after ..." under the score box */
+    .fq-state-title { font-weight: 800; font-size: 1.25rem; color: #fff; margin-bottom: 6px; }
+    .fq-intro { margin-bottom: 10px; font-size: 1.05rem; line-height: 1.5; color: #e0d6f5; }
+    .fq-intro-big { font-weight: 800; font-size: 1.25rem; color: #fff; margin-bottom: 4px; }
+
+    .fq-part { margin-top: 22px; }
+    .fq-part-title { font-family: 'Orbitron', sans-serif; font-size: 1.05rem; color: #f0c040; letter-spacing: 1px; margin: 22px 0 4px; }
+    .fq-part-help { color: #c8b8ea; margin-bottom: 10px; font-size: 1.02rem; }
+    .fq-q { margin: 12px 0; padding: 14px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.14); scroll-margin-top: 80px; }
+    .fq-q.done { border-color: rgba(180,79,255,0.55); }
+    .fq-num { font-size: 0.85rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #b0a0d0; margin-bottom: 6px; }
+    .fq-scen { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: rgba(0,245,255,0.07); border-left: 4px solid #00f5ff; color: #e6fcff; font-size: 1.05rem; line-height: 1.5; }
+    .fq-text { font-weight: 800; font-size: 1.12rem; color: #fff; line-height: 1.45; margin-bottom: 10px; }
+    .fq-opts { display: flex; flex-direction: column; gap: 8px; }
+    .fq-opts.fq-tf { flex-direction: row; }
+    .fq-opts.fq-tf .fq-opt { flex: 1 1 0; justify-content: center; }
+    .fq-opt { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 10px 14px; border-radius: 12px; border: 2px solid rgba(180,79,255,0.45); background: rgba(255,255,255,0.03); font-size: 1.08rem; font-weight: 600; line-height: 1.35; cursor: pointer; }
+    .fq-opt:hover { background: rgba(180,79,255,0.14); }
+    .fq-opt input { flex: none; width: 22px; height: 22px; accent-color: #b44fff; margin: 0; }
+    .fq-opt:has(input:checked) { background: rgba(180,79,255,0.32); border-color: #c77dff; color: #fff; }
+    .fq-opt:has(input:focus-visible) { outline: 3px solid #00f5ff; outline-offset: 2px; }
+    .fq-letter { flex: none; font-family: 'Orbitron', sans-serif; font-weight: 900; color: #d8a8ff; min-width: 1.1em; }
+    .fq-letter:empty { display: none; }
+
+    .fq-bar { position: sticky; bottom: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; margin-top: 18px; padding: 10px 12px; border-radius: 14px 14px 0 0; background: #1a0035; border: 1px solid rgba(180,79,255,0.6); box-shadow: 0 -6px 18px rgba(0,0,0,0.5); }
+    .fq-bar-left { display: flex; align-items: center; flex-wrap: wrap; gap: 0 10px; }
+    .fq-count { font-weight: 800; font-size: 1.08rem; color: #fff; }
+    .fq-msg:empty { display: none; }
+    .fq-msg { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(255,160,64,0.14); border-left: 4px solid #ffa040; color: #ffe0b8; font-weight: 700; font-size: 1.02rem; }
+
+    .fq-result { padding: 18px; border-radius: 16px; border: 2px solid rgba(64,224,128,0.6); background: rgba(64,224,128,0.08); }
+    .fq-score { font-size: 1.4rem; font-weight: 800; color: #fff; }
+    .fq-score b { font-family: 'Orbitron', sans-serif; color: #40e080; }
+    .fq-bucks { margin-top: 6px; font-size: 1.2rem; font-weight: 800; color: #f0c040; }
+    .fq-sub { margin-top: 6px; color: #c8b8ea; }
+    .fq-note { margin-top: 8px; font-weight: 700; color: #b8f5d0; }
+    .fq-review.right { border-color: rgba(64,224,128,0.55); }
+    .fq-review.wrong { border-color: rgba(255,160,64,0.6); }
+    .fq-review.right .fq-num { color: #80f0b0; }
+    .fq-review.wrong .fq-num { color: #ffc080; }
+    .fq-line { margin-top: 4px; font-size: 1.05rem; line-height: 1.45; }
+    .fq-right { color: #b8f5d0; }
+    .fq-why { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,0.05); color: #e0d6f5; line-height: 1.5; }
+    .fq-toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); max-width: calc(100vw - 32px); z-index: 200; padding: 12px 18px; border-radius: 12px; background: #1a0035; color: #f0e6ff; border: 1px solid #40e080; box-shadow: 0 8px 28px rgba(0,0,0,0.55); font-weight: 700; text-align: center; }
+    footer { text-align: center; padding: 30px; color: rgba(144,128,176,0.4); font-size: 0.8rem; }
+  </style>
+<style>html:not(.tt-teacher) .topnav a[href="dashboard.html"]{display:none !important}</style><script>try{if(sessionStorage.getItem("tt-nav-owner")==="1")document.documentElement.classList.add("tt-teacher")}catch(e){}</script>
+</head>
+<body style="visibility:hidden">
+
+<nav class="topnav">
+  <a href="index.html" class="nav-brand">&#9889; TECH CLASS</a>
+  <div class="nav-links">
+    <a href="sail-car-lab.html" class="nav-link active">&#9973; Sail Cars</a>
+    <a href="tech-bucks.html" class="nav-link">🪙 Tech Bucks</a>
+  </div>
+  <div class="nav-user" id="nav-user-area" style="display:none">
+    <span class="nav-user-name" id="nav-user-name"></span>
+    <button class="signout-btn" onclick="signOut()">Sign Out</button>
+  </div>
+</nav>
+
+<div class="banner">
+  <div class="banner-icon">🏁</div>
+  <h1 class="banner-title">FINAL QUIZ</h1>
+</div>
+
+<main class="content">
+  <div class="breadcrumb"><a href="index.html">← Hub</a> / <a href="sail-car-lab.html">Sail Car Lab</a> / Final Quiz</div>
+  <div id="fq"><div class="fq-state" role="status">Loading…</div></div>
+</main>
+
+<footer>Technology Class &copy; 2025</footer>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="auth.js"></script>
+<script src="teacher-role.js"></script>
+<script src="techbucks.js"></script>
+<script src="student-classes.js"></script>
+<script src="sailcar-final.js"></script>
+<script>
+  firebase.auth().onAuthStateChanged(function (user) {
+    if (!user || (user.email || '').split('@')[1] !== ALLOWED_DOMAIN || window.__fqStarted) return;
+    window.__fqStarted = true;
+    var root = document.getElementById('fq');
+    TeacherRole.check(firebase.firestore(), user).then(function (role) { SailFinal.startPage(root, user, role); },
+      function () { SailFinal.startPage(root, user, { isTeacher: false }); });
+  });
+</script>
+</body>
+</html>

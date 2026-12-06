@@ -4,7 +4,7 @@
 //   <script src="techbucks.js"></script>
 //
 // What it gives a page (window.TechBucks):
-//   award(key, reason, opts)  -> Promise. Never rejects, never throws. Resolves with a short word:
+//   award(key, reason, opts)  -> Promise. (opts.amount: the amount of a variable award, 'sailfinal' only, 1 to 20.) Never rejects, never throws. Resolves with a short word:
 //                                'ok' (written), 'have' (already earned), 'queued' (will retry),
 //                                'denied' (the database said no; kept to try again later),
 //                                'full' (today's slots are used up), 'skipped' (not a student, or not an award).
@@ -53,6 +53,9 @@
     altitude_launch: { amount: 2, max: 3 }
   };
   var FIXED = { sailcar_firstrun: 5, altitude_first: 10, rocket_build: 5 };
+  // awards whose amount is not fixed: key -> the highest amount. The page says how much (opts.amount, a whole number from
+  // 1 to that); the database checks it again (sailfinal: exactly the score of the first Sail Car Final Quiz try).
+  var VARIABLE = { sailfinal: 20 };
   // hidden: true -> still a real award (the ledger keys and amountFor() stay, as in firestore.rules), but not shown on the
   // "How to earn" list. The two run rows are hidden while the Design Studio, where runs are logged, is closed.
   var TABLE = [
@@ -63,6 +66,7 @@
     { icon: '📐', text: 'Save another launch', amount: 2, note: 'Up to 3 a day. It must not be waiting for a teacher check' },
     { icon: '🛠️', text: 'Pick the rocket you are building (Rocket Lab)', amount: 5, note: 'Just one time' },
     { icon: '🏁', text: 'Play in a Ruler Game race and score', amount: 2, note: 'Once for each race' },
+    { icon: '📝', text: 'Sail Car Final Quiz', amount: null, range: '1 to 20', note: '1 for each right answer. Your first try only' },
     { icon: '⭐', text: 'A bonus from your teacher', amount: null, note: '1 to 50, for great work' }
   ];
 
@@ -83,6 +87,16 @@
     }
     if (/^ruler_race_[A-Za-z0-9]{1,40}$/.test(key)) return 2;
     return -1;
+  }
+
+  // the amount of a pending or new entry: a variable award carries its own (checked), any other key uses the fixed table
+  function entryAmount(x) {
+    if (!x || typeof x.key !== 'string') return -1;
+    if (Object.prototype.hasOwnProperty.call(VARIABLE, x.key)) {
+      var a = Number(x.amount);
+      return a === Math.floor(a) && a >= 1 && a <= VARIABLE[x.key] ? a : -1;
+    }
+    return amountFor(x.key);
   }
 
   // ── small helpers ──
@@ -310,7 +324,7 @@
   function cleanPending(uid) {
     var list = readPending(uid), now = Date.now();
     var keep = list.filter(function (x) {
-      return !S.ledger[x.key] && amountFor(x.key) >= 0 && (now - (Number(x.at) || now)) < MAX_AGE_MS && (Number(x.tries) || 0) < MAX_TRIES;
+      return !S.ledger[x.key] && entryAmount(x) >= 0 && (now - (Number(x.at) || now)) < MAX_AGE_MS && (Number(x.tries) || 0) < MAX_TRIES;
     });
     if (keep.length !== list.length) writePending(uid, keep);
     return keep;
@@ -329,7 +343,7 @@
         var cid = '';
         if (entry.classId && classes.some(function (c) { return c.id === entry.classId; })) cid = entry.classId;
         else if (classes.length) cid = classes[0].id;
-        var data = { uid: user.uid, key: key, amount: amountFor(key), kind: 'earn',
+        var data = { uid: user.uid, key: key, amount: entryAmount(entry), kind: 'earn',
                      reason: String(entry.reason || 'Nice work').slice(0, 80),
                      createdAt: firebase.firestore.FieldValue.serverTimestamp() };
         if (cid) data.classId = cid;
@@ -410,9 +424,10 @@
       key = pickSlot(key);
       if (!key) return 'full';
     }
-    if (amountFor(key) < 0) return 'skipped';
-    if (taken(key)) return 'have';
     var entry = { key: key, reason: String(reason || '').slice(0, 80) || 'Nice work', classId: opts && opts.classId ? String(opts.classId) : '', tries: 0, at: Date.now() };
+    if (Object.prototype.hasOwnProperty.call(VARIABLE, key)) entry.amount = opts && opts.amount;
+    if (entryAmount(entry) < 0) return 'skipped';
+    if (taken(key)) return 'have';
     addPending(user.uid, entry);
     return write(user, entry);
   }
