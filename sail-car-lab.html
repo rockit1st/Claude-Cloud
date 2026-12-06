@@ -47,6 +47,9 @@
     .sl-card.closed > :not(.sl-card-sign) { opacity: 0.4; }
     .sl-card-sign { position: absolute; left: -12%; right: -12%; top: 50%; transform: translateY(-50%) rotate(-8deg); padding: 6px 0; background: repeating-linear-gradient(45deg, #f5c400 0 14px, #1a1a1a 14px 28px); box-shadow: 0 4px 14px rgba(0,0,0,0.5); text-align: center; pointer-events: none; }
     .sl-card-sign span { display: inline-block; padding: 6px 14px; background: #f5c400; color: #1a1a1a; font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 0.95rem; letter-spacing: 1px; border-radius: 4px; }
+    .sl-card.locked.sl-final-card { opacity: 0.8; }   /* the 🏁 Final Quiz card (sailcar-final.js): its "your teacher will open it" line stays easy to read */
+    .sl-final-card .sl-card-status { font-size: 0.9rem; line-height: 1.35; }
+    .sl-card.locked.sl-final-card .sl-card-status { color: #e0d6f5; }
     .sl-card.passed { border-color: rgba(64,224,128,0.55); background: rgba(64,224,128,0.06); }
     .sl-card-num { font-family: 'Orbitron', sans-serif; font-size: 0.65rem; letter-spacing: 2px; color: #9080b0; }
     .sl-card-icon { font-size: 2.2rem; margin: 6px 0; }
@@ -371,6 +374,7 @@
 <script src="sailcar-grades-logic.js"></script>
 <script src="sailcar-board.js"></script>
 <script src="sailcar-bracket.js"></script>
+<script src="sailcar-final.js"></script>
 <script>
   firebase.auth().onAuthStateChanged(function (user) {
     if (!user || (user.email || '').split('@')[1] !== ALLOWED_DOMAIN || window.__slStarted) return;

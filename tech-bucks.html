@@ -183,7 +183,7 @@
     t.appendChild(el('strong', null, row.text));
     t.appendChild(el('span', null, row.note));
     li.appendChild(t);
-    li.appendChild(el('span', row.amount == null ? 'pill text' : 'pill', row.amount == null ? '1 to 50' : '+' + row.amount));
+    li.appendChild(el('span', row.amount == null ? 'pill text' : 'pill', row.amount == null ? (row.range || '1 to 50') : '+' + row.amount));
     earn.appendChild(li);
   });
 

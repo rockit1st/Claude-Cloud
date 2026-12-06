@@ -1301,7 +1301,15 @@
         h('span', { text: '📝 Module ' + r.m.num + ' quiz: ' + r.n + ' of ' + r.of + ' answered' }), b]));
     });
     const grid = h('div', { class: 'sl-grid' });
+    // the 🏁 Final Quiz card (sailcar-final.js) goes after the last graded module, before the Design Studio
+    let finalPut = false;
+    function putFinal() {
+      if (finalPut) return;
+      finalPut = true;
+      try { if (window.SailFinal && typeof window.SailFinal.hubCard === 'function') grid.appendChild(window.SailFinal.hubCard()); } catch (e) {}
+    }
     modules.forEach(function (m, i) {
+      if (m.noQuiz) putFinal();
       const open = unlocked(i), rec = progress.get(m.id), passed = progress.passed(m.id);
       const card = h('button', { type: 'button', class: 'sl-card' + (open ? '' : ' locked') + (passed ? ' passed' : '') + (m.closed ? ' closed' : ''), disabled: !open, 'aria-label': 'Module ' + m.num + ': ' + m.title + (m.closed ? ' (under construction)' : open ? '' : ' (locked)') });
       card.appendChild(h('div', { class: 'sl-card-num', text: m.noQuiz ? 'FINAL' : 'MODULE ' + m.num }));
@@ -1317,6 +1325,7 @@
       if (open) card.addEventListener('click', function () { navigate(i, 0, { push: true }); });
       grid.appendChild(card);
     });
+    putFinal();
     $('sl-hub-grid').textContent = '';
     $('sl-hub-grid').appendChild(grid);
     renderSummary();
