@@ -337,6 +337,42 @@
     .mf-tool ul { margin: 10px 0 0 20px; line-height: 1.45; }
     .mf-tool ul[hidden] { display: none; }
     .mf-zone-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    /* tap-to-sort, put-in-order and term cards (mfg-ui.js) */
+    .mf-pool { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 6px; }
+    .mf-pool[hidden] { display: none; }
+    .mf-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 14px; border-radius: 12px; border: 2px solid rgba(122,215,255,0.45); background: rgba(122,215,255,0.08); color: #f0e6ff; font: 600 1.02rem 'Exo 2', sans-serif; text-align: left; cursor: pointer; }
+    .mf-chip:hover { border-color: #7ad7ff; }
+    .mf-chip:focus-visible { outline: 3px solid #00f5ff; outline-offset: 2px; }
+    .mf-chip.on { border-color: #f0c040; background: rgba(240,192,64,0.2); box-shadow: 0 0 0 3px rgba(240,192,64,0.35); }
+    .mf-chip.placed { border-color: rgba(64,224,128,0.6); background: rgba(64,224,128,0.12); cursor: default; min-height: 0; font-size: 0.95rem; }
+    .mf-chip.shake { animation: mf-shake 0.4s; border-color: #ff6060; }
+    @keyframes mf-shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+    @media (prefers-reduced-motion: reduce) { .mf-chip.shake { animation: none; } }
+    .mf-card-ico { font-size: 1.4rem; }
+    .mf-bins { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 10px; }
+    .mf-bin-wrap { display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 14px; border: 2px dashed rgba(180,79,255,0.45); background: rgba(180,79,255,0.05); min-height: 140px; }
+    .mf-bin { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px; border-radius: 10px; border: 1px solid rgba(180,79,255,0.6); background: rgba(180,79,255,0.18); color: #f0e6ff; font: inherit; cursor: pointer; }
+    .mf-bin:hover { background: rgba(180,79,255,0.3); }
+    .mf-bin:focus-visible { outline: 3px solid #00f5ff; outline-offset: 2px; }
+    .mf-bin-head { display: flex; align-items: center; gap: 8px; font-size: 1.08rem; }
+    .mf-bin-ico { font-size: 1.5rem; }
+    .mf-bin-sub { font-size: 0.85rem; color: #c8b8ea; }
+    .mf-bin-list { display: flex; flex-direction: column; gap: 6px; }
+    .mf-order { list-style: decimal; margin: 12px 0 0 30px; display: flex; flex-direction: column; gap: 8px; }
+    .mf-order li.mf-chip { display: list-item; padding-left: 10px; }
+    .mf-order li .mf-card-ico { margin-right: 8px; }
+    .mf-terms { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 14px 0; }
+    .mf-term { padding: 14px; border-radius: 14px; border: 1px solid rgba(180,79,255,0.4); background: rgba(255,255,255,0.04); }
+    .mf-term-ico { font-size: 2.2rem; }
+    .mf-term-word { font-family: 'Orbitron', sans-serif; font-weight: 900; color: #ffc27a; font-size: 1rem; letter-spacing: 1px; margin: 6px 0; }
+    .mf-term-mean { font-size: 1.05rem; line-height: 1.45; font-weight: 600; }
+    .mf-term-ex { margin-top: 8px; font-size: 0.95rem; color: #c8b8ea; line-height: 1.4; }
+    .mf-flow { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin: 16px 0; }
+    .mf-flow-box { display: flex; flex-direction: column; align-items: center; min-width: 120px; padding: 12px; border-radius: 14px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.15); }
+    .mf-flow-box span { font-size: 0.85rem; color: #c8b8ea; }
+    .mf-flow-ico { font-size: 2.4rem; }
+    .mf-flow-arrow { font-size: 1.8rem; color: #ffc27a; }
+    .mf-choices { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
     #sl-loading { text-align: center; color: #9080b0; padding: 50px 0; }
     footer { text-align: center; padding: 30px; color: rgba(144,128,176,0.4); font-size: 0.8rem; border-top: 1px solid rgba(180,79,255,0.1); }
     @media (max-width: 600px) { .sl-step { padding: 16px 12px; } .sl-step-body { font-size: 0.95rem; } }
@@ -375,15 +411,9 @@
 <div class="content">
   <div class="breadcrumb"><a href="index.html">← Hub</a> / Manufacturing Lab</div>
   <div id="sl-loading">Loading your progress…</div>
-  <!-- the hub, top to bottom: progress (+ "continue your quiz"), the Build Guide, the modules -->
+  <!-- the hub, top to bottom: progress (+ "continue your quiz"), the modules. (The Build Guide, mfg-build.html, is linked here later.) -->
   <div id="sl-hub-wrap" style="display:none">
-    <div id="sl-hub"><p id="sl-summary" class="sl-summary" hidden></p><div id="sl-hub-top"></div>
-      <a class="mf-guide-link" href="mfg-build.html">
-        <span class="mf-guide-icon" aria-hidden="true">🛠️</span>
-        <span><strong>Build Guide</strong><br>Step by step: make your own basketball game. Your table can help, but you build your own!</span>
-        <span class="mf-guide-go" aria-hidden="true">→</span>
-      </a>
-      <div id="sl-hub-grid"></div></div>
+    <div id="sl-hub"><p id="sl-summary" class="sl-summary" hidden></p><div id="sl-hub-top"></div><div id="sl-hub-grid"></div></div>
   </div>
   <div id="sl-module" role="region" aria-label="Module"></div>
   <div id="sl-teacher"></div>
@@ -403,12 +433,16 @@
   window.LAB_CONFIG = {
     name: 'Manufacturing Lab', collection: 'mfg_progress', store: 'mfg', bucks: 'mfg_quiz_', stats: 'mfg', classKey: 'mfgClass',
     teacherPage: '', teacherPageName: '', teacherPageText: '', groupsLink: false, answerKey: '', statsPage: '',
-    allDone: 'all done! Now finish your basketball game. 🏀',
-    allDoneQuiz: 'Now finish your basketball game with the Build Guide.'
+    allDone: 'all done! Great work. 🏀',
+    allDoneQuiz: 'Great work, manufacturer!'
   };
 </script>
 <script src="sailcar-core.js"></script>
+<script src="mfg-ui.js"></script>
 <script src="mfg-m1.js"></script>
+<script src="mfg-m2.js"></script>
+<script src="mfg-m3.js"></script>
+<script src="mfg-m4.js"></script>
 <script>
   firebase.auth().onAuthStateChanged(function (user) {
     if (!user || (user.email || '').split('@')[1] !== ALLOWED_DOMAIN || window.__mfStarted) return;
