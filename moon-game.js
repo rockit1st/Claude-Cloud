@@ -68,6 +68,13 @@
     ROCKET_WEIGHT: 30, CRATE_WEIGHT: 6, THRUST_STEP: 12, THRUST_SETTINGS: 6,   // level 4's launch console (weight units, thrust units: just numbers to compare)
     LAUNCH_TIME: 3.0,          // seconds of launch animation
     PTS_CARGO: 60, PTS_SAMPLE: 150,
+    // the lunar rover (level 10): get in with the Action button; you stay in it to the end of the level
+    ROVER_W: 58, ROVER_H: 30,  // its box (wider than the astronaut: its wheels roll over a crack one square wide)
+    ROVER_RUN: 300,            // top speed (the astronaut runs 175)
+    ROVER_ACCEL: 520, ROVER_TURN: 1000, ROVER_FRICTION: 260, ROVER_AIR: 260,   // heavier: speeds up slower and coasts further
+    ROVER_JUMP_V: 400,         // a small hop (about 2.6 squares high) but a long one at top speed
+    ROVER_OXY: 0.35,           // the closed cabin: oxygen drains at this part of the normal rate
+    PTS_ROVER: 50,
     PTS_ROCK: 10, PTS_STOMP: 25, PTS_FACT_RIGHT: 100, PTS_FACT_WRONG: 25, PTS_FINISH: 200, PTS_OXY: 2   // finish bonus = PTS_FINISH + oxygen x PTS_OXY
   };
   var ENEMY_RANGE = 4;           // tiles a dust bot walks each side of where it starts
@@ -76,13 +83,13 @@
   var T = { AIR: 0, SOLID: 1, ONEWAY: 2, HAZARD: 3, CRATE: 4, USED: 5, SPRING: 6, FLAG: 7, DUST: 8, DOOR: 9, PADM: 10, PADA: 11, PADE: 12, PLATEM: 13, PLATEE: 14, BIN: 15, CONSOLE: 16 };
   var CHAR_TILE = { '#': T.SOLID, '-': T.ONEWAY, '^': T.HAZARD, '?': T.CRATE, 'S': T.SPRING, 'C': T.FLAG, '~': T.DUST, 'D': T.DOOR, '1': T.PADM, '2': T.PADA, '3': T.PADE, 'w': T.PLATEM, 'W': T.PLATEE, 'B': T.BIN, 'L': T.CONSOLE };
   var PAD_BODY = {}; PAD_BODY[T.PADM] = 'moon'; PAD_BODY[T.PADA] = 'mars'; PAD_BODY[T.PADE] = 'earth';
-  var OTHER_CHARS = '.PG*obdrkx';                // spawn, goal, rock, canister, bot, devil, rock roller, sample case, cargo crate (they become things, not tiles)
+  var OTHER_CHARS = '.PG*obdrkxR';               // spawn, goal, rock, canister, bot, devil, rock roller, sample case, cargo crate, rover (they become things, not tiles)
   var EPS = 0.001;
   var MAXSTEP = 12;                              // the most a box moves in one go (stops fast things passing through walls)
 
   function parseLevel(level) {
     var rows = level.map, h = rows.length, w = h ? rows[0].length : 0;
-    var p = { w: w, h: h, grid: new Uint8Array(w * h), rocks: [], canisters: [], bots: [], devils: [], rollers: [], cargo: [], cases: [], plates: [], doorCells: [], bins: [], consoles: [], crates: [], flags: [], spawn: null, goal: null, springs: 0 };
+    var p = { w: w, h: h, grid: new Uint8Array(w * h), rocks: [], canisters: [], bots: [], devils: [], rollers: [], cargo: [], cases: [], rovers: [], plates: [], doorCells: [], bins: [], consoles: [], crates: [], flags: [], spawn: null, goal: null, springs: 0 };
     for (var r = 0; r < h; r++) {
       for (var c = 0; c < w; c++) {
         var ch = rows[r].charAt(c), k = CHAR_TILE[ch] || 0;
@@ -94,6 +101,7 @@
         else if (ch === 'r') p.rollers.push({ c: c, r: r });
         else if (ch === 'k') p.cases.push({ c: c, r: r });
         else if (ch === 'x') p.cargo.push({ c: c, r: r });
+        else if (ch === 'R') p.rovers.push({ c: c, r: r });
         else if (ch === 'w' || ch === 'W') p.plates.push({ c: c, r: r, need: ch === 'W' ? 'earth' : 'mars' });
         else if (ch === 'D') p.doorCells.push({ c: c, r: r });
         else if (ch === 'B') p.bins.push({ c: c, r: r });
@@ -136,6 +144,7 @@
       body: level.body, gravity: gravityFor(level.body) * (phys.GRAVITY / MOON_GRAVITY),
       known: opts.known || null,                   // known(id) -> true when the student has already found that fact (a crate then picks one they have not)
       mass: 1, carrying: false, sample: null, delivered: false, doors: [], plates: [], seesaws: [], cargo: [], cargoGot: 0, cargoTotal: 0,
+      rover: null, inRover: false,
       ctx: { kind: '', label: '' }, launchLevel: false, launchT: 0, loaded: 0, pads: 0, grip: 1,
       time: 0, mode: 'play',                       // 'play' | 'question' | 'console' | 'launch' | 'done'
       events: [], oxygen: phys.OXY_MAX, score: 0, lowWarned: false,
@@ -160,6 +169,7 @@
     pl.cargo.forEach(function (x) { sim.cargo.push({ x: x.c * TILE + TILE / 2, y: x.r * TILE + TILE / 2, taken: false }); });
     sim.cargoTotal = sim.cargo.length;
     if (pl.cases.length) { var cs = pl.cases[0]; sim.sample = { x: cs.c * TILE + TILE / 2, y: (cs.r + 1) * TILE - 11, state: 'ground', homeX: cs.c * TILE + TILE / 2, homeY: (cs.r + 1) * TILE - 11 }; }
+    if (pl.rovers.length) { var rv = pl.rovers[0]; sim.rover = { x: rv.c * TILE + (TILE - phys.ROVER_W) / 2, y: (rv.r + 1) * TILE - phys.ROVER_H, facing: 1, spin: 0 }; }
     sim.hasBin = pl.bins.length > 0;
     sim.bins = pl.bins; sim.consoles = pl.consoles;
     sim.launchLevel = pl.consoles.length > 0;
@@ -246,7 +256,9 @@
   function respawn(sim, why) {
     var p = sim.p, ph = sim.phys;
     p.x = sim.checkpoint.x; p.y = sim.checkpoint.y; p.vx = 0; p.vy = 0; p.onGround = false; p.rider = null; p.seesaw = null;
-    if (sim.body !== sim.level.body) { setBody(sim, sim.level.body); ev(sim, 'gravity', { body: sim.body, reset: true }); }   // coming back to a flag always means the level's own gravity p.invuln = ph.INVULN; p.buffer = 0; p.coyote = 0;
+    if (sim.body !== sim.level.body) { setBody(sim, sim.level.body); ev(sim, 'gravity', { body: sim.body, reset: true }); }   // coming back to a flag always means the level's own gravity
+    p.invuln = ph.INVULN; p.buffer = 0; p.coyote = 0;
+    if (sim.inRover) { p.x = sim.checkpoint.x + (ph.PLAYER_W - ph.ROVER_W) / 2; p.y = sim.checkpoint.y + ph.PLAYER_H - ph.ROVER_H; }   // the rover comes back with you
     if (why === 'oxygen') sim.oxygen = ph.OXY_RESPAWN;
     sim.respawns++;
     ev(sim, 'respawn', { why: why });
@@ -324,6 +336,7 @@
       for (i = 0; i < sim.bins.length; i++) { b = sim.bins[i]; if (Math.abs(cx - (b.c * TILE + TILE / 2)) < 44 && Math.abs(cy - (b.r * TILE + TILE / 2)) < 40) { kind = 'bin'; label = 'Put in bin'; } }
       if (kind === 'drop' && !p.onGround) { kind = ''; label = ''; }
     } else if (sim.sample && sim.sample.state === 'ground' && Math.abs(cx - sim.sample.x) < 30 && Math.abs(cy - sim.sample.y) < 34) { kind = 'pickup'; label = 'Pick up case'; }
+    if (!kind && sim.rover && !sim.inRover && Math.abs(cx - (sim.rover.x + p.w / 2 + (sim.phys.ROVER_W - p.w) / 2)) < 40 && Math.abs((p.y + p.h) - (sim.rover.y + sim.phys.ROVER_H)) < 24) { kind = 'rover'; label = 'Get in the rover'; }
     if (!kind) for (i = 0; i < sim.consoles.length; i++) { b = sim.consoles[i]; if (Math.abs(cx - (b.c * TILE + TILE / 2)) < 44 && Math.abs(cy - (b.r * TILE + TILE / 2)) < 40) { kind = 'console'; label = 'Launch console'; } }
     c.kind = kind; c.label = label;
   }
@@ -333,6 +346,15 @@
     else if (k === 'drop') { sim.sample.state = 'ground'; sim.sample.x = p.x + p.w / 2; sim.sample.y = p.y + p.h - 11; sim.carrying = false; sim.mass = 1; ev(sim, 'drop'); }
     else if (k === 'bin') { sim.sample.state = 'bin'; sim.carrying = false; sim.mass = 1; sim.delivered = true; sim.score += sim.phys.PTS_SAMPLE; ev(sim, 'deliver'); }
     else if (k === 'console') { sim.mode = 'console'; ev(sim, 'console'); }
+    else if (k === 'rover') boardRover(sim);
+  }
+  // Get in the rover: the player's box becomes the rover's box, standing where the rover is parked.
+  function boardRover(sim) {
+    var p = sim.p, ph = sim.phys, rv = sim.rover;
+    sim.inRover = true;
+    p.x = rv.x; p.y = rv.y; p.w = ph.ROVER_W; p.h = ph.ROVER_H; p.vx = 0; p.vy = 0; p.facing = 1; p.seesaw = null; p.rider = null;
+    sim.score += ph.PTS_ROVER;
+    ev(sim, 'rover');
   }
 
   // ── the launch console (level 4): thrust (up) must be bigger than weight (down) ──
@@ -368,24 +390,25 @@
     var dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     if (input.jump && !p.jumpPrev) p.buffer = ph.JUMP_BUFFER; else if (p.buffer > 0) p.buffer -= dt;
     p.jumpPrev = !!input.jump;
-    var grounded = p.onGround, grip = 1, mass = sim.mass;
+    var grounded = p.onGround, grip = 1, mass = sim.mass, inR = sim.inRover;
+    var RUN = inR ? ph.ROVER_RUN : ph.MAX_RUN, ACC = inR ? ph.ROVER_ACCEL : ph.ACCEL, TURN = inR ? ph.ROVER_TURN : ph.TURN_ACCEL, FRIC = inR ? ph.ROVER_FRICTION : ph.FRICTION;
     if (grounded && p.seesaw === null) { var gk = kindAt(sim, Math.floor((p.x + p.w / 2) / TILE), Math.floor((p.y + p.h + 1) / TILE)); if (gk === T.DUST) grip = ph.DUST_GRIP; }
     sim.grip = grip;
     if (dir !== 0) {
       var turning = p.vx !== 0 && (p.vx > 0) !== (dir > 0);
       // the same push on more mass gives less speed-up (acceleration = push / mass); a slick gives little grip, so little push too
-      var acc = grounded ? (turning ? ph.TURN_ACCEL : ph.ACCEL) * grip / mass : (turning ? ph.AIR_TURN : ph.AIR_ACCEL);
+      var acc = grounded ? (turning ? TURN : ACC) * grip / mass : (inR ? ph.ROVER_AIR : (turning ? ph.AIR_TURN : ph.AIR_ACCEL));
       p.vx += dir * acc * dt;
-      if (p.vx > ph.MAX_RUN) p.vx = ph.MAX_RUN; else if (p.vx < -ph.MAX_RUN) p.vx = -ph.MAX_RUN;
+      if (p.vx > RUN) p.vx = RUN; else if (p.vx < -RUN) p.vx = -RUN;
       p.facing = dir;
     } else {
-      var fr = (grounded ? ph.FRICTION * grip : ph.AIR_FRICTION) * dt;
+      var fr = (grounded ? FRIC * grip : ph.AIR_FRICTION) * dt;
       if (p.vx > fr) p.vx -= fr; else if (p.vx < -fr) p.vx += fr; else p.vx = 0;
     }
     // ── jump (with coyote time and a buffered press) ──
     if (grounded) p.coyote = ph.COYOTE; else if (p.coyote > 0) p.coyote -= dt;
     if (p.buffer > 0 && p.coyote > 0) {
-      p.vy = -ph.JUMP_V / Math.sqrt(mass); p.onGround = false; p.coyote = 0; p.buffer = 0; p.jumping = true; p.seesaw = null;   // the same leg push lifts more mass less high
+      p.vy = -(inR ? ph.ROVER_JUMP_V : ph.JUMP_V) / Math.sqrt(mass); p.onGround = false; p.coyote = 0; p.buffer = 0; p.jumping = true; p.seesaw = null;   // the same leg push lifts more mass less high
       ev(sim, 'jump');
     }
     var g = sim.gravity * ((p.jumping && p.vy < 0 && !input.jump) ? ph.JUMP_CUT : 1);   // letting go cuts a jump short (springs and stomp bounces are not cut)
@@ -394,7 +417,21 @@
     if (p.vy > ph.MAX_FALL) p.vy = ph.MAX_FALL;
 
     // ── move ──
-    if (moveX(sim, p, p.vx * dt)) p.vx = 0;
+    if (moveX(sim, p, p.vx * dt)) {
+      // the rover climbs a step up to one square high by itself (its big wheels); the astronaut has to jump
+      var climbed = false;
+      if (inR && grounded && p.vx !== 0) {
+        var sy = p.y, sdir = p.vx > 0 ? 1 : -1;
+        for (var lift = 4; lift <= TILE + 4 && !climbed; lift += 4) {
+          p.y = sy - lift;
+          if (boxHitsSolid(sim, p)) break;              // a ceiling: no room to climb
+          p.x += sdir * 3;
+          if (!boxHitsSolid(sim, p)) climbed = true; else p.x -= sdir * 3;
+        }
+        if (!climbed) p.y = sy;
+      }
+      if (!climbed) p.vx = 0;
+    }
     var prevBottom = p.y + p.h;
     var stopped = moveY(sim, p, p.vy * dt);
     p.onGround = false;
@@ -425,6 +462,7 @@
       }
     }
     if (p.invuln > 0) p.invuln -= dt;
+    if (inR) { sim.rover.x = p.x; sim.rover.y = p.y; sim.rover.facing = p.facing; sim.rover.spin += p.vx * dt / 9; }
     if (sim.mode !== 'play') return;               // a crate was bumped: the question is open
 
     // ── springs, checkpoints, hazards, items ──
@@ -467,20 +505,20 @@
     if (sim.mode !== 'play') return;
     var hx0 = Math.floor((p.x + 2) / TILE), hx1 = Math.floor((p.x + p.w - 3) / TILE), hy0 = Math.floor((p.y + 4) / TILE), hy1 = Math.floor((p.y + p.h - 1) / TILE);
     for (var hy = hy0; hy <= hy1; hy++) for (var hx = hx0; hx <= hx1; hx++) {
-      if (kindAt(sim, hx, hy) === T.HAZARD && p.y + p.h > hy * TILE + TILE - 18) hurt(sim, ph.OXY_HURT, hx * TILE + TILE / 2);
+      if (!inR && kindAt(sim, hx, hy) === T.HAZARD && p.y + p.h > hy * TILE + TILE - 18) hurt(sim, ph.OXY_HURT, hx * TILE + TILE / 2);   // the rover's tyres roll over crystals
     }
-    var i, it;
+    var i, it, wx = (p.w - ph.PLAYER_W) / 2;           // in the rover, things are picked up along its whole width
     for (i = 0; i < sim.rocks.length; i++) {
       it = sim.rocks[i];
-      if (!it.taken && Math.abs(it.x - (p.x + p.w / 2)) < 16 && Math.abs(it.y - (p.y + p.h / 2)) < 20) { it.taken = true; sim.rocksGot++; sim.score += ph.PTS_ROCK; ev(sim, 'rock', { x: it.x, y: it.y }); }
+      if (!it.taken && Math.abs(it.x - (p.x + p.w / 2)) < 16 + wx && Math.abs(it.y - (p.y + p.h / 2)) < 20) { it.taken = true; sim.rocksGot++; sim.score += ph.PTS_ROCK; ev(sim, 'rock', { x: it.x, y: it.y }); }
     }
     for (i = 0; i < sim.cargo.length; i++) {
       it = sim.cargo[i];
-      if (!it.taken && Math.abs(it.x - (p.x + p.w / 2)) < 18 && Math.abs(it.y - (p.y + p.h / 2)) < 22) { it.taken = true; sim.cargoGot++; sim.score += 20; ev(sim, 'cargo', { x: it.x, y: it.y }); }
+      if (!it.taken && Math.abs(it.x - (p.x + p.w / 2)) < 18 + wx && Math.abs(it.y - (p.y + p.h / 2)) < 22) { it.taken = true; sim.cargoGot++; sim.score += 20; ev(sim, 'cargo', { x: it.x, y: it.y }); }
     }
     for (i = 0; i < sim.canisters.length; i++) {
       it = sim.canisters[i];
-      if (!it.taken && Math.abs(it.x - (p.x + p.w / 2)) < 18 && Math.abs(it.y - (p.y + p.h / 2)) < 22) {
+      if (!it.taken && Math.abs(it.x - (p.x + p.w / 2)) < 18 + wx && Math.abs(it.y - (p.y + p.h / 2)) < 22) {
         it.taken = true; sim.oxygen = Math.min(ph.OXY_MAX, sim.oxygen + ph.OXY_CANISTER); ev(sim, 'oxygen', { x: it.x, y: it.y });
       }
     }
@@ -490,7 +528,9 @@
     for (i = 0; i < sim.enemies.length; i++) {
       var e = sim.enemies[i];
       if (!e.alive || !overlap(p, e)) continue;
-      if (e.stompable && p.vy > 0 && prevBottom <= e.y + 10) {
+      if (inR && e.stompable) {                      // the rover flattens a bot or a roller it drives into
+        e.alive = false; e.deadT = 0.35; sim.score += ph.PTS_STOMP; ev(sim, 'stomp', { x: e.x, y: e.y });
+      } else if (e.stompable && p.vy > 0 && prevBottom <= e.y + 10) {
         e.alive = false; e.deadT = 0.35;
         p.vy = input.jump ? -ph.STOMP_V_HOLD : -ph.STOMP_V; p.onGround = false; p.jumping = false;
         sim.score += ph.PTS_STOMP; ev(sim, 'stomp', { x: e.x, y: e.y });
@@ -498,7 +538,7 @@
     }
 
     // ── oxygen, falling, the goal ──
-    sim.oxygen -= sim.oxyDrain * dt;
+    sim.oxygen -= sim.oxyDrain * (inR ? ph.ROVER_OXY : 1) * dt;      // the rover's closed cabin saves oxygen
     if (sim.oxygen > ph.OXY_LOW) sim.lowWarned = false;
     else if (!sim.lowWarned && sim.oxygen > 0) { sim.lowWarned = true; ev(sim, 'oxygen-low'); }
     if (p.y > sim.hpx + 48) { sim.falls++; sim.oxygen = Math.max(5, sim.oxygen - ph.OXY_FALL); ev(sim, 'fall'); respawn(sim, 'fall'); }
@@ -547,7 +587,7 @@
     };
     ev(sim, 'goal');
   }
-  function snapshotOf(sim) { return { x: sim.p.x, y: sim.p.y, vx: sim.p.vx, vy: sim.p.vy, onGround: sim.p.onGround, oxygen: sim.oxygen, score: sim.score, mode: sim.mode }; }
+  function snapshotOf(sim) { return { x: sim.p.x, y: sim.p.y, vx: sim.p.vx, vy: sim.p.vy, onGround: sim.p.onGround, oxygen: sim.oxygen, score: sim.score, mode: sim.mode, inRover: sim.inRover }; }
 
   // ── camera: follows with smoothing, clamped to the level ──
   function createCamera() { return { x: 0, y: 0 }; }
@@ -680,6 +720,8 @@
     if ((cnt.k || 0) !== (cnt.B || 0)) bad.push('the sample case k and the bin B must come as a pair (' + (cnt.k || 0) + ' k, ' + (cnt.B || 0) + ' B)');
     if ((cnt.L || 0) > 1) bad.push('at most one launch console L');
     if (cnt.L && !(cnt.x > 0)) bad.push('a launch console needs cargo crates x to load');
+    if ((cnt.R || 0) > 1) bad.push('at most one rover R');
+    if (cnt.R && (cnt.w || cnt.W || cnt.k || cnt.L || (level.seesaws || []).length)) bad.push('a rover level cannot have weight plates, the sample case, the launch console or seesaws');
     if (bad.length) return bad;
 
     var pl = parseLevel(level), H = pl.h, W = pl.w;
@@ -702,17 +744,18 @@
       (level.seesaws || []).forEach(function (s) { for (var q = 0; q < s.w; q++) put(s.x + q, s.y); });
       return g;
     }
-    function model(doorsOpen, massFactor, bodyList) {
+    function model(doorsOpen, massFactor, bodyList, ph) {
+      ph = ph || phys;                                  // the rover checks the same map with its own numbers
       var grid = baseGrid(doorsOpen);
       function k(c, r) { if (c < 0 || c >= W) return T.SOLID; if (r < 0 || r >= H) return T.AIR; return grid[r * W + c]; }
       function solid(c, r) { return isSolidKind(k(c, r)); }
-      function standable(c, r) { return r >= 0 && r < H && !solid(c, r) && (solid(c, r + 1) || k(c, r + 1) === T.ONEWAY) && k(c, r) !== T.HAZARD; }
+      function standable(c, r) { return r >= 0 && r < H && !solid(c, r) && (solid(c, r + 1) || k(c, r + 1) === T.ONEWAY) && (ph.HAZARD_OK || k(c, r) !== T.HAZARD); }   // crystals do not hurt the rover
       var cells = [], at = {};
       for (var r = 0; r < H; r++) for (var c = 0; c < W; c++) if (standable(c, r)) { var cell = { c: c, r: r, i: cells.length }; cells.push(cell); at[c + ',' + r] = cell; }
-      var M = { grid: grid, k: k, solid: solid, cells: cells, at: at, bodies: bodyList, massFactor: massFactor, edges: {} };
-      function reachX(v, g, rise, keep) { var disc = v * v - 2 * g * rise; if (disc < 0) return -1; return phys.MAX_RUN * keep * (v + Math.sqrt(disc)) / g; }
+      var M = { grid: grid, k: k, solid: solid, cells: cells, at: at, bodies: bodyList, massFactor: massFactor, edges: {}, ph: ph };
+      function reachX(v, g, rise, keep) { var disc = v * v - 2 * g * rise; if (disc < 0) return -1; return ph.MAX_RUN * keep * (v + Math.sqrt(disc)) / g; }
       function canHop(a, b, st) {
-        var launch = k(a.c, a.r) === T.SPRING, v = launch ? phys.SPRING_V / Math.sqrt(massFactor) : st.jumpV, g = st.gravity;
+        var launch = k(a.c, a.r) === T.SPRING, v = launch ? ph.SPRING_V / Math.sqrt(massFactor) : st.jumpV, g = st.gravity;
         var rise = (a.r - b.r) * TILE, gap = (Math.abs(a.c - b.c) - 1) * TILE;
         if (rise > (launch ? st.springHeight : st.height) - 10) return false;
         var rx = reachX(v, g, rise - 6, 0.8);
@@ -722,7 +765,7 @@
         return true;
       }
       bodyList.forEach(function (bd) {
-        var st = jumpStats(phys, bd, massFactor), e = [];
+        var st = jumpStats(ph, bd, massFactor), e = [];
         for (var i = 0; i < cells.length; i++) {
           var a = cells[i], list = [];
           for (var j = 0; j < cells.length; j++) {
@@ -761,7 +804,7 @@
       if (rise < 0 || rise > st.height - 4) return false;
       var disc = st.jumpV * st.jumpV - 2 * st.gravity * rise;
       if (disc < 0) return false;
-      var rx = phys.MAX_RUN * 0.8 * (st.jumpV + Math.sqrt(disc)) / st.gravity;
+      var rx = M.ph.MAX_RUN * 0.8 * (st.jumpV + Math.sqrt(disc)) / st.gravity;
       if ((Math.abs(a.c - c) - 1) * TILE > rx + 8) return false;
       var lo = Math.min(a.c, c), hi = Math.max(a.c, c);
       for (var x = lo; x <= hi; x++) if (M.solid(x, r)) return false;
@@ -770,6 +813,7 @@
     function inSet(seen, M, cellsList) { return cellsList.some(function (a) { for (var q = 0; q < M.nb; q++) if (seen[a.i * M.nb + q]) return true; return false; }); }
     function canFinish(M, startNode, goal) { var seen = M.reach([startNode]); for (var key in seen) if (goal[key]) return true; return false; }
 
+    if (pl.rovers.length) return checkRoverLevel();
     var open = model(true, 1, bodies), shut = pl.plates.map(function (pq, i) { return model(i, 1, bodies); });   // shut[i]: doors 0..i-1 open, door i and the ones after it shut
     var spawnCell = open.at[pl.spawn.c + ',' + pl.spawn.r];
     if (!spawnCell) { bad.push('the start P is not standing on something'); return bad; }
@@ -870,6 +914,57 @@
       }
     }
     return bad;
+
+    // ── a rover level: walk to the rover, then drive (you stay in the rover to the end) ──
+    // On foot (the astronaut's numbers) the rover must be reachable, and every place you can walk to must lead back to it.
+    // In the rover (its own speed and hop) the goal must be reachable, and from every place it can get to, still reachable.
+    // Things to collect count if either the astronaut or the rover can touch them. A checkpoint flag you can reach must let the
+    // rover finish from it (after you get in, falling sends you back to the last flag, in the rover).
+    function checkRoverLevel() {
+      var rph = {}; Object.keys(phys).forEach(function (kk) { rph[kk] = phys[kk]; });
+      rph.MAX_RUN = phys.ROVER_RUN; rph.JUMP_V = phys.ROVER_JUMP_V; rph.PLAYER_H = phys.ROVER_H; rph.HAZARD_OK = true;
+      var foot = model(true, 1, bodies), rov = model(true, 1, bodies, rph), RST = {};
+      bodies.forEach(function (b) { RST[b] = jumpStats(rph, b, 1); });
+      var sc = foot.at[pl.spawn.c + ',' + pl.spawn.r];
+      if (!sc) { bad.push('the start P is not standing on something'); return bad; }
+      var rc = pl.rovers[0];
+      if (!foot.at[rc.c + ',' + rc.r] || !rov.at[rc.c + ',' + rc.r]) { bad.push('the rover is not standing on something'); return bad; }
+      var fromSpawnF = foot.reach([foot.nodeOf(pl.spawn.c, pl.spawn.r, level.body)]);
+      var boardSet = {};
+      foot.cells.forEach(function (a) { if (a.r === rc.r && Math.abs(a.c - rc.c) <= 1) for (var q = 0; q < foot.nb; q++) boardSet[a.i * foot.nb + q] = true; });
+      var canBoard = false, kk2;
+      for (kk2 in fromSpawnF) if (boardSet[kk2]) canBoard = true;
+      if (!canBoard) bad.push('the rover cannot be reached on foot');
+      var fromRover = rov.reach([rov.nodeOf(rc.c, rc.r, level.body)]);
+      var footCells = foot.cells.filter(function (a) { return inSet(fromSpawnF, foot, [a]); }), rovCells = rov.cells.filter(function (a) { return inSet(fromRover, rov, [a]); });
+      function touchBoth(c, r) {
+        return footCells.some(function (a) { return touches(foot, a, c, r, STATS[level.body]); }) || rovCells.some(function (a) { return touches(rov, a, c, r, RST[level.body]); });
+      }
+      pl.rocks.forEach(function (x) { if (foot.solid(x.c, x.r)) bad.push('rock inside the ground at ' + x.c + ',' + x.r); else if (!touchBoth(x.c, x.r)) bad.push('rock at ' + x.c + ',' + x.r + ' cannot be reached'); });
+      pl.canisters.forEach(function (x) { if (!touchBoth(x.c, x.r)) bad.push('oxygen canister at ' + x.c + ',' + x.r + ' cannot be reached'); });
+      pl.cargo.forEach(function (x) { if (!touchBoth(x.c, x.r)) bad.push('cargo crate at ' + x.c + ',' + x.r + ' cannot be reached'); });
+      pl.crates.forEach(function (x) {
+        function under(cells, h, st) { return cells.some(function (a) { return Math.abs(a.c - x.c) <= 1 && a.r > x.r && (a.r - x.r) * TILE - h <= st.height - 6; }); }
+        if (foot.solid(x.c, x.r + 1) || !(under(footCells, phys.PLAYER_H, STATS[level.body]) || under(rovCells, phys.ROVER_H, RST[level.body]))) bad.push('crate at ' + x.c + ',' + x.r + ' cannot be bumped from below');
+      });
+      pl.bots.concat(pl.rollers).forEach(function (b) { if (!(foot.solid(b.c, b.r + 1) || foot.k(b.c, b.r + 1) === T.ONEWAY)) bad.push('an enemy at ' + b.c + ',' + b.r + ' is not standing on the ground'); });
+      var goalSet = {}, goalCells = rov.cells.filter(function (a) { return touches(rov, a, pl.goal.c, pl.goal.r, RST[level.body]); });
+      goalCells.forEach(function (a) { for (var q = 0; q < rov.nb; q++) goalSet[a.i * rov.nb + q] = true; });
+      if (!inSet(fromRover, rov, goalCells)) bad.push('the goal cannot be reached in the rover');
+      if (bad.length) return bad;
+      var lostF = 0, exF = null, lostR = 0, exR = null, kk3;
+      for (kk3 in fromSpawnF) if (!canFinish(foot, Number(kk3), boardSet)) { lostF++; if (!exF) exF = foot.cells[Math.floor(Number(kk3) / foot.nb)]; }
+      if (lostF) bad.push('softlock: ' + lostF + ' places on foot cannot get back to the rover (for example ' + exF.c + ',' + exF.r + ')');
+      for (kk3 in fromRover) if (!canFinish(rov, Number(kk3), goalSet)) { lostR++; if (!exR) exR = rov.cells[Math.floor(Number(kk3) / rov.nb)]; }
+      if (lostR) bad.push('softlock: ' + lostR + ' places in the rover cannot reach the goal (for example ' + exR.c + ',' + exR.r + ')');
+      pl.flags.forEach(function (f) {
+        var nf = foot.nodeOf(f.c, f.r, level.body), nr = rov.nodeOf(f.c, f.r, level.body), byFoot = nf >= 0 && fromSpawnF[nf], byRover = nr >= 0 && fromRover[nr];
+        if (!byFoot && !byRover) { bad.push('the checkpoint flag at ' + f.c + ',' + f.r + ' cannot be reached'); return; }
+        if (nr < 0 || !canFinish(rov, nr, goalSet)) bad.push('softlock: in the rover, from the checkpoint at ' + f.c + ',' + f.r + ' the goal cannot be reached');
+        if (byFoot && !canFinish(foot, nf, boardSet)) bad.push('softlock: on foot, from the checkpoint at ' + f.c + ',' + f.r + ' the rover cannot be reached');
+      });
+      return bad;
+    }
   }
 
   // ── the pet that follows the player ──

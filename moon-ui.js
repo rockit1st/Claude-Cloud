@@ -324,6 +324,7 @@
       else if (e.type === 'pickup') { SFX.pick(); flash('You picked up the sample case. Your mass is bigger now.', 2800); }
       else if (e.type === 'drop') { SFX.pick(); flash('You put the case down. Your mass is back to normal.', 2400); }
       else if (e.type === 'deliver') { SFX.fact(); renderer.burst(p.x + 10, p.y, 'spark', 14); flash('Sample delivered! +' + sim.phys.PTS_SAMPLE + ' points.', 2800); }
+      else if (e.type === 'rover') { SFX.door(); renderer.burst(p.x + p.w / 2, p.y + p.h, 'dust', 10); flash('You are driving the lunar rover! It is fast. Its wheels roll over crystals and small bumps. The closed cabin saves oxygen.', 4200); }
       else if (e.type === 'need-sample') flash('The lander needs the sample case first. Put it in the bin.', 3200);
       else if (e.type === 'cargo') { SFX.rock(); renderer.burst(e.x, e.y, 'stomp', 6); say('Cargo crate ' + sim.cargoGot + ' of ' + sim.cargoTotal + '.'); }
       else if (e.type === 'launch') { SFX.launch(); renderer.shake(2.4); say('Three, two, one. Lift off!'); }
@@ -460,7 +461,7 @@
     lines.forEach(function (row) {
       var tr = document.createElement('tr'); tr.appendChild(mk('td', null, row[0])); tr.appendChild(mk('td', null, row[1])); rows.appendChild(tr);
     });
-    txt($('s-sub'), lv.id === 'l4' ? 'Lift off! The rocket is on its way.' : lv.name + ' is done. The lander is ready!');
+    txt($('s-sub'), lv.id === 'l4' ? 'Lift off! The rocket is on its way.' : lv.id === 'l10' ? 'You drove the rover all the way to the lander!' : lv.name + ' is done. The lander is ready!');
     var nb = [];
     if (m.isNew.first) nb.push('First time done! This is your personal best.'); else {
       if (m.isNew.score) nb.push('New best score!'); if (m.isNew.time) nb.push('New best time!'); if (m.isNew.facts) nb.push('More facts than ever!');
