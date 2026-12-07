@@ -492,7 +492,9 @@
         ctx.restore();
       }
       var show = !(p.invuln > 0 && sim.mode === 'play' && Math.floor(p.invuln * 12) % 2 === 0 && p.invuln < 1.1);
-      if (show) {
+      if (sim.rover && !sim.inRover) drawRover(sim.rover.x, sim.rover.y, sim.phys.ROVER_W, sim.phys.ROVER_H, sim.rover.facing, sim.rover.spin, false);
+      if (sim.inRover) { if (show) drawRover(p.x, p.y, p.w, p.h, p.facing, sim.rover.spin, true); }
+      else if (show) {
         var fn = !p.onGround ? (p.vy < 0 ? 'jump' : 'fall') : (Math.abs(p.vx) > 12 ? 'run' + (Math.floor(R.stride || 0) % 4) : 'stand');
         var fr = frames[fn], bobY = (p.onGround && fn === 'stand' && !R.reduced) ? Math.sin(clock * 2.4) * 0.6 : 0;
         ctx.save(); ctx.translate(p.x + p.w / 2, p.y + p.h + bobY);
@@ -517,6 +519,33 @@
       }
       if (flashT > 0) { flashT -= dt; ctx.globalAlpha = Math.min(0.5, flashT * 2); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
     };
+    // the lunar rover: three big wire wheels, a gold-foil body, a dish antenna; the astronaut sits in it when driving
+    function drawRover(x, y, w, h, facing, spin, driver) {
+      ctx.save(); ctx.translate(x + w / 2, y + h);
+      if (facing < 0) ctx.scale(-1, 1);
+      var hw = w / 2;
+      // the antenna mast and dish (at the back)
+      ctx.strokeStyle = '#9aa3b5'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-hw + 8, -20); ctx.lineTo(-hw + 8, -40); ctx.stroke();
+      ctx.fillStyle = '#e8ecf4'; ctx.beginPath(); ctx.ellipse(-hw + 8, -42, 8, 3.5, -0.35, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#7d8699'; ctx.lineWidth = 1; ctx.stroke();
+      if (driver && frames && frames.stand) ctx.drawImage(frames.stand, -FW * 0.42 + 4, -h - FH * 0.62 + 12, FW * 0.84, FH * 0.84);   // the driver, sitting
+      // the body: a frame with gold foil, a front console
+      ctx.fillStyle = '#5b6274'; ctx.fillRect(-hw + 2, -19, w - 4, 4);
+      ctx.fillStyle = '#d9a441'; ctx.fillRect(-hw + 4, -16, w - 8, 7);
+      ctx.fillStyle = '#f2c766'; ctx.fillRect(-hw + 4, -16, w - 8, 2);
+      ctx.fillStyle = '#c9ccd6'; ctx.fillRect(hw - 14, -27, 10, 9);
+      ctx.fillStyle = '#5be0ff'; ctx.fillRect(hw - 12, -25, 6, 3);
+      // fenders and three wheels (the spokes turn as it drives)
+      var wx = [-hw + 10, 0, hw - 10];
+      for (var wi = 0; wi < 3; wi++) {
+        ctx.fillStyle = '#8e97aa'; ctx.beginPath(); ctx.arc(wx[wi], -8, 9.5, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#262a35'; ctx.beginPath(); ctx.arc(wx[wi], -7, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#8a93a6'; ctx.lineWidth = 1.2;
+        for (var sp = 0; sp < 3; sp++) { var a = spin + sp * Math.PI / 3; ctx.beginPath(); ctx.moveTo(wx[wi] - Math.cos(a) * 6, -7 - Math.sin(a) * 6); ctx.lineTo(wx[wi] + Math.cos(a) * 6, -7 + Math.sin(a) * 6); ctx.stroke(); }
+        ctx.fillStyle = '#c9ccd6'; ctx.beginPath(); ctx.arc(wx[wi], -7, 2, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
     R.pet = null; R.stride = 0;
     return R;
   }
