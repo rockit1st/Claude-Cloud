@@ -527,6 +527,23 @@ service cloud.firestore {
              || overrideChange('drag', od, md, ov, mo, o) || overrideChange('friction', od, md, ov, mo, o)
              || overrideChange('mass', od, md, ov, mo, o) || overrideChange('balance', od, md, ov, mo, o);
     }
+    // the same, for the Manufacturing Lab's four modules (mfg_progress)
+    function teacherOverrideMfg(uid) {
+      let d = request.resource.data;
+      let o = resource.data;
+      return signedIn() && resource != null && teachesProgress(uid)
+             && d.diff(o).affectedKeys().hasOnly(['modules', 'overrides'])
+             && d.get('modules', {}) is map && d.get('overrides', {}) is map
+             && o.get('modules', {}) is map && o.get('overrides', {}) is map
+             && d.get('modules', {}).size() <= 12
+             && teacherOverrideOneMfg(d.get('overrides', {}), o.get('overrides', {}), d.get('modules', {}), o);
+    }
+    function teacherOverrideOneMfg(ov, ovOld, mo, o) {
+      let od = ov.diff(ovOld);
+      let md = mo.diff(o.get('modules', {}));
+      return overrideChange('safety', od, md, ov, mo, o) || overrideChange('materials', od, md, ov, mo, o)
+             || overrideChange('processes', od, md, ov, mo, o) || overrideChange('production', od, md, ov, mo, o);
+    }
     // A real hallway run, exactly as the Design Studio logs it: only these
     // fields, under the student's own account, stamped with the server's time.
     // The name on the board is the student's own Google name (the sign-in's
@@ -569,6 +586,20 @@ service cloud.firestore {
       allow update: if isOwner()
                     || (signedIn() && request.auth.uid == uid && validProgress(uid))
                     || teacherOverride(uid);
+      allow delete: if isOwner();
+    }
+    // ── Manufacturing Lab (manufacturing-lab.html) ──
+    // Each student's module progress, saved by the same lab code as sailcar_progress (sailcar-core.js with
+    // LAB_CONFIG.collection = 'mfg_progress'), so the same checks apply. A teacher's "Mark complete" uses
+    // the four Manufacturing module ids.
+    match /mfg_progress/{uid} {
+      allow read: if isOwner() || (signedIn() && request.auth.uid == uid)
+                  || (signedIn() && teachesProgress(uid));
+      allow create: if isOwner()
+                    || (signedIn() && request.auth.uid == uid && validProgress(uid));
+      allow update: if isOwner()
+                    || (signedIn() && request.auth.uid == uid && validProgress(uid))
+                    || teacherOverrideMfg(uid);
       allow delete: if isOwner();
     }
     // A marker that tells the Sail Car Lab these rules are published. Nothing is ever stored here (no
@@ -678,6 +709,8 @@ service cloud.firestore {
     function amountFor(key) {
       return !(key is string) ? -1
            : key.matches('^sailcar_quiz_(forces|thrust|drag|friction|mass|balance)$') ? 10
+           : key.matches('^mfg_quiz_(safety|materials|processes|production)$') ? 10
+           : key.matches('^mfg_perfect_(safety|materials|processes|production)$') ? 5
            : key == 'sailcar_firstrun' ? 5
            : (key.matches('^sailcar_run_[0-9]{8}_[0-9]$') && daySlot(key, 2)) ? 2
            : key == 'altitude_first' ? 10
@@ -693,6 +726,21 @@ service cloud.firestore {
              && get(/databases/$(database)/documents/sailcar_progress/$(uid)).data.get('modules', {}).get(mod, {}).get('passed', false) == true
              && !(mod in get(/databases/$(database)/documents/sailcar_progress/$(uid)).data.get('overrides', {}));
     }
+    // Manufacturing Lab: the module's record in mfg_progress, or {} (none, or a teacher marked it complete:
+    // a module in "overrides" earns no Tech Bucks).
+    function mfgRec(uid, mod) {
+      let p = get(/databases/$(database)/documents/mfg_progress/$(uid)).data;
+      return mod in p.get('overrides', {}) ? {} : p.get('modules', {}).get(mod, {});
+    }
+    // mfg_quiz_<mod>: passed. mfg_perfect_<mod>: passed with 5 of 5 on the FIRST try (the record still shows
+    // one try only, so a retake can never earn it).
+    function mfgProof(uid, key) {
+      let mod = key.split('_')[2];
+      let r = exists(/databases/$(database)/documents/mfg_progress/$(uid)) ? mfgRec(uid, mod) : {};
+      return r.get('passed', false) == true
+             && (key.split('_')[1] != 'perfect'
+                 || (r.get('attempts', 0) == 1 && r.get('best', 0) == 5 && r.get('total', 0) == 5));
+    }
     // The race exists (only the owner makes races), the student played in it, and scored.
     function racePlayed(uid, raceId) {
       return exists(/databases/$(database)/documents/races/$(raceId))
@@ -702,6 +750,7 @@ service cloud.firestore {
     // The record that proves the award, where one can be found from the key.
     function techProof(uid, key) {
       return (!key.matches('^sailcar_quiz_.*') || sailcarPassed(uid, key.split('_')[2]))
+             && (!key.matches('^mfg_(quiz|perfect)_.*') || mfgProof(uid, key))
              && (key != 'rocket_build' || exists(/databases/$(database)/documents/rocket_builds/$(uid)))
              && (!key.matches('^ruler_race_.*') || racePlayed(uid, key.split('_')[2]));
     }

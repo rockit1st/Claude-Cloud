@@ -31,6 +31,7 @@
     collection: 'sailcar_progress',             // Firestore: <collection>/{uid}
     store: 'sailcar',                           // this browser: '<store>-progress-<uid>', '<store>-quiz-…', '<store>-checked-…'
     bucks: 'sailcar_quiz_',                     // Tech Bucks key for a passed module quiz: <bucks><module id>
+    perfect: '',                                // Tech Bucks key for 5 of 5 on the FIRST try: <perfect><module id> ('' = no such bonus)
     stats: '',                                  // quiz-stats module name: <stats><module id> (letters only)
     classKey: 'sailClass',                      // the class the teacher last picked (localStorage)
     teacherPage: 'sailcar-grades.html', teacherPageName: 'Sail Car Teacher page',
@@ -890,6 +891,8 @@
   // back after the teacher undid it. Such a module is kept in the backup with the student's own result only: passed
   // there only if the best score really reached the pass mark.
   let knownOv = {};                                  // the 'overrides' of the last database copy read
+  // all answers right on the very first try (one attempt in the record, best = total = 5)
+  function firstTryPerfect(r) { return !!(r && r.passed && r.attempts === 1 && r.total === QUIZ_SIZE && r.best === QUIZ_SIZE); }
   function genuinePass(r) { return !!(r && r.passed && r.best * QUIZ_SIZE >= r.total * PASS_COUNT); }
   function ownResults(mods) {
     const out = {};
@@ -1021,6 +1024,8 @@
       modules.forEach(function (m) {
         // (a module the teacher marked complete earns nothing: the database refuses that award too)
         if (!m.noQuiz && progress.passed(m.id) && !progress.override(m.id)) window.TechBucks.award(CFG.bucks + m.id, 'Passed the ' + m.title + ' quiz');
+        // the first-try bonus: the record must still show one try only, all answers right (the database checks the same)
+        if (CFG.perfect && !m.noQuiz && !progress.override(m.id) && firstTryPerfect(progress.get(m.id))) window.TechBucks.award(CFG.perfect + m.id, 'Perfect first try: ' + m.title + ' quiz');
       });
     } catch (e) { /* never get in the way of the lab */ }
   }
@@ -1644,6 +1649,8 @@
     if (passedNow) {
       result.className = 'sl-quiz-result pass';
       result.appendChild(h('div', { class: 'sl-quiz-score', text: '🎉 ' + score + ' / ' + total + ' — passed!' }));
+      if (CFG.perfect && firstTryPerfect(progress.get(m.id)) && score === total)
+        result.appendChild(h('div', { class: 'sl-quiz-bonus', text: '⭐ 5 out of 5 on your first try! You earn 5 bonus Tech Bucks.' }));
       const graded = modules.filter(function (x) { return !x.noQuiz; });
       if (!hasNext) {
         result.appendChild(h('div', { class: 'sl-quiz-alldone', text: graded.every(function (x) { return progress.passed(x.id); })
