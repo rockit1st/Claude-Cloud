@@ -14,43 +14,7 @@
 //             The bottom of the map is open: a pit (crater) is just a gap in the ground.
 //   crates  question ids (moon-facts.js), one per '?' in the map, matched in order from left to right (then top to bottom)
 //   crates  a crate can hold one id or a short list of ids (a pool): it gives the first one the student has not found yet
-//   crates  a crate can hold one id or a short list of ids (a pool): it gives the first one the student has not found yet
-//   crates  a crate can hold one id or a short list of ids (a pool): it gives the first one the student has not found yet
-//   crates  a crate can hold one id or a short list of ids (a pool): it gives the first one the student has not found yet
-//   crates  a crate can hold one id or a short list of ids (a pool): it gives the first one the student has not found yet
 //   movers  (optional) moving platforms: { x, y, w, axis: 'x'|'y', range, speed }  x, y, w and range are in tiles (y = the row of the top of the platform)
-//   seesaws (optional) planks that tip: { x, y, w }  in tiles; y = the row of the plank when it is level; the pivot is in the middle
-//   More map characters (levels 2 to 4):
-//             ~  dust slick (ground with very little friction)     k  heavy sample case      B  collection bin (the case goes here)
-//             r  rock roller (rolls along the ground, can be stomped)
-//             1 2 3  gravity pads: Moon, Mars, Earth (stand on one and the gravity changes)
-//             w W  weight plates: w needs Mars or Earth gravity to press, W needs Earth gravity. Each one opens the first door to its right
-//             D  door (a force field that opens when its plate is pressed; plates and doors pair up left to right)
-//             x  cargo crate (a load for the rocket)     L  the launch console (a level with L ends with the launch, not by touching G) (y = the row of the top of the platform)
-//   seesaws (optional) planks that tip: { x, y, w }  in tiles; y = the row of the plank when it is level; the pivot is in the middle
-//   More map characters (levels 2 to 4):
-//             ~  dust slick (ground with very little friction)     k  heavy sample case      B  collection bin (the case goes here)
-//             r  rock roller (rolls along the ground, can be stomped)
-//             1 2 3  gravity pads: Moon, Mars, Earth (stand on one and the gravity changes)
-//             w W  weight plates: w needs Mars or Earth gravity to press, W needs Earth gravity. Each one opens the first door to its right
-//             D  door (a force field that opens when its plate is pressed; plates and doors pair up left to right)
-//             x  cargo crate (a load for the rocket)     L  the launch console (a level with L ends with the launch, not by touching G) (y = the row of the top of the platform)
-//   seesaws (optional) planks that tip: { x, y, w }  in tiles; y = the row of the plank when it is level; the pivot is in the middle
-//   More map characters (levels 2 to 4):
-//             ~  dust slick (ground with very little friction)     k  heavy sample case      B  collection bin (the case goes here)
-//             r  rock roller (rolls along the ground, can be stomped)
-//             1 2 3  gravity pads: Moon, Mars, Earth (stand on one and the gravity changes)
-//             w W  weight plates: w needs Mars or Earth gravity to press, W needs Earth gravity. Each one opens the first door to its right
-//             D  door (a force field that opens when its plate is pressed; plates and doors pair up left to right)
-//             x  cargo crate (a load for the rocket)     L  the launch console (a level with L ends with the launch, not by touching G) (y = the row of the top of the platform)
-//   seesaws (optional) planks that tip: { x, y, w }  in tiles; y = the row of the plank when it is level; the pivot is in the middle
-//   More map characters (levels 2 to 4):
-//             ~  dust slick (ground with very little friction)     k  heavy sample case      B  collection bin (the case goes here)
-//             r  rock roller (rolls along the ground, can be stomped)
-//             1 2 3  gravity pads: Moon, Mars, Earth (stand on one and the gravity changes)
-//             w W  weight plates: w needs Mars or Earth gravity to press, W needs Earth gravity. Each one opens the first door to its right
-//             D  door (a force field that opens when its plate is pressed; plates and doors pair up left to right)
-//             x  cargo crate (a load for the rocket)     L  the launch console (a level with L ends with the launch, not by touching G) (y = the row of the top of the platform)
 //   seesaws (optional) planks that tip: { x, y, w }  in tiles; y = the row of the plank when it is level; the pivot is in the middle
 //   More map characters (levels 2 to 4):
 //             ~  dust slick (ground with very little friction)     k  heavy sample case      B  collection bin (the case goes here)
@@ -60,6 +24,8 @@
 //             D  door (a force field that opens when its plate is pressed; plates and doors pair up left to right)
 //             x  cargo crate (a load for the rocket)     L  the launch console (a level with L ends with the launch, not by touching G)
 //   range   (optional on the map's enemies: see ENEMY_RANGE in moon-game.js)
+//   oxyDrain (optional) oxygen lost per second on this level (default PHYS.OXY_DRAIN). Higher = harder.
+//   Deep craters: a crater with a solid floor inside the map (you can climb out on ledges); a gap down to the bottom row is a pit.
 (function (root) {
   'use strict';
   root.MOON_LEVELS = [
@@ -145,6 +111,66 @@
       ],
       seesaws: [{ x: 13, y: 10, w: 7 }, { x: 37, y: 10, w: 6 }],
       crates: [['balance-point', 'balance-seesaw', 'balance-lander', 'balance-nose'], ['rocket-nose', 'rocket-fins', 'drag-def', 'drag-shape'], ['rocket-propellant', 'rocket-motor', 'rocket-inclinometer'], ['thrust-newton3', 'thrust-heavier', 'thrust-beats-weight']]
+    },
+    {
+      id: 'l5', name: 'Deep Craters', body: 'moon', oxyDrain: 1.8,
+      blurb: 'Drop into deep craters and climb back out. Watch your oxygen!',
+      map: [
+        '........................................................................',
+        '........................................................................',
+        '........................................................................',
+        '........................................................................',
+        '........................................................................',
+        '........................................................................',
+        '................................................**......................',
+        '................................................--......................',
+        '...........................*............................................',
+        '..P.......................*....................C.....................G..',
+        '########............##...####................#####...............#######',
+        '########............##...####................#####............---#######',
+        '########............##...####................#####...............#######',
+        '########........---.##...####............---.#####...............#######',
+        '########............##...####................#####.......---.....#######',
+        '########.?..........##...####....?...........#####......d........#######',
+        '########....---.....##...####........---.....#####....?..........#######',
+        '########............##...####................#####...........---.#######',
+        '########.*^^*.b.....##...####..**^^.b..o.....#####...............#######',
+        '######################...#########################..**.^^^.o.....#######',
+        '######################...###############################################',
+        '######################...###############################################'
+      ],
+      crates: [['moon-gravity', 'moon-fall', 'moon-sixth'], ['forces-gravity', 'forces-unbalanced', 'mass-weight-diff'], ['moon-air', 'drag-space', 'moon-day']]
+    },
+    {
+      id: 'l6', name: 'Mountain Pass', body: 'moon', oxyDrain: 2,
+      blurb: 'Climb two mountains and leap the chasm. Oxygen runs out fast up high!',
+      map: [
+        '................................................................................',
+        '...................................................?............................',
+        '................................................................................',
+        '...............................................d................................',
+        '.......................?..........................*.*...........................',
+        '.................................................#####..........................',
+        '.................................................#####..........................',
+        '......................C........................b.#####..r.......................',
+        '....................#####....................#############......................',
+        '....................#####....................#############......................',
+        '..................*.#####.r................*.#############..*...................',
+        '................#############............~~~~#################..................',
+        '................#############............#####################..................',
+        '.............b*.#############..........o.#####################.*^...............',
+        '............#####################....#############################..............',
+        '............#####################....#############################..............',
+        '..........*.#####################....#############################..............',
+        '........#########################....#############################........?.....',
+        '........#########################....#############################..............',
+        '..P.....#########################....#############################..C..^^....G..',
+        '#################################....###########################################',
+        '#################################....###########################################',
+        '#################################....###########################################',
+        '#################################....###########################################'
+      ],
+      crates: [['thrust-def', 'thrust-newton3', 'forces-push-pull'], ['friction-slick', 'friction-def', 'forces-inertia'], ['rocket-motor', 'thrust-beats-weight', 'moon-rocket-space']]
     }
   ];
 })(typeof window !== 'undefined' ? window : globalThis);
