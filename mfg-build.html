@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Build Guide: Basketball Game | Tech Class Hub</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Exo 2', sans-serif; background: #0a000f; color: #f0e6ff; min-height: 100vh; }
+
+    .topnav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 14px 32px; background: rgba(10,0,15,0.88); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(180,79,255,0.3); }
+    .nav-brand { font-family: 'Orbitron', sans-serif; font-size: 1rem; font-weight: 900; color: #ff2d78; text-decoration: none; letter-spacing: 3px; text-shadow: 0 0 12px rgba(255,45,120,0.7); }
+    .nav-links { display: flex; gap: 6px; flex-wrap: wrap; }
+    .nav-link { text-decoration: none; color: #9080b0; padding: 7px 14px; border-radius: 6px; font-size: 0.82rem; font-weight: 600; letter-spacing: 0.5px; transition: color 0.2s, background 0.2s; border: 1px solid transparent; }
+    .nav-link:hover { color: #fff; background: rgba(180,79,255,0.15); }
+    .nav-link.active { color: #b44fff; background: rgba(180,79,255,0.08); border-color: rgba(180,79,255,0.35); }
+    .nav-user { align-items: center; gap: 10px; }
+    .nav-user-name { font-size: 0.78rem; color: #9080b0; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .signout-btn { background: none; border: 1px solid rgba(255,45,120,0.4); color: #ff2d78; padding: 6px 12px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; font-family: 'Exo 2', sans-serif; }
+    @media (max-width: 700px) { .topnav { padding: 10px 12px; } .nav-link { padding: 5px 8px; font-size: 0.72rem; } .nav-user { display: none !important; } }
+
+    .banner { margin-top: 60px; background: linear-gradient(135deg, #0a000f 0%, #1a0035 50%, #0a000f 100%); padding: 40px 20px 34px; text-align: center; position: relative; border-bottom: 2px solid rgba(180,79,255,0.3); }
+    .banner::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, #b44fff, transparent); box-shadow: 0 0 20px #b44fff; }
+    .banner-icon { font-size: 3rem; margin-bottom: 8px; }
+    .banner-title { font-family: 'Orbitron', sans-serif; font-size: clamp(1.7rem, 5vw, 3rem); font-weight: 900; color: #b44fff; letter-spacing: 4px; text-shadow: 0 0 20px rgba(180,79,255,0.7); }
+    .banner-sub { color: #9080b0; font-size: 0.95rem; margin-top: 8px; letter-spacing: 1px; }
+
+    .content { max-width: 980px; margin: 0 auto; padding: 26px 16px 70px; }
+    .breadcrumb { font-size: 0.8rem; color: #9080b0; margin-bottom: 20px; }
+    .breadcrumb a { color: #9080b0; text-decoration: none; }
+    .breadcrumb a:hover { color: #b44fff; }
+    .sl-muted { color: #9080b0; font-size: 0.85rem; margin-top: 10px; }
+
+
+    footer { text-align: center; padding: 30px; color: rgba(144,128,176,0.4); font-size: 0.8rem; border-top: 1px solid rgba(180,79,255,0.1); }
+    #mb-loading { text-align: center; color: #9080b0; padding: 50px 0; }
+    .mb-progress { margin-bottom: 12px; }
+    .mb-progress-txt { font-weight: 700; margin-bottom: 8px; color: #e0d0ff; }
+    .mb-progress-bar { height: 12px; border-radius: 99px; background: rgba(255,255,255,0.08); overflow: hidden; }
+    .mb-progress-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #ffa040, #40e080); transition: width 0.5s; }
+    .mb-steps { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 16px; }
+    .mb-pill { width: 38px; height: 38px; border-radius: 50%; border: 2px solid rgba(180,79,255,0.45); background: rgba(255,255,255,0.04); color: #e0d0ff; font: 700 0.95rem 'Exo 2', sans-serif; cursor: pointer; }
+    .mb-pill.teach { border-style: dashed; border-color: #f0c040; }
+    .mb-pill.done { background: rgba(64,224,128,0.25); border-color: #40e080; color: #fff; }
+    .mb-pill.on { outline: 3px solid #00f5ff; outline-offset: 2px; }
+    .mb-pill:focus-visible { outline: 3px solid #00f5ff; outline-offset: 2px; }
+    .mb-card { background: rgba(180,79,255,0.06); border: 1px solid rgba(180,79,255,0.3); border-radius: 18px; padding: 22px; }
+    .mb-card.mb-teacher { border-color: #f0c040; background: rgba(240,192,64,0.07); }
+    .mb-title { font-family: 'Orbitron', sans-serif; font-size: clamp(1.1rem, 3.4vw, 1.5rem); color: #ffc27a; letter-spacing: 1px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 14px; outline: none; }
+    .mb-num { display: block; width: 100%; font-size: 0.7rem; color: #9080b0; letter-spacing: 2px; text-transform: uppercase; }
+    .mb-icon { font-size: 1.6rem; }
+    .mb-word { background: rgba(255,111,168,0.07); border-left: 4px solid #ff6fa8; padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; font-size: 1.05rem; }
+    .mb-word-tag { display: block; font-size: 0.75rem; color: #ff9fc4; font-weight: 700; margin-bottom: 2px; }
+    .mb-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+    @media (max-width: 760px) { .mb-cols { grid-template-columns: 1fr; } }
+    .mb-do { margin-left: 24px; font-size: 1.15rem; line-height: 1.55; }
+    .mb-do li { margin-bottom: 8px; padding-left: 4px; }
+    .mb-box { margin-top: 14px; padding: 10px 14px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); }
+    .mb-box ul { margin-left: 20px; line-height: 1.5; }
+    .mb-box-title { font-weight: 800; margin-bottom: 4px; }
+    .mb-safety { border-color: rgba(255,96,96,0.5); background: rgba(255,96,96,0.07); }
+    .mb-tools { border-color: rgba(122,215,255,0.4); }
+    .mb-qc { border-color: rgba(64,224,128,0.5); }
+    .mb-qc-row { display: flex; gap: 10px; align-items: center; padding: 6px 0; font-size: 1.05rem; cursor: pointer; }
+    .mb-qc-row input, .mb-done input { width: 22px; height: 22px; accent-color: #40e080; }
+    .mb-parts { margin-top: 14px; border-collapse: collapse; width: 100%; font-size: 1rem; }
+    .mb-parts th, .mb-parts td { text-align: left; padding: 6px 10px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .mb-parts th { color: #ffc27a; }
+    .mb-part { width: 100%; height: auto; display: block; background: #120826; border-radius: 12px; }
+    .mb-photo { width: 100%; max-height: 440px; object-fit: contain; border-radius: 12px; display: block; margin-top: 10px; background: #000; }
+    .mb-photo-coming { margin-top: 10px; border: 2px dashed rgba(200,184,234,0.4); border-radius: 12px; padding: 34px 10px; text-align: center; color: #9080b0; font-weight: 700; }
+    .mb-stop { text-align: center; font-size: 1.4rem; line-height: 1.4; padding: 20px; border-radius: 14px; background: rgba(255,60,60,0.15); border: 2px solid #ff5050; color: #ffd0d0; }
+    .mb-stop strong { font-family: 'Orbitron', sans-serif; font-size: 1.8rem; color: #ff6060; }
+    .mb-tip { margin-top: 16px; color: #c8b8ea; font-size: 1rem; }
+    .mb-todo { margin-top: 12px; padding: 8px 12px; border-radius: 8px; background: rgba(240,192,64,0.12); color: #ffe08a; font-size: 0.9rem; }
+    .mb-done { display: flex; gap: 10px; align-items: center; margin-top: 16px; padding: 12px 16px; border-radius: 12px; border: 2px solid rgba(64,224,128,0.4); font-weight: 800; font-size: 1.1rem; cursor: pointer; }
+    .mb-done.on { background: rgba(64,224,128,0.15); border-color: #40e080; }
+    .mb-nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 18px; }
+    .mb-btn { font: 700 1rem 'Exo 2', sans-serif; padding: 12px 20px; border-radius: 10px; border: 1px solid rgba(180,79,255,0.5); background: rgba(180,79,255,0.1); color: #f0e6ff; cursor: pointer; text-decoration: none; }
+    .mb-btn.mb-go { margin-left: auto; background: linear-gradient(135deg, #b44fff, #7c3aed); border-color: transparent; }
+    .mb-btn:focus-visible { outline: 3px solid #00f5ff; outline-offset: 2px; }
+  </style>
+<style>html:not(.tt-teacher) .topnav a[href="dashboard.html"]{display:none !important}</style><script>try{if(sessionStorage.getItem("tt-nav-owner")==="1")document.documentElement.classList.add("tt-teacher")}catch(e){}</script>
+</head>
+<body style="visibility:hidden">
+
+<nav class="topnav">
+  <a href="index.html" class="nav-brand">&#9889; TECH CLASS</a>
+  <div class="nav-links">
+    <a href="rockets.html" class="nav-link">&#128640; Rockets</a>
+    <a href="measuring.html" class="nav-link">&#128208; Measuring</a>
+    <a href="sail-car-lab.html" class="nav-link">&#9973; Sail Cars</a>
+    <a href="manufacturing-lab.html" class="nav-link active">🏀 Manufacturing</a>
+    <a href="dashboard.html" class="nav-link">📊 Dashboard</a>
+    <a href="scoreboard.html" class="nav-link">🏆 Leaderboard</a>
+    <a href="classes.html" class="nav-link">👥 Classes</a>
+    <a href="tech-bucks.html" class="nav-link">🪙 Tech Bucks</a>
+    <a href="avatar.html" class="nav-link">🧑‍🚀 Avatar</a>
+    <a href="techclub.html" class="nav-link">🤖 Tech Club</a>
+    <a href="moon-game.html" class="nav-link">🚀 Moon Mission</a>
+  </div>
+  <div class="nav-user" id="nav-user-area" style="display:none">
+    <span class="nav-user-name" id="nav-user-name"></span>
+    <button class="signout-btn" onclick="signOut()">Sign Out</button>
+  </div>
+</nav>
+
+<div class="banner">
+  <div class="banner-icon">🛠️</div>
+  <div class="banner-title">BUILD GUIDE</div>
+  <div class="banner-sub">Your tabletop basketball game, one step at a time</div>
+</div>
+
+<div class="content">
+  <div class="breadcrumb"><a href="index.html">← Hub</a> / <a href="manufacturing-lab.html">Manufacturing Lab</a> / Build Guide</div>
+  <div id="mb-loading">Loading…</div>
+  <div id="mb-root"></div>
+</div>
+
+<footer>Technology Class &copy; 2025</footer>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="auth.js"></script>
+<script src="teacher-role.js"></script>
+<script src="mfg-build.js"></script>
+<script>
+  firebase.auth().onAuthStateChanged(function (user) {
+    if (!user || (user.email || '').split('@')[1] !== ALLOWED_DOMAIN || window.__mbStarted) return;
+    window.__mbStarted = true;
+    var email = String(user.email || '').toLowerCase();
+    var role = window.TeacherRole && typeof window.TeacherRole.check === 'function'
+      ? Promise.resolve(window.TeacherRole.check(firebase.firestore(), user)).catch(function () { return { isTeacher: email === NAV_OWNER }; })
+      : Promise.resolve({ isTeacher: email === NAV_OWNER });
+    role.then(function (r) { MfgBuild.start(user, !!(r && r.isTeacher)); });
+  });
+</script>
+</body>
+</html>

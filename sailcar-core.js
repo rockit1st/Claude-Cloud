@@ -22,6 +22,25 @@
   'use strict';
 
   const TEACHER_EMAIL = 'ncapellini@hhh.k12.ny.us';
+  // Which lab this page is. The Sail Car Lab is the default; another lab that reuses this shell (the Manufacturing Lab,
+  // manufacturing-lab.html) sets window.LAB_CONFIG before this file loads. Every name below that is saved somewhere
+  // (database collection, this browser's storage keys, Tech Bucks keys, quiz-stats ids) comes from here, so two labs
+  // never share or overwrite each other's progress.
+  const CFG = Object.assign({
+    name: 'Sail Car Lab',                       // in messages: "has not opened the Sail Car Lab yet"
+    collection: 'sailcar_progress',             // Firestore: <collection>/{uid}
+    store: 'sailcar',                           // this browser: '<store>-progress-<uid>', '<store>-quiz-…', '<store>-checked-…'
+    bucks: 'sailcar_quiz_',                     // Tech Bucks key for a passed module quiz: <bucks><module id>
+    perfect: '',                                // Tech Bucks key for 5 of 5 on the FIRST try: <perfect><module id> ('' = no such bonus)
+    stats: '',                                  // quiz-stats module name: <stats><module id> (letters only)
+    classKey: 'sailClass',                      // the class the teacher last picked (localStorage)
+    teacherPage: 'sailcar-grades.html', teacherPageName: 'Sail Car Teacher page',
+    teacherPageText: '🏁 Sail Car Teacher page: groups, race day, grades and Race Results (only you see the grades)',
+    groupsLink: true,                           // the hub's "👥 Groups" line for teachers
+    answerKey: 'sailcar-answer-key.html', statsPage: 'sailcar-quiz-stats.html',
+    allDone: 'all done! Now build your car with your group. 🏁',
+    allDoneQuiz: 'Now build your car with your group.'
+  }, window.LAB_CONFIG || {});
   const HINT_AFTER = 2;                          // hints start on the try after this many tries that did not pass
   const QUIZ_SIZE = 5, PASS_COUNT = 4;              // 4 of 5 (80%) unlocks the next module
   // The version of the quiz questions, for the owner's "Quiz stats" page (quizstats/{uid}_{module}_v{QUIZ_VER}).
@@ -872,6 +891,8 @@
   // back after the teacher undid it. Such a module is kept in the backup with the student's own result only: passed
   // there only if the best score really reached the pass mark.
   let knownOv = {};                                  // the 'overrides' of the last database copy read
+  // all answers right on the very first try (one attempt in the record, best = total = 5)
+  function firstTryPerfect(r) { return !!(r && r.passed && r.attempts === 1 && r.total === QUIZ_SIZE && r.best === QUIZ_SIZE); }
   function genuinePass(r) { return !!(r && r.passed && r.best * QUIZ_SIZE >= r.total * PASS_COUNT); }
   function ownResults(mods) {
     const out = {};
@@ -950,7 +971,7 @@
   // the same records a moment earlier, that looks the same: those attempts count once instead of twice.
   // A pass is never lost: passes are also kept in local.modules.)
   function upload(u, ids) {                 // ids: the class ids to store, or null to leave 'classIds' alone
-    const db = firebase.firestore(), ref = db.collection('sailcar_progress').doc(u.uid);
+    const db = firebase.firestore(), ref = db.collection(CFG.collection).doc(u.uid);
     let server = null, out = null, id = null;
     const tx = db.runTransaction(function (t) {
       return t.get(ref).then(function (snap) {
@@ -1002,7 +1023,9 @@
       if (!window.TechBucks || typeof window.TechBucks.award !== 'function') return;
       modules.forEach(function (m) {
         // (a module the teacher marked complete earns nothing: the database refuses that award too)
-        if (!m.noQuiz && progress.passed(m.id) && !progress.override(m.id)) window.TechBucks.award('sailcar_quiz_' + m.id, 'Passed the ' + m.title + ' quiz');
+        if (!m.noQuiz && progress.passed(m.id) && !progress.override(m.id)) window.TechBucks.award(CFG.bucks + m.id, 'Passed the ' + m.title + ' quiz');
+        // the first-try bonus: the record must still show one try only, all answers right (the database checks the same)
+        if (CFG.perfect && !m.noQuiz && !progress.override(m.id) && firstTryPerfect(progress.get(m.id))) window.TechBucks.award(CFG.perfect + m.id, 'Perfect first try: ' + m.title + ' quiz');
       });
     } catch (e) { /* never get in the way of the lab */ }
   }
@@ -1019,7 +1042,7 @@
     clearTimeout(retryTimer); retryTimer = null;
     if (!u || typeof firebase === 'undefined' || !firebase.firestore) return Promise.resolve(false);
     return Promise.resolve().then(function () {       // (a throw anywhere below becomes a failed try, never an exception)
-      return withLock('sailcar-progress-' + u.uid, function () {
+      return withLock(CFG.store + '-progress-' + u.uid, function () {
         return (idsDenied ? Promise.resolve(null) : enrolledIds(u)).then(function (ids) {
           return withTimeout(upload(u, ids), 30000).catch(function (err) {
             if (ids && err && err.code === 'permission-denied') {   // the database does not know 'classIds' yet: save without it
@@ -1043,7 +1066,7 @@
       if (progress.user !== u) return false;
       failures++;
       progress.mode = 'local';
-      console.warn('Sail Car Lab: progress kept on this device for now (' + ((err && (err.code || err.name)) || err) + '); trying again soon.');
+      console.warn(CFG.name + ': progress kept on this device for now (' + ((err && (err.code || err.name)) || err) + '); trying again soon.');
       retryTimer = setTimeout(sync, RETRY_S[Math.min(failures, RETRY_S.length) - 1] * 1000);
       changed();
       return false;
@@ -1064,7 +1087,7 @@
     user: null, mode: 'loading', data: { modules: {} },
     lastSync: Promise.resolve(false),
     onChange: null,                        // called when the passes or the cloud/device mode change
-    key: function () { return 'sailcar-progress-' + (progress.user ? progress.user.uid : 'anon'); },
+    key: function () { return CFG.store + '-progress-' + (progress.user ? progress.user.uid : 'anon'); },
     // Resolves once the database copy is in (or after 10 s on a very slow network: then this
     // device's copy is shown and the database copy arrives through onChange).
     load: function (user) {
@@ -1127,7 +1150,7 @@
   // checked, when the module is passed, when it is older than 12 hours or when the module's questions changed.
   // Every storage call is wrapped: private mode or a full disk just leaves the in-memory draft (state.quizDraft) in charge.
   const DRAFT_MAX_AGE = 12 * 60 * 60 * 1000;
-  function draftKey(id) { return 'sailcar-quiz-' + (progress.user && progress.user.uid ? progress.user.uid : 'anon') + '-' + id; }
+  function draftKey(id) { return CFG.store + '-quiz-' + (progress.user && progress.user.uid ? progress.user.uid : 'anon') + '-' + id; }
   function qHash(q) {
     const str = [q.q].concat(q.options || [], [q.answer]).join('\u0001');
     let x = 5381;
@@ -1180,7 +1203,7 @@
   // from them to the quiz (Back to my quiz, or the browser Back button). Any other screen (the hub, another module, the lesson
   // read the normal way, a reload of the quiz), "Try again", or 12 hours drops them, so a new try always draws new questions.
   const checkedMem = {};
-  function checkedKey(id) { return 'sailcar-checked-' + (progress.user && progress.user.uid ? progress.user.uid : 'anon') + '-' + id; }
+  function checkedKey(id) { return CFG.store + '-checked-' + (progress.user && progress.user.uid ? progress.user.uid : 'anon') + '-' + id; }
   function saveChecked(m, qs, score, passed) {
     const rec = { v: 1, t: Date.now(), score: score, passed: !!passed, qs: qs.map(function (x) { return { i: x.idx, h: x.hash, o: x.order.slice(), p: x.picked }; }) };
     checkedMem[checkedKey(m.id)] = rec;
@@ -1277,13 +1300,13 @@
     const hub = $('sl-hub-top');
     hub.textContent = '';
     // teachers: one clear way to the Sail Car Teacher page (groups, race day, grades, Race Results)
-    if (state.isTeacher) hub.appendChild(h('a', { class: 'sl-tbar', href: 'sailcar-grades.html', text: '👩‍🏫 Sail Car Teacher page →' }));
+    if (state.isTeacher && CFG.teacherPage) hub.appendChild(h('a', { class: 'sl-tbar', href: CFG.teacherPage, text: '👩‍🏫 ' + CFG.teacherPageName + ' →' }));
     // groups are changed in one place only: the Groups tab of that page
-    if (state.isTeacher) hub.appendChild(h('p', { class: 'sl-tgline' }, [h('a', { href: 'sailcar-grades.html#groups', text: '👥 Groups: make and change them on the Sail Car Teacher page' })]));
+    if (state.isTeacher && CFG.groupsLink) hub.appendChild(h('p', { class: 'sl-tgline' }, [h('a', { href: CFG.teacherPage + '#groups', text: '👥 Groups: make and change them on the ' + CFG.teacherPageName })]));
     const counts = hubCounts(), graded = counts.graded, doneN = counts.doneN;
     const studioOpen = modules.some(function (m) { return m.noQuiz && !m.closed; });   // the Design Studio may be closed for now
     hub.appendChild(h('div', { class: 'sl-progress' }, [
-      h('div', { class: 'sl-progress-txt', text: state.isTeacher ? 'Teacher view: every module is open so you can preview it.' : doneN + ' of ' + graded.length + ' modules passed' + (doneN === graded.length ? (studioOpen ? ' — the Design Studio is open! 🏁' : ' — all done! Now build your car with your group. 🏁') : '') }),
+      h('div', { class: 'sl-progress-txt', text: state.isTeacher ? 'Teacher view: every module is open so you can preview it.' : doneN + ' of ' + graded.length + ' modules passed' + (doneN === graded.length ? (studioOpen ? ' — the Design Studio is open! 🏁' : ' — ' + CFG.allDone) : '') }),
       h('div', { class: 'sl-progress-bar' }, [h('div', { class: 'sl-progress-fill', style: 'width:' + (graded.length ? doneN / graded.length * 100 : 0) + '%' })])
     ]));
     if (progress.mode === 'local' && !state.isTeacher) ui.note(hub, 'warn', '⚠️ We can’t reach the class database right now. Your progress is saved on <strong>this device only</strong> for now. It will upload to your class account by itself later. Until then, keep using this device.');
@@ -1626,10 +1649,12 @@
     if (passedNow) {
       result.className = 'sl-quiz-result pass';
       result.appendChild(h('div', { class: 'sl-quiz-score', text: '🎉 ' + score + ' / ' + total + ' — passed!' }));
+      if (CFG.perfect && firstTryPerfect(progress.get(m.id)) && score === total)
+        result.appendChild(h('div', { class: 'sl-quiz-bonus', text: '⭐ 5 out of 5 on your first try! You earn 5 bonus Tech Bucks.' }));
       const graded = modules.filter(function (x) { return !x.noQuiz; });
       if (!hasNext) {
         result.appendChild(h('div', { class: 'sl-quiz-alldone', text: graded.every(function (x) { return progress.passed(x.id); })
-          ? 'All ' + graded.length + ' modules done! Now build your car with your group.'
+          ? 'All ' + graded.length + ' modules done! ' + CFG.allDoneQuiz
           : 'Well done! Go back to the lab to finish the other modules.' }));
         result.appendChild(h('button', { type: 'button', class: 'sl-btn sl-btn-go', text: '← Back to the lab', onclick: function () { navigate(null, 0, { push: true }); } }));
       }
@@ -1685,13 +1710,14 @@
     try {
       if (state.isTeacher || !progress.user || !progress.user.uid || typeof firebase === 'undefined' || !firebase.firestore) return;
       const uid = progress.user.uid, FV = firebase.firestore.FieldValue;
-      const data = { uid: uid, mod: m.id, ver: QUIZ_VER, updatedAt: FV.serverTimestamp() };
+      const mod = CFG.stats + m.id;
+      const data = { uid: uid, mod: mod, ver: QUIZ_VER, updatedAt: FV.serverTimestamp() };
       qs.forEach(function (item) {
         if (!(item.idx >= 0 && item.idx <= 9)) return;
         data['s' + item.idx] = FV.increment(1);
         if (item.picked !== item.q.answer) data['m' + item.idx] = FV.increment(1);
       });
-      const p = firebase.firestore().collection('quizstats').doc(uid + '_' + m.id + '_v' + QUIZ_VER).set(data, { merge: true });
+      const p = firebase.firestore().collection('quizstats').doc(uid + '_' + mod + '_v' + QUIZ_VER).set(data, { merge: true });
       if (p && typeof p.then === 'function') p.then(null, function () {});
     } catch (e) {}
   }
@@ -1802,10 +1828,10 @@
     box.style.display = 'block';
     box.textContent = '';
     box.appendChild(h('h2', { class: 'sl-teacher-title', text: '👩‍🏫 Class progress' }));
-    box.appendChild(h('p', {}, [h('a', { href: 'sailcar-answer-key.html', text: '📝 Answer key for the module questions (printable)' })]));
-    box.appendChild(h('p', {}, [h('a', { href: 'sailcar-grades.html', text: '🏁 Sail Car Teacher page: groups, race day, grades and Race Results (only you see the grades)' })]));
+    if (CFG.answerKey) box.appendChild(h('p', {}, [h('a', { href: CFG.answerKey, text: '📝 Answer key for the module questions (printable)' })]));
+    if (CFG.teacherPage) box.appendChild(h('p', {}, [h('a', { href: CFG.teacherPage, text: CFG.teacherPageText })]));
     // the owner alone sees how often each question is missed (sailcar-quiz-stats.html sends everyone else back here)
-    if (state.role.isOwner) box.appendChild(h('p', {}, [h('a', { href: 'sailcar-quiz-stats.html', text: '📊 Quiz stats: which questions are missed most' })]));
+    if (state.role.isOwner && CFG.statsPage) box.appendChild(h('p', {}, [h('a', { href: CFG.statsPage, text: '📊 Quiz stats: which questions are missed most' })]));
     const sel = h('select', { id: 'sl-class', 'aria-label': 'Class' }, [h('option', { value: '', text: 'Loading classes…' })]);
     const status = h('div');                       // a problem loading the classes stays visible here
     const actNote = h('p', { class: 'sl-act-note', role: 'status', 'aria-live': 'polite' });   // what the last "Mark complete" did
@@ -1824,11 +1850,11 @@
     }
     // one student's progress: { doc } (a missing doc is "not started"), { denied } or { failed }
     function readProgress(uid) {
-      return db.collection('sailcar_progress').doc(uid).get({ source: 'server' }).then(function (d) {
+      return db.collection(CFG.collection).doc(uid).get({ source: 'server' }).then(function (d) {
         return { doc: d.exists ? d.data() : null };
       }, function (err) { return err && err.code === 'permission-denied' ? { denied: true } : { failed: true }; });
     }
-    sel.addEventListener('change', function () { try { localStorage.setItem('sailClass', sel.value); } catch (e) {} showClass(sel.value); });
+    sel.addEventListener('change', function () { try { localStorage.setItem(CFG.classKey, sel.value); } catch (e) {} showClass(sel.value); });
 
     // ── "Mark complete (by teacher)": lets a student move on without passing the quiz ──
     // A transaction reads the student's progress doc and changes only that module's record and its entry in
@@ -1842,7 +1868,7 @@
       return db.collection('sailcar_rules_probe').doc('v1').get({ source: 'server' }).then(function () { rulesOk = true; });
     }
     function saveOverride(uid, m, mark) {
-      const ref = db.collection('sailcar_progress').doc(uid);
+      const ref = db.collection(CFG.collection).doc(uid);
       return rulesReady().then(function () { return db.runTransaction(function (t) {
         return t.get(ref).then(function (snap) {
           if (!snap.exists) throw { code: 'no-doc' };
@@ -1868,7 +1894,7 @@
       const code = err && err.code;
       if (code === 'permission-denied') return 'Could not ' + (mark ? 'mark it' : 'undo it') + '. The new rules may not be published yet.';
       if (code === 'already') return 'Nothing changed: this module was already ' + (mark ? 'passed or marked' : 'unmarked') + ' when you checked. The table is refreshed.';
-      if (code === 'no-doc') return 'Could not ' + (mark ? 'mark it' : 'undo it') + ': this student has not opened the Sail Car Lab yet.';
+      if (code === 'no-doc') return 'Could not ' + (mark ? 'mark it' : 'undo it') + ': this student has not opened the ' + CFG.name + ' yet.';
       return 'Could not ' + (mark ? 'mark it' : 'undo it') + ' — check Wi-Fi and try again.';
     }
     let pop = null;
@@ -1919,7 +1945,7 @@
           say(mark ? who + ': ' + m.title + ' marked complete. They can open the next module the next time they open the lab.' : who + ': teacher completion of ' + m.title + ' undone.');
           showClass(classId);
         }, function (err) {
-          console.warn('Sail Car Lab: teacher completion not saved (' + ((err && err.code) || err) + ')');
+          console.warn(CFG.name + ': teacher completion not saved (' + ((err && err.code) || err) + ')');
           say(failText(err, mark), true);
           if (err && err.code === 'already') showClass(classId);
         });
@@ -1939,13 +1965,13 @@
           if (!classes.length) { sel.appendChild(h('option', { value: '', text: 'No classes yet — create one on the Classes page' })); return; }
           classes.forEach(function (c) { sel.appendChild(h('option', { value: c.id, text: c.name })); });
           // the class the teacher last picked here or on the Sail Car Teacher page (localStorage 'sailClass')
-          let want = ''; try { want = localStorage.getItem('sailClass') || ''; } catch (e) {}
+          let want = ''; try { want = localStorage.getItem(CFG.classKey) || ''; } catch (e) {}
           if (!classes.some(function (c) { return c.id === want; })) want = classes[0].id;
           sel.value = want;
           showClass(want);
         }).catch(function (err) {
           if (run !== loads) return;
-          console.warn('Sail Car Lab: class progress not loaded (' + ((err && err.code) || err) + ')');
+          console.warn(CFG.name + ': class progress not loaded (' + ((err && err.code) || err) + ')');
           sel.textContent = '';
           sel.appendChild(h('option', { value: '', text: 'Couldn’t load your classes' }));
           status.textContent = '';
@@ -2005,7 +2031,7 @@
         t.appendChild(tb);
         table.appendChild(t);
         table.appendChild(h('p', { class: 'sl-muted', text: '✓ = passed · ✓T = marked complete by a teacher · 3/5 = best score so far (not passed yet) · · = not started. Tap a cell to mark a module complete for that student, or to undo it.' +
-          (anyDenied ? ' A student’s progress shows up here after they open the Sail Car Lab once.' : '') }));
+          (anyDenied ? ' A student’s progress shows up here after they open the ' + CFG.name + ' once.' : '') }));
         if (anyFailed) retryNote(table, '? = couldn’t load that student — check Wi-Fi and tap Retry.', function () { showClass(classId); });
       }).catch(function (err) {
         if (mine !== ticket) return;

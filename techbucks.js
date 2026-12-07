@@ -48,6 +48,7 @@
 
   // ── what can be earned ──
   var QUIZ_MODULES = ['forces', 'thrust', 'drag', 'friction', 'mass', 'balance'];
+  var MFG_MODULES = ['safety', 'materials', 'processes', 'production'];   // Manufacturing Lab
   var SLOTS = {                                  // repeatable awards: name -> { amount, max a day }
     sailcar_run:     { amount: 2, max: 2 },
     altitude_launch: { amount: 2, max: 3 }
@@ -60,6 +61,8 @@
   // "How to earn" list. The two run rows are hidden while the Design Studio, where runs are logged, is closed.
   var TABLE = [
     { icon: '🧠', text: 'Pass a Sail Car Lab quiz', amount: 10, note: 'Once for each of the 6 modules' },
+    { icon: '🏀', text: 'Pass a Manufacturing Lab quiz', amount: 10, note: 'Once for each of the 4 modules' },
+    { icon: '⭐', text: 'Get 5 out of 5 on a Manufacturing Lab quiz on your first try', amount: 5, note: 'A bonus on top of the 10. First try only' },
     { icon: '⛵', text: 'Log your first real Sail Car run', amount: 5, note: 'Just one time', hidden: true },
     { icon: '📏', text: 'Log another real Sail Car run', amount: 2, note: 'Up to 2 a day', hidden: true },
     { icon: '🚀', text: 'Save your first launch in the Altitude Calculator', amount: 10, note: 'Just one time. It must not be waiting for a teacher check' },
@@ -80,6 +83,8 @@
     if (typeof key !== 'string') return -1;
     var m;
     if ((m = /^sailcar_quiz_([a-z]+)$/.exec(key))) return QUIZ_MODULES.indexOf(m[1]) >= 0 ? 10 : -1;
+    if ((m = /^mfg_quiz_([a-z]+)$/.exec(key))) return MFG_MODULES.indexOf(m[1]) >= 0 ? 10 : -1;
+    if ((m = /^mfg_perfect_([a-z]+)$/.exec(key))) return MFG_MODULES.indexOf(m[1]) >= 0 ? 5 : -1;
     if (Object.prototype.hasOwnProperty.call(FIXED, key)) return FIXED[key];
     if ((m = /^(sailcar_run|altitude_launch)_(\d{8})_(\d)$/.exec(key))) {
       var s = SLOTS[m[1]], n = Number(m[3]);
