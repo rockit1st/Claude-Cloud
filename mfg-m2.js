@@ -16,6 +16,7 @@
     icon: '🏭',
     blurb: 'How do materials become the things you use every day?',
     minutes: 10,
+    closed: window.MFG_LOCKED === true,        // locked for students (teachers can still open it): see manufacturing-lab.html
     steps: [
       {
         title: 'Manufacturing makes products',

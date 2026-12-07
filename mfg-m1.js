@@ -293,6 +293,7 @@
     icon: '🥽',
     blurb: 'You will use real tools to build your game. Let’s review how to stay safe.',
     minutes: 10,
+    closed: window.MFG_LOCKED === true,        // locked for students (teachers can still open it): see manufacturing-lab.html
     steps: [
       {
         title: 'Our shop safety rules',

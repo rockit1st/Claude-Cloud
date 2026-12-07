@@ -432,6 +432,9 @@
 <script src="student-classes.js"></script>
 <script>
   // This page reuses the Sail Car Lab's shell (sailcar-core.js) with its own names, so the two labs never share progress.
+  // LOCK: true = students see the 4 modules as "under construction" and cannot open them; you (teachers) still can.
+  // Change to false to open the unit to students.
+  window.MFG_LOCKED = true;
   window.LAB_CONFIG = {
     name: 'Manufacturing Lab', collection: 'mfg_progress', store: 'mfg', bucks: 'mfg_quiz_', perfect: 'mfg_perfect_', stats: 'mfg', classKey: 'mfgClass',
     teacherPage: '', teacherPageName: '', teacherPageText: '', groupsLink: false, answerKey: '', statsPage: '',

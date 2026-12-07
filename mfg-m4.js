@@ -16,6 +16,7 @@
     icon: '📦',
     blurb: 'One cake, 100 key chains or millions of phones? Three ways to make products.',
     minutes: 12,
+    closed: window.MFG_LOCKED === true,        // locked for students (teachers can still open it): see manufacturing-lab.html
     steps: [
       {
         title: 'Three ways to make products',
