@@ -16,6 +16,7 @@
     icon: '⚙️',
     blurb: 'From tree to lumber to basketball game: the two kinds of processes.',
     minutes: 15,
+    closed: window.MFG_LOCKED === true,        // locked for students (teachers can still open it): see manufacturing-lab.html
     steps: [
       {
         title: 'Primary process: tree to lumber',
