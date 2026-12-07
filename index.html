@@ -100,7 +100,7 @@
 
     /* ── Topics / Cards ── */
     .topics { padding: 80px 20px; max-width: 1000px; margin: 0 auto; }
-    .topics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+    .topics-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
     @media(max-width: 700px) { .topics-grid { grid-template-columns: 1fr; } }
 
     .topic-card {
@@ -112,12 +112,14 @@
     .topic-card:hover { transform: translateY(-10px); }
     .topic-card.pink:hover { box-shadow: 0 20px 60px rgba(255,45,120,0.35); border-color: rgba(255,45,120,0.5); }
     .topic-card.cyan:hover { box-shadow: 0 20px 60px rgba(0,245,255,0.25); border-color: rgba(0,245,255,0.4); }
+    .topic-card.orange:hover { box-shadow: 0 20px 60px rgba(255,140,40,0.35); border-color: rgba(255,140,40,0.5); }
     .topic-card.purple:hover { box-shadow: 0 20px 60px rgba(180,79,255,0.35); border-color: rgba(180,79,255,0.5); }
 
     .card-icon { font-size: 3.5rem; margin-bottom: 20px; }
     .card-title { font-family: 'Orbitron', sans-serif; font-size: 1.2rem; font-weight: 900; margin: 0 0 16px; letter-spacing: 3px; }
     .card-title.pink { color: #ff2d78; text-shadow: 0 0 15px rgba(255,45,120,0.6); }
     .card-title.cyan { color: #00f5ff; text-shadow: 0 0 15px rgba(0,245,255,0.6); }
+    .card-title.orange { color: #ff9a3c; text-shadow: 0 0 15px rgba(255,140,40,0.6); }
     .card-title.purple { color: #b44fff; text-shadow: 0 0 15px rgba(180,79,255,0.6); }
     .card-desc { font-size: 0.9rem; color: #9080b0; line-height: 1.7; margin-bottom: 28px; }
 
@@ -132,6 +134,8 @@
     .enter-btn.pink:hover { box-shadow: 0 0 35px rgba(255,45,120,0.8), 0 0 70px rgba(255,45,120,0.3); }
     .enter-btn.cyan { background: #00c8d4; color: #0a000f; box-shadow: 0 0 20px rgba(0,245,255,0.4); }
     .enter-btn.cyan:hover { box-shadow: 0 0 35px rgba(0,245,255,0.7), 0 0 70px rgba(0,245,255,0.3); }
+    .enter-btn.orange { background: #ff8c28; color: #0a000f; box-shadow: 0 0 20px rgba(255,140,40,0.5); }
+    .enter-btn.orange:hover { box-shadow: 0 0 35px rgba(255,140,40,0.8), 0 0 70px rgba(255,140,40,0.3); }
     .enter-btn.purple { background: #b44fff; color: #fff; box-shadow: 0 0 20px rgba(180,79,255,0.5); }
     .enter-btn.purple:hover { box-shadow: 0 0 35px rgba(180,79,255,0.8), 0 0 70px rgba(180,79,255,0.3); }
 
@@ -201,6 +205,12 @@
       <h2 class="card-title purple">SAIL CARS</h2>
       <p class="card-desc">Short modules and quizzes about wind and forces. Then build a car with your group and race it!</p>
       <a href="sail-car-lab.html" class="enter-btn purple">ENTER</a>
+    </div>
+    <div class="topic-card orange" onclick="location.href='manufacturing-lab.html'">
+      <div class="card-icon">🏀</div>
+      <h2 class="card-title orange">MANUFACTURING</h2>
+      <p class="card-desc">Short modules and quizzes about tools, materials and how products are made. Then build your own tabletop basketball game!</p>
+      <a href="manufacturing-lab.html" class="enter-btn orange">ENTER</a>
     </div>
   </div>
 </section>
