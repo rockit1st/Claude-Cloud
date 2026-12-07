@@ -49,7 +49,7 @@
     INVULN: 1.3,               // seconds you cannot be hurt again
     PLAYER_W: 20, PLAYER_H: 28,
     OXY_MAX: 100,
-    OXY_DRAIN: 1.0,            // oxygen lost every second (slow: a full tank lasts a bit under two minutes)
+    OXY_DRAIN: 1.5,            // oxygen lost every second (a full tank lasts about a minute); a level can set its own (oxyDrain)
     OXY_CANISTER: 25,
     OXY_CORRECT: 30,           // a right answer
     OXY_HURT: 15,              // an enemy or crystal
@@ -139,6 +139,7 @@
       ctx: { kind: '', label: '' }, launchLevel: false, launchT: 0, loaded: 0, pads: 0, grip: 1,
       time: 0, mode: 'play',                       // 'play' | 'question' | 'console' | 'launch' | 'done'
       events: [], oxygen: phys.OXY_MAX, score: 0, lowWarned: false,
+      oxyDrain: typeof level.oxyDrain === 'number' && level.oxyDrain > 0 ? level.oxyDrain : phys.OXY_DRAIN,
       rocks: [], canisters: [], crates: pl.crates, flags: pl.flags.map(function (f) { return { c: f.c, r: f.r, on: false }; }),
       rocksTotal: pl.rocks.length, rocksGot: 0, factsFound: 0, factsRight: 0, cratesTotal: pl.crates.length,
       enemies: [], movers: [], pending: null, result: null, falls: 0, respawns: 0,
@@ -497,7 +498,7 @@
     }
 
     // ── oxygen, falling, the goal ──
-    sim.oxygen -= ph.OXY_DRAIN * dt;
+    sim.oxygen -= sim.oxyDrain * dt;
     if (sim.oxygen > ph.OXY_LOW) sim.lowWarned = false;
     else if (!sim.lowWarned && sim.oxygen > 0) { sim.lowWarned = true; ev(sim, 'oxygen-low'); }
     if (p.y > sim.hpx + 48) { sim.falls++; sim.oxygen = Math.max(5, sim.oxygen - ph.OXY_FALL); ev(sim, 'fall'); respawn(sim, 'fall'); }
@@ -615,7 +616,7 @@
       },
       addFact: function (id, right) { if (typeof id !== 'string') return; var o = data.facts[id]; data.facts[id] = { right: !!(right || (o && o.right)), at: (o && o.at) || Date.now() }; save(); },
       facts: function () { return data.facts; },
-      markComplete: function () { data.done = true; save(); },          // all four missions finished
+      markComplete: function () { data.done = true; save(); },          // the last mission finished
       isComplete: function () { return data.done === true; },
       getMute: function () { return data.mute === true; },
       setMute: function (m) { data.mute = !!m; save(); }

@@ -106,6 +106,12 @@
     tr.top1 td { background: rgba(240,192,64,0.1); }
     .copybox { margin-top: 10px; display: none; }
     .copybox textarea { width: 100%; min-height: 150px; padding: 8px; border-radius: 8px; border: 1px solid rgba(180,79,255,0.45); background: var(--field); color: var(--fg); font-family: monospace; font-size: 0.85rem; }
+    .farbox { margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,209,102,0.45); background: rgba(255,209,102,0.07); line-height: 1.5; }
+    .farbox:empty { display: none; }
+    .farbox .btn { margin-top: 8px; }
+    .farbox .msg { margin-top: 6px; font-weight: 700; }
+    .farbox .msg.err { color: #ff6b8a; }
+    .paid { margin-left: 6px; color: #ffd166; font-weight: 800; white-space: nowrap; }
     .foot { margin-top: 26px; color: var(--muted); font-size: 0.85rem; line-height: 1.5; }
 
     /* Groups tab: the live group editor (sailcar-groups-teacher.js) */
@@ -316,6 +322,7 @@
           <p class="muted">Press Ctrl+C (or Cmd+C) to copy this, then paste it into your gradebook.</p>
           <textarea id="copytext" readonly aria-label="Grades to copy"></textarea>
         </div>
+        <div class="farbox no-print" id="farbox"></div>
         <div id="students"></div>
         <p class="foot">Points come from the formula above. Students never see points.</p>
       </section>
@@ -926,13 +933,95 @@ function refreshDerived() {
         gc.appendChild(document.createTextNode(r.group));
         if (r.also.length) gc.appendChild(el('span', 'also', 'Also in ' + r.also.join(', ') + ' (not counted)'));
       } else gc.appendChild(el('span', 'none', 'No group'));
-      cell(tr, 'num', r.ft == null ? '' : G.ftText(r.ft) + ' ft', 'Best');
+      var bc = cell(tr, 'num', r.ft == null ? '' : G.ftText(r.ft) + ' ft', 'Best');
+      if (farPaid(cur)[r.uid]) bc.appendChild(el('span', 'paid', '🪙 +' + FAR_BUCKS));
       cell(tr, 'num big', G.pointsText(r.ft), 'Points');
       tb.appendChild(tr);
     });
     table.appendChild(tb); st.appendChild(table);
   }
   renderPreview();
+  renderFar();
+}
+
+// ── Tech Bucks for a car that went 50 ft or more ──
+// Each student whose best counted distance is 50 ft or more (the same rule as the 5 bonus points) gets 10 Tech Bucks,
+// once: a teacher bonus (techbucks/{uid}_bonus_sail50ft, see validBonus in firestore.rules) with this class, written
+// together with the student's running total, the same way the Classes page gives a bonus. The fixed key means a
+// student can never get it twice, even from two classes or two tabs. The teacher presses the button; nothing is paid
+// by itself, so a typo in a run box never pays anyone.
+var FAR_KEY = 'bonus_sail50ft', FAR_BUCKS = 10, FAR_FT = 50;
+var farState = {};   // classId -> { paid: { uid: true }, loaded, off, busy, msg, err }
+function farPaid(id) { return (farState[id] && farState[id].paid) || {}; }
+function isFar(ft) { return ft != null && Math.round(ft * 100) / 100 >= FAR_FT; }
+function loadFar(id) {
+  var f = farState[id] = farState[id] || { paid: {} };
+  if (f.loading) return;
+  f.loading = true;
+  db.collection('techbucks').where('classId', '==', id).where('key', '==', FAR_KEY).get().then(function (snap) {
+    snap.docs.forEach(function (d) { var u = (d.data() || {}).uid; if (u) f.paid[u] = true; });
+    f.loaded = true; f.loading = false; if (cur === id) refreshDerived();
+  }, function () { f.off = true; f.loading = false; if (cur === id) renderFar(); });
+}
+function payFar(id, uids) {
+  var fv = firebase.firestore.FieldValue, reason = 'Sail car went ' + FAR_FT + ' ft or more!', i = 0;
+  function fill(batch, uid, coupled) {
+    var data = { uid: uid, key: FAR_KEY, amount: FAR_BUCKS, kind: 'bonus', reason: reason, classId: id, by: me, createdAt: fv.serverTimestamp() };
+    if (coupled) data.counted = true;
+    batch.set(db.collection('techbucks').doc(uid + '_' + FAR_KEY), data);
+    if (coupled) batch.set(db.collection('techbucks_totals').doc(uid),
+      { uid: uid, earned: fv.increment(FAR_BUCKS), spent: fv.increment(0), last: uid + '_' + FAR_KEY, updatedAt: fv.serverTimestamp() }, { merge: true });
+  }
+  // one student per batch: a student who already has it (another tab, another class) fails alone and is skipped
+  function one(uid) {
+    var b1 = db.batch(); fill(b1, uid, true);
+    return b1.commit().catch(function (e) {
+      if (!(e && e.code === 'permission-denied')) throw e;
+      var b2 = db.batch(); fill(b2, uid, false);               // the older rules: the plain bonus, counted later
+      return b2.commit();
+    }).then(function () { return 'ok'; }, function (e) { if (e && e.code === 'permission-denied') return 'skip'; throw e; });
+  }
+  var paid = 0, skipped = 0;
+  function next() {
+    if (i >= uids.length) return Promise.resolve({ paid: paid, skipped: skipped });
+    var uid = uids[i++];
+    return one(uid).then(function (r) { if (r === 'ok') { paid++; farPaid(id)[uid] = true; } else skipped++; return next(); });
+  }
+  return next();
+}
+function renderFar() {
+  var box = $('farbox'), c = D[cur]; if (!box) return;
+  box.textContent = '';
+  if (!c || !c.roster.length) return;
+  var f = farState[cur] = farState[cur] || { paid: {} };
+  if (!f.loaded && !f.off) loadFar(cur);
+  var rows = G.studentRows(c.groups, c.roster, liveFirst(c)).filter(function (r) { return isFar(r.ft); });
+  var paidRows = rows.filter(function (r) { return f.paid[r.uid]; }), todo = rows.filter(function (r) { return !f.paid[r.uid]; });
+  box.appendChild(el('div', '', '🪙 ' + FAR_BUCKS + ' Tech Bucks for every student whose car went ' + FAR_FT + ' ft or more. Each student can get it once.'));
+  var line = rows.length ? rows.length + (rows.length === 1 ? ' student is' : ' students are') + ' at ' + FAR_FT + ' ft or more. ' +
+    (f.loaded ? paidRows.length + ' already got it.' : '') : 'No one is at ' + FAR_FT + ' ft yet.';
+  box.appendChild(el('div', 'muted', line));
+  if (f.off) { box.appendChild(el('div', 'msg err', 'Could not check who already got it. Reload the page and try again.')); return; }
+  if (f.loaded && todo.length) {
+    var btn = el('button', 'btn', f.busy ? 'Giving…' : 'Give ' + FAR_BUCKS + ' Tech Bucks to ' + (todo.length === 1 ? todo[0].name : 'these ' + todo.length + ' students'));
+    btn.type = 'button'; btn.disabled = !!f.busy;
+    if (todo.length > 1) btn.title = todo.map(function (r) { return r.name; }).join(', ');
+    btn.addEventListener('click', function () {
+      var id = cur, names = todo.map(function (r) { return r.name; });
+      if (!confirm('Give ' + FAR_BUCKS + ' Tech Bucks to:\n\n' + names.join('\n') + '\n\nfor going ' + FAR_FT + ' ft or more?')) return;
+      f.busy = true; f.msg = ''; f.err = false; renderFar();
+      payFar(id, todo.map(function (r) { return r.uid; })).then(function (r) {
+        f.busy = false; f.msg = 'Done: ' + r.paid + ' student' + (r.paid === 1 ? '' : 's') + ' got ' + FAR_BUCKS + ' Tech Bucks.' + (r.skipped ? ' ' + r.skipped + ' already had it.' : '');
+        if (r.skipped) { f.loaded = false; loadFar(id); }
+        if (cur === id) refreshDerived();
+      }, function () {
+        f.busy = false; f.err = true; f.msg = 'Some could not be given. Check the Wi-Fi and press the button again (no one gets it twice).';
+        if (cur === id) refreshDerived();
+      });
+    });
+    box.appendChild(btn);
+  }
+  if (f.msg) box.appendChild(el('div', 'msg' + (f.err ? ' err' : ''), f.msg));
 }
 
 // "What students see": the student card from the lab (SailBoard.card), built from what this page would post.
