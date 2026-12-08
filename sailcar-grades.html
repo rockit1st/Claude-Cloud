@@ -226,6 +226,28 @@
     body.light-mode .theme-toggle { background: rgba(255,255,255,0.92); }
     footer { text-align: center; padding: 30px; color: rgba(144,128,176,0.5); font-size: 0.8rem; border-top: 1px solid rgba(180,79,255,0.1); }
 
+    /* Module grade tab (sailcar-modgrade.js) */
+    .mg-set { padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(180,79,255,0.35); background: var(--panel); margin-bottom: 14px; }
+    .mg-picks { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 12px; }
+    .mg-pick { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; cursor: pointer; }
+    .mg-pick input { width: 20px; height: 20px; accent-color: #b44fff; }
+    .mg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .mg-num { width: 76px; min-height: 36px; padding: 4px 8px; border-radius: 8px; border: 1px solid rgba(180,79,255,0.45); background: var(--btn); color: var(--fg); font: inherit; }
+    .mg-rule { margin: 10px 0 4px; }
+    .mg-note { min-height: 1.3em; font-weight: 700; }
+    .mg-note.good { color: #39d98a; } .mg-note.bad { color: #ff7a7a; }
+    .mg-printrule { display: none; }
+    .mg-table th.mg-mod { text-align: center; width: 64px; }
+    .mg-cell { text-align: center; font-weight: 800; }
+    .mg-c5 { color: #39d98a; } .mg-c4 { color: #ffc94d; } .mg-c0 { color: var(--soft); font-weight: 600; }
+    body.light-mode .mg-c5 { color: #0f8a4f; } body.light-mode .mg-c4 { color: #9a6700; }
+    .mg-grade { font-weight: 900; font-size: 1.1rem; }
+    .mg-was { display: block; font-size: 0.78rem; font-weight: 600; color: var(--soft); }
+    .mg-own { color: #b44fff; }
+    .mg-edit { white-space: nowrap; }
+    .mg-undo { margin-left: 6px; min-height: 36px; padding: 4px 10px; }
+    @media print { .mg-printrule { display: block; } }
+    @media (max-width: 760px) { .mg-table td.mg-cell { display: inline-block; width: auto; margin: 0 14px 4px 0; text-align: left; } .mg-table td.mg-grade { margin-top: 4px; } }
     @media print {
       body { background: #fff !important; color: #000 !important; visibility: visible; }
       .topnav, .banner, .toolbar, .theme-toggle, footer, .breadcrumb, .no-print, .publish, .fqt-pub, .copybox, .status, .tabs, #sc-tnav { display: none !important; }
@@ -291,6 +313,7 @@
         <button type="button" class="tab" role="tab" id="tab-results" data-tab="results" aria-controls="panel-results"><span aria-hidden="true">🏁 </span>Race Results</button>
         <button type="button" class="tab" role="tab" id="tab-bracket" data-tab="bracket" aria-controls="panel-bracket"><span aria-hidden="true">🏆 </span>Bracket</button>
         <button type="button" class="tab" role="tab" id="tab-final" data-tab="final" aria-controls="panel-final"><span aria-hidden="true">📝 </span>Final quiz</button>
+        <button type="button" class="tab" role="tab" id="tab-modgrade" data-tab="modgrade" aria-controls="panel-modgrade"><span aria-hidden="true">🎯 </span>Module grade</button>
       </div>
 
       <section class="tabpanel" role="tabpanel" id="panel-groups" aria-labelledby="tab-groups" tabindex="0">
@@ -342,6 +365,10 @@
         <div id="bracket"><div class="state">Loading the bracket…</div></div>
       </section>
 
+      <section class="tabpanel" role="tabpanel" id="panel-modgrade" aria-labelledby="tab-modgrade" tabindex="0" hidden>
+        <div id="modgrade"><div class="state">Loading…</div></div>
+      </section>
+
       <section class="tabpanel" role="tabpanel" id="panel-final" aria-labelledby="tab-final" tabindex="0" hidden>
         <div id="final"><div class="state">Loading the final quiz…</div></div>
       </section>
@@ -366,11 +393,12 @@
 <script src="sailcar-bracket-teacher.js"></script>
 <script src="sailcar-final-key.js"></script>
 <script src="sailcar-final-teacher.js"></script>
+<script src="sailcar-modgrade.js"></script>
 <script>
 (function(){const btn=document.getElementById('theme-toggle'),body=document.body;function apply(light){body.classList.toggle('light-mode',light);btn.textContent=light?'🌙':'☀️';btn.title=light?'Switch to dark mode':'Switch to light mode';}let l=false;try{l=localStorage.getItem('theme')==='light';}catch(e){}apply(l);btn.addEventListener('click',()=>{const light=!body.classList.contains('light-mode');apply(light);try{localStorage.setItem('theme',light?'light':'dark');}catch(e){}});})();
 
 var G = window.SailGrades;
-var db, me = '', myUid = '', started = false, ed = null, bt = null, ft = null;
+var db, me = '', myUid = '', started = false, ed = null, bt = null, ft = null, mg = null;
 var classes = [];            // [{ id, name }]
 var D = {};                  // classId -> { groups, roster:[{uid,name}], published, loaded, exists, teams }
 var cur = '';                // the class on screen
@@ -1063,6 +1091,7 @@ function showClass(id) {
   if (ed) ed.setClass(id, D[id].roster);     // the Groups tab: the live group editor (sailcar-groups-teacher.js)
   if (bt) bt.setClass(id);                   // the Bracket tab (sailcar-bracket-teacher.js)
   if (ft) ft.setClass(id);                   // the Final quiz tab (sailcar-final-teacher.js)
+  if (mg) mg.setClass(id);                   // the Module grade tab (sailcar-modgrade.js)
 }
 
 // ── publish switch ──
@@ -1090,8 +1119,8 @@ $('copy').addEventListener('click', function () {
   else fallback();
 });
 
-// ── tabs (the open one is kept in the URL hash: #groups #progress #raceday #grades #results #bracket #final) ──
-var TABS = ['groups', 'progress', 'raceday', 'grades', 'results', 'bracket', 'final'];
+// ── tabs (the open one is kept in the URL hash: #groups #progress #raceday #grades #results #bracket #final #modgrade) ──
+var TABS = ['groups', 'progress', 'raceday', 'grades', 'results', 'bracket', 'final', 'modgrade'];
 function tabFromHash() { var h = String(location.hash || '').replace(/^#/, ''); return TABS.indexOf(h) >= 0 ? h : ''; }
 function showTab(name, focus) {
   if (TABS.indexOf(name) < 0) name = 'groups';
@@ -1104,6 +1133,7 @@ function showTab(name, focus) {
   if (focus) $('tab-' + name).focus();
   if (name === 'bracket' && bt) bt.draw();
   if (name === 'final' && ft) ft.draw();
+  if (name === 'modgrade' && mg) mg.draw();
 }
 TABS.forEach(function (t, i) {
   var b = $('tab-' + t);
@@ -1171,6 +1201,7 @@ function load() {
       if (!ed && window.SailGroupsTeacher) ed = window.SailGroupsTeacher.mount($('sl-tgroups'), { db: db, uid: myUid, classes: classes, onTeams: onTeams });
       if (!bt && window.SailBracketTeacher && window.SailBracket) bt = window.SailBracketTeacher.mount($('bracket'), { db: db, me: me, classes: classes, groupsOf: bracketGroups });
       if (!ft && window.SailFinalTeacher) ft = window.SailFinalTeacher.mount($('final'), { db: db, me: me, classes: classes, rosterOf: function (id) { return D[id] ? D[id].roster : []; } });
+      if (!mg && window.SailModGrade) mg = window.SailModGrade.mount($('modgrade'), { db: db, me: me, classes: classes, rosterOf: function (id) { return D[id] ? D[id].roster : []; } });
       setStatus('', ''); cur = ''; showClass(want);
     });
   }).catch(function (err) {
