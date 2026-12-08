@@ -1,0 +1,232 @@
+// The "🎯 Module grade" tab of the Sail Car Teacher page (sailcar-grades.html): a quiz grade out of 100 from the
+// Sail Car Lab module quizzes.
+//
+// THE RULE (the teacher sets it for each class; saved in sailcar_modgrade/{classId}):
+//   modules: the modules that count (default 1 to 5). Each one is worth an equal share of 100 (5 modules = 20 each).
+//   A module quiz with 5/5 (the best try counts) earns its whole share. A 4/5 earns `partial` percent of it
+//   (default 75: 15 of 20). Less than 4/5, or not done, earns 0. A module the teacher marked complete on the Sail
+//   Car Lab page counts as 5/5. The grade is rounded to a whole number.
+//   grades: { uid: number 0..100 } a grade the teacher typed for one student; it takes the place of the worked-out one.
+//
+// The students' quiz records are read one at a time from sailcar_progress/{uid} (the teacher may read the
+// progress of a student in their class). Students never see this tab or their grade here.
+//   var mg = SailModGrade.mount(box, { db, me, classes: [{id, name}], rosterOf: function (classId) -> [{uid, name}] });
+//   mg.setClass(classId)   the page's class picker changed
+//   mg.draw()              redraw (the tab was opened)
+(function (root) {
+  var MODULES = [
+    { id: 'forces', n: 1, title: 'Forces & Motion' }, { id: 'thrust', n: 2, title: 'Thrust' }, { id: 'drag', n: 3, title: 'Drag' },
+    { id: 'friction', n: 4, title: 'Friction' }, { id: 'mass', n: 5, title: 'Mass & Inertia' }, { id: 'balance', n: 6, title: 'Balance' }
+  ];
+  var IDS = MODULES.map(function (m) { return m.id; });
+  var DEFAULTS = { modules: ['forces', 'thrust', 'drag', 'friction', 'mass'], partial: 75 };
+  var MAX_GRADES = 60;
+
+  // ── the pure logic (node can run it too) ──
+  function cleanSettings(d) {
+    d = d || {};
+    var mods = Array.isArray(d.modules) ? IDS.filter(function (id) { return d.modules.indexOf(id) >= 0; }) : DEFAULTS.modules.slice();
+    if (!mods.length) mods = DEFAULTS.modules.slice();
+    var p = typeof d.partial === 'number' && isFinite(d.partial) ? Math.max(0, Math.min(100, Math.round(d.partial))) : DEFAULTS.partial;
+    var g = {};
+    if (d.grades && typeof d.grades === 'object') Object.keys(d.grades).forEach(function (u) { var v = cleanGrade(d.grades[u]); if (v != null) g[u] = v; });
+    return { modules: mods, partial: p, grades: g };
+  }
+  function cleanGrade(v) { return typeof v === 'number' && isFinite(v) && v >= 0 && v <= 100 ? Math.round(v * 10) / 10 : null; }
+  // what a teacher typed in a grade box: { blank } | { grade } | { bad }
+  function parseGrade(text) {
+    var t = String(text == null ? '' : text).trim().replace(',', '.');
+    if (t === '') return { blank: true };
+    if (!/^(\d+(\.\d*)?|\.\d+)$/.test(t)) return { bad: true };
+    var v = cleanGrade(parseFloat(t));
+    return v == null ? { bad: true } : { grade: v };
+  }
+  // one module quiz: 'perfect' (5/5 or marked complete) | 'four' (4/5) | 'low' (tried, under 4/5) | 'none'
+  function status(rec, marked) {
+    if (marked && rec && rec.passed) return 'marked';
+    if (!rec || !(rec.attempts > 0)) return 'none';
+    var best = Number(rec.best) || 0, total = Number(rec.total) || 5;
+    if (best >= total && total >= 5) return 'perfect';
+    if (best * 5 >= total * 4) return 'four';
+    return 'low';
+  }
+  function worth(st, partial) { return st === 'perfect' || st === 'marked' ? 1 : st === 'four' ? partial / 100 : 0; }
+  // progress: the sailcar_progress doc's data (or null). -> { cells: {id: status}, grade, perfect: count }
+  function gradeOf(progress, settings) {
+    var mods = (progress && progress.modules) || {}, ov = (progress && progress.overrides) || {}, cells = {}, sum = 0, perfect = 0;
+    settings.modules.forEach(function (id) {
+      var st = status(mods[id], !!ov[id]); cells[id] = st; sum += worth(st, settings.partial);
+      if (st === 'perfect' || st === 'marked') perfect++;
+    });
+    return { cells: cells, perfect: perfect, grade: Math.round(sum * 100 / settings.modules.length) };
+  }
+  function share(settings) { return 100 / settings.modules.length; }
+  function shareText(x) { return String(Math.round(x * 10) / 10); }
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function btn(cls, text, fn) { var b = el('button', 'btn ' + (cls || ''), text); b.type = 'button'; b.addEventListener('click', fn); return b; }
+
+  function mount(box, opts) {
+    var db = opts.db, me = opts.me, rosterOf = opts.rosterOf || function () { return []; };
+    var cur = '', S = {}, P = {}, loadedSet = {}, deniedSet = {}, progLoaded = {}, saveTimer = null, saving = false, again = false, note = { kind: '', text: '' };
+    var drafts = {};      // uid -> text in a grade box that is not a valid grade yet
+
+    function setClass(id) {
+      if (id === cur) return;
+      cur = id; drafts = {};
+      if (!loadedSet[id]) loadClass(id);
+      if (!progLoaded[id]) loadProgress(id);
+      draw();
+    }
+    function loadClass(id) {
+      loadedSet[id] = 'loading';
+      db.collection('sailcar_modgrade').doc(id).get().then(function (d) {
+        S[id] = cleanSettings(d.exists ? d.data() : null); loadedSet[id] = true; if (id === cur) draw();
+      }, function (err) {
+        console.warn('Module grade settings not loaded (' + ((err && err.code) || err) + ')');
+        loadedSet[id] = false; if (err && err.code === 'permission-denied') deniedSet[id] = true; if (id === cur) draw();
+      });
+    }
+    // every student's progress, one read each (a student who has not started has no doc: that is not an error)
+    function loadProgress(id) {
+      progLoaded[id] = 'loading';
+      var list = rosterOf(id) || [];
+      Promise.all(list.map(function (s) {
+        return db.collection('sailcar_progress').doc(s.uid).get().then(function (d) { P[s.uid] = d.exists ? d.data() : null; },
+          function () { if (!(s.uid in P)) P[s.uid] = null; });
+      })).then(function () { progLoaded[id] = true; if (id === cur) draw(); });
+    }
+
+    function tell(kind, text) { note = { kind: kind, text: text }; var n = box.querySelector('#mg-note'); if (n) { n.className = 'mg-note' + (kind ? ' ' + kind : ''); n.textContent = text; } }
+    function changed() { tell('', 'Saving…'); clearTimeout(saveTimer); saveTimer = setTimeout(save, 600); }
+    function save() {
+      if (saving) { again = true; return; }
+      var id = cur, s = S[id]; if (!s) return;
+      saving = true;
+      db.collection('sailcar_modgrade').doc(id).set({ classId: id, teacherEmail: me, updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        modules: s.modules.slice(), partial: s.partial, grades: s.grades }).then(function () {
+        saving = false; if (again) { again = false; save(); } else tell('good', 'Saved');
+      }, function (err) {
+        saving = false; again = false;
+        console.warn('Module grade not saved (' + ((err && err.code) || err) + ')');
+        tell('bad', err && err.code === 'permission-denied' ? 'Could not save (the new rules may not be published yet).' : 'Could not save. Check the Wi-Fi.');
+        var n = box.querySelector('#mg-note'); if (n) n.appendChild(btn('', 'Try again', save));
+      });
+    }
+
+    function rows() {
+      var s = S[cur];
+      return (rosterOf(cur) || []).map(function (k) {
+        var g = gradeOf(P[k.uid], s), own = s.grades[k.uid];
+        return { uid: k.uid, name: k.name || 'Student', cells: g.cells, auto: g.grade, own: own, grade: own != null ? own : g.grade };
+      });
+    }
+    function gradebook() { return rows().map(function (r) { return r.name + '\t' + r.grade; }).join('\n'); }
+
+    var CELL = { perfect: ['5/5', 'mg-c5', 'full points'], marked: ['✓', 'mg-c5', 'marked complete: full points'], four: ['4/5', 'mg-c4', 'part points'], low: ['0/5', 'mg-c0', 'under 4/5: no points'], none: ['–', 'mg-c0', 'not done'] };
+
+    function draw() {
+      var act = document.activeElement, actK = act && box.contains(act) ? act.getAttribute('data-k') : '';
+      box.textContent = '';
+      var head = el('div', 'sechead'); head.appendChild(el('h2', null, 'Module quiz grade')); head.appendChild(el('span', 'lock', '🔒 Only you can see this')); box.appendChild(head);
+      if (!cur) return;
+      if (deniedSet[cur]) {
+        var d = el('div', 'state bad', 'Module grades are not ready yet. The new Firestore rules have not been published. Publish the rules from the firestore.rules file, then reload this page. Nothing else is affected.');
+        d.appendChild(el('br')); d.appendChild(btn('', '↻ Try again', function () { location.reload(); })); box.appendChild(d); return;
+      }
+      if (loadedSet[cur] === false) { var e = el('div', 'state bad', 'Could not load. Check the Wi-Fi. '); e.appendChild(btn('', '↻ Try again', function () { loadClass(cur); draw(); })); box.appendChild(e); return; }
+      if (loadedSet[cur] !== true || progLoaded[cur] !== true) { box.appendChild(el('div', 'state', 'Loading the module quizzes…')); return; }
+      var s = S[cur], sh = share(s);
+
+      // ── the settings ──
+      var set = el('div', 'mg-set no-print');
+      set.appendChild(el('b', null, 'Modules that count'));
+      var picks = el('div', 'mg-picks'); picks.setAttribute('role', 'group'); picks.setAttribute('aria-label', 'Modules that count');
+      MODULES.forEach(function (m) {
+        var lab = el('label', 'mg-pick'), cb = el('input'); cb.type = 'checkbox'; cb.checked = s.modules.indexOf(m.id) >= 0; cb.setAttribute('data-k', 'm-' + m.id);
+        cb.addEventListener('change', function () {
+          var next = IDS.filter(function (id) { return id === m.id ? cb.checked : s.modules.indexOf(id) >= 0; });
+          if (!next.length) { cb.checked = true; tell('bad', 'At least one module has to count.'); return; }
+          s.modules = next; changed(); draw();
+        });
+        lab.appendChild(cb); lab.appendChild(document.createTextNode(' ' + m.n + '. ' + m.title)); picks.appendChild(lab);
+      });
+      set.appendChild(picks);
+      var pr = el('div', 'mg-row');
+      pr.appendChild(el('span', null, 'A 4 out of 5 earns '));
+      var pin = el('input', 'mg-num'); pin.type = 'number'; pin.min = '0'; pin.max = '100'; pin.step = '5'; pin.value = String(s.partial); pin.setAttribute('data-k', 'partial');
+      pin.setAttribute('aria-label', 'Percent of a module\'s points for 4 out of 5');
+      pin.addEventListener('change', function () {
+        var v = Number(pin.value);
+        if (pin.value === '' || !isFinite(v) || v < 0 || v > 100) { pin.setAttribute('aria-invalid', 'true'); tell('bad', 'Type a number from 0 to 100.'); return; }
+        s.partial = Math.round(v); changed(); draw();
+      });
+      pr.appendChild(pin);
+      pr.appendChild(el('span', null, '% of a module\'s points (' + shareText(sh * s.partial / 100) + ' of ' + shareText(sh) + ').'));
+      set.appendChild(pr);
+      set.appendChild(el('p', 'muted mg-rule', 'Each module is worth ' + shareText(sh) + ' points (100 ÷ ' + s.modules.length + '). 5/5 on the best try = all ' + shareText(sh) +
+        '. 4/5 = ' + shareText(sh * s.partial / 100) + '. Under 4/5 or not done = 0. A module you marked complete counts as 5/5.'));
+      var nt = el('div', 'mg-note' + (note.kind ? ' ' + note.kind : ''), note.text); nt.id = 'mg-note'; nt.setAttribute('role', 'status'); nt.setAttribute('aria-live', 'polite');
+      set.appendChild(nt);
+      box.appendChild(set);
+      // print shows the rule in one line
+      box.appendChild(el('p', 'mg-printrule', 'Modules ' + s.modules.map(function (id) { return IDS.indexOf(id) + 1; }).join(', ') + ': 5/5 = ' + shareText(sh) + ' points each, 4/5 = ' + shareText(sh * s.partial / 100) + '.'));
+
+      var tb = el('div', 'toolbar no-print');
+      var copyBox = el('div', 'copybox'), ta = el('textarea'); ta.readOnly = true; ta.setAttribute('aria-label', 'Grades to copy');
+      tb.appendChild(btn('', 'Copy for gradebook', function () {
+        ta.value = gradebook();
+        function fallback() { copyBox.style.display = 'block'; ta.focus(); ta.select(); tell('', 'Press Ctrl+C to copy.'); }
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(function () { copyBox.style.display = 'none'; tell('good', 'Copied. Paste it into your gradebook.'); }, fallback);
+        else fallback();
+      }));
+      tb.appendChild(btn('', 'Print', function () { window.print(); }));
+      box.appendChild(tb);
+      copyBox.appendChild(el('p', 'muted', 'Press Ctrl+C (or Cmd+C) to copy this, then paste it into your gradebook.')); copyBox.appendChild(ta); box.appendChild(copyBox);
+
+      var list = rows();
+      if (!list.length) { box.appendChild(el('div', 'state', 'No students have joined this class yet.')); return; }
+      var t = el('table', 'mg-table'), th = el('thead'), hr = el('tr');
+      hr.appendChild(el('th', null, 'Student'));
+      s.modules.forEach(function (id) { var m = MODULES[IDS.indexOf(id)], c = el('th', 'mg-mod', 'M' + m.n); c.title = m.title; c.setAttribute('aria-label', 'Module ' + m.n + ': ' + m.title); hr.appendChild(c); });
+      hr.appendChild(el('th', null, 'Grade')); var yh = el('th', 'no-print', 'Change grade'); hr.appendChild(yh);
+      th.appendChild(hr); t.appendChild(th);
+      var tbody = el('tbody');
+      list.forEach(function (r) {
+        var tr = el('tr'); tr.appendChild(el('td', 'mg-name', r.name));
+        s.modules.forEach(function (id) {
+          var c = CELL[r.cells[id]], m = MODULES[IDS.indexOf(id)], rec = r.cells[id] === 'low' ? ((P[r.uid] || {}).modules || {})[id] : null;
+          var td = el('td', 'mg-cell ' + c[1], rec ? (Number(rec.best) || 0) + '/' + (Number(rec.total) || 5) : c[0]);
+          td.title = 'Module ' + m.n + ': ' + c[2]; td.setAttribute('data-label', 'M' + m.n); tr.appendChild(td);
+        });
+        var gt = el('td', 'mg-grade' + (r.own != null ? ' mg-own' : ''), String(r.grade)); gt.setAttribute('data-label', 'Grade');
+        if (r.own != null) { gt.appendChild(el('span', 'mg-was', ' (you changed it; worked out: ' + r.auto + ')')); }
+        tr.appendChild(gt);
+        var yt = el('td', 'no-print mg-edit'), inp = el('input', 'mg-num'); inp.inputMode = 'decimal'; inp.setAttribute('data-k', 'g-' + r.uid);
+        inp.placeholder = 'auto'; inp.value = r.uid in drafts ? drafts[r.uid] : r.own != null ? String(r.own) : '';
+        inp.setAttribute('aria-label', 'Change the grade for ' + r.name + ' (leave empty for ' + r.auto + ')');
+        if (r.uid in drafts) inp.setAttribute('aria-invalid', 'true');
+        inp.addEventListener('change', function () {
+          var v = parseGrade(inp.value);
+          if (v.bad) { drafts[r.uid] = inp.value; inp.setAttribute('aria-invalid', 'true'); tell('bad', 'Type a grade from 0 to 100, or leave it empty.'); return; }
+          delete drafts[r.uid]; inp.removeAttribute('aria-invalid');
+          if (v.blank) delete s.grades[r.uid];
+          else { if (!(r.uid in s.grades) && Object.keys(s.grades).length >= MAX_GRADES) { tell('bad', 'You can change at most ' + MAX_GRADES + ' grades in a class.'); return; } s.grades[r.uid] = v.grade; }
+          changed(); draw();
+        });
+        yt.appendChild(inp);
+        if (r.own != null) { var ub = btn('mg-undo', '↺', function () { delete s.grades[r.uid]; changed(); draw(); }); ub.title = 'Go back to ' + r.auto; ub.setAttribute('aria-label', 'Go back to the worked-out grade for ' + r.name); yt.appendChild(ub); }
+        tr.appendChild(yt);
+        tbody.appendChild(tr);
+      });
+      t.appendChild(tbody); box.appendChild(t);
+      box.appendChild(el('p', 'foot', 'Grades are worked out from each student\'s best try on each module quiz. Type in “Change grade” to set a grade yourself; leave it empty to go back. Students do not see this page.'));
+      if (actK) { var f = box.querySelector('[data-k="' + actK + '"]'); if (f) f.focus(); }
+    }
+    return { setClass: setClass, draw: draw, reload: function () { if (cur) { progLoaded[cur] = false; loadProgress(cur); draw(); } } };
+  }
+
+  var api = { mount: mount, MODULES: MODULES, DEFAULTS: DEFAULTS, cleanSettings: cleanSettings, parseGrade: parseGrade, status: status, gradeOf: gradeOf };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  root.SailModGrade = api;
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -1182,6 +1182,20 @@ service cloud.firestore {
              && d.updatedAt == request.time
              && d.groups is map && d.groups.size() <= 40;
     }
+    // sailcar_modgrade/{classId}: the Module grade tab's rule for a class (which modules count, the percent a 4/5
+    // earns) and the grades the teacher typed for single students (uid -> number; at most 60). See sailcar-modgrade.js.
+    function modGradeShape(id) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['classId', 'teacherEmail', 'updatedAt', 'modules', 'partial', 'grades'])
+             && d.keys().hasAll(['classId', 'teacherEmail', 'updatedAt', 'modules', 'partial', 'grades'])
+             && d.classId == id
+             && d.teacherEmail == request.auth.token.email
+             && d.updatedAt == request.time
+             && d.modules is list && d.modules.size() >= 1 && d.modules.size() <= 6
+             && d.modules.hasOnly(['forces', 'thrust', 'drag', 'friction', 'mass', 'balance'])
+             && d.partial is number && d.partial >= 0 && d.partial <= 100
+             && d.grades is map && d.grades.size() <= 60;
+    }
     // sailcar_board/{classId}: published is a switch; while it is off the entries list must be empty.
     function boardShape(id) {
       let d = request.resource.data;
@@ -1200,6 +1214,12 @@ service cloud.firestore {
     match /sailcar_grades/{id} {
       allow read: if mayGrade(id);
       allow create, update: if mayGrade(id) && gradesShape(id);
+      allow delete: if mayGrade(id);
+    }
+    // The Module grade tab (private: only the owner and the class's own teacher)
+    match /sailcar_modgrade/{id} {
+      allow read: if mayGrade(id);
+      allow create, update: if mayGrade(id) && modGradeShape(id);
       allow delete: if mayGrade(id);
     }
     // The leaderboard of a class: anyone signed in may read a published one; the owner and the class's
