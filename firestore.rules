@@ -684,7 +684,10 @@ service cloud.firestore {
     //
     // What a student with developer tools could still do: claim any award on the list
     // below that has no proof, once (the first Sail Car run, the first Altitude launch,
-    // and the day slots for runs and launches: at most 2 and 3 a day). Their own
+    // the Moon Mission levels 7-10, and the day slots for runs and launches: at most 2 and
+    // 3 a day). Moon Mission progress lives only in the browser, so nothing here can check
+    // that the level was really finished: moon_level_7 .. moon_level_10 pay 5 each, once
+    // per student (20 at most), like the other awards without proof. Their own
     // progress and build records can also be written by hand, so those proofs only
     // make the student do the step in the database. The most a student can reach by hand
     // is the fixed total of the one-time awards plus the daily slots. A teacher sees every
@@ -716,6 +719,7 @@ service cloud.firestore {
            : key == 'altitude_first' ? 10
            : (key.matches('^altitude_launch_[0-9]{8}_[0-9]$') && daySlot(key, 3)) ? 2
            : key == 'rocket_build' ? 5
+           : key.matches('^moon_level_(7|8|9|10)$') ? 5
            : key.matches('^ruler_race_[A-Za-z0-9]{1,40}$') ? 2
            : -1;
     }
