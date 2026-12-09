@@ -436,6 +436,9 @@
     var entry = { key: key, reason: String(reason || '').slice(0, 80) || 'Nice work', classId: opts && opts.classId ? String(opts.classId) : '', tries: 0, at: Date.now() };
     if (Object.prototype.hasOwnProperty.call(VARIABLE, key)) entry.amount = opts && opts.amount;
     if (entryAmount(entry) < 0) return 'skipped';
+    // retryNow: the caller just made the award's proof (e.g. a Moon Mission finish): an earlier refused try waiting in the
+    // pending list is sent again now instead of waiting for the next retry round
+    if (opts && opts.retryNow && !S.ledger[key] && !S.inflight[key] && isPending(user.uid, key)) return write(user, entry);
     if (taken(key)) return 'have';
     addPending(user.uid, entry);
     return write(user, entry);
