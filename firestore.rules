@@ -674,6 +674,42 @@ service cloud.firestore {
       allow write: if signedIn() && request.auth.uid == uid;
     }
 
+    // Moon Mission runs (anti-cheating for the level 7-10 Tech Bucks): moon_runs/{uid}_l{k}, k = 6..10,
+    // {uid, level, start, done?}. "start" is the server time the level began; "done" can be added only
+    // once, at least MIN seconds after "start" (a bit under the fastest possible run: map length / top
+    // speed x about 0.6), and only after the level before is done (level 6 is just the gate for 7).
+    // moon_level_K pays only when moon_runs/{uid}_lK has "done". A fresh start keeps an existing "done".
+    function moonMin(k) {
+      return k == 6 ? 8 : k == 7 ? 8 : k == 8 ? 9 : k == 9 ? 10 : 10;
+    }
+    function moonDone(uid, k) {
+      return exists(/databases/$(database)/documents/moon_runs/$(uid + '_l' + string(k)))
+             && 'done' in get(/databases/$(database)/documents/moon_runs/$(uid + '_l' + string(k))).data;
+    }
+    match /moon_runs/{id} {
+      allow read: if isOwner() || (signedIn() && id.matches('^' + request.auth.uid + '_l(6|7|8|9|10)$'));
+      allow create, update: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.level is int && request.resource.data.level >= 6 && request.resource.data.level <= 10
+        && id == request.auth.uid + '_l' + string(request.resource.data.level)
+        && request.resource.data.keys().hasOnly(['uid', 'level', 'start', 'done'])
+        && (
+          // (re)start: a new server start time; an existing "done" stays exactly as it was
+          (request.resource.data.start == request.time
+            && (resource == null ? !('done' in request.resource.data)
+                : (('done' in resource.data) == ('done' in request.resource.data)
+                   && (!('done' in resource.data) || request.resource.data.done == resource.data.done))))
+          ||
+          // finish: only "done" is added, now, long enough after the start, and the level before is done
+          (resource != null && !('done' in resource.data)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done'])
+            && request.resource.data.done == request.time
+            && request.time >= resource.data.start + duration.value(moonMin(request.resource.data.level), 's')
+            && (request.resource.data.level == 6 || moonDone(request.auth.uid, request.resource.data.level - 1)))
+        );
+      allow delete: if isOwner();
+    }
+
     // ── Tech Bucks ──────────────────────────────────────────────────────────
     // techbucks/{uid}_{key}: one document per award, so an award can exist only
     // once per key. Fields: uid, key, amount, kind ("earn" | "bonus"; later "spend"
@@ -684,7 +720,10 @@ service cloud.firestore {
     //
     // What a student with developer tools could still do: claim any award on the list
     // below that has no proof, once (the first Sail Car run, the first Altitude launch,
-    // and the day slots for runs and launches: at most 2 and 3 a day). Their own
+    // the Moon Mission levels 7-10, and the day slots for runs and launches: at most 2 and
+    // 3 a day). Moon Mission levels 7-10 (5 each, once) need a server-timed finish in
+    // moon_runs (see "Moon Mission runs" above): a student would have to start each level and
+    // wait out its minimum time before the finish counts. Their own
     // progress and build records can also be written by hand, so those proofs only
     // make the student do the step in the database. The most a student can reach by hand
     // is the fixed total of the one-time awards plus the daily slots. A teacher sees every
@@ -716,6 +755,7 @@ service cloud.firestore {
            : key == 'altitude_first' ? 10
            : (key.matches('^altitude_launch_[0-9]{8}_[0-9]$') && daySlot(key, 3)) ? 2
            : key == 'rocket_build' ? 5
+           : key.matches('^moon_level_(7|8|9|10)$') ? 5
            : key.matches('^ruler_race_[A-Za-z0-9]{1,40}$') ? 2
            : -1;
     }
@@ -752,7 +792,8 @@ service cloud.firestore {
       return (!key.matches('^sailcar_quiz_.*') || sailcarPassed(uid, key.split('_')[2]))
              && (!key.matches('^mfg_(quiz|perfect)_.*') || mfgProof(uid, key))
              && (key != 'rocket_build' || exists(/databases/$(database)/documents/rocket_builds/$(uid)))
-             && (!key.matches('^ruler_race_.*') || racePlayed(uid, key.split('_')[2]));
+             && (!key.matches('^ruler_race_.*') || racePlayed(uid, key.split('_')[2]))
+             && (!key.matches('^moon_level_.*') || moonDone(uid, int(key.split('_')[2])));
     }
     // Fields every ledger document has; classId, by and counted are the only optional ones.
     function techShape(d) {

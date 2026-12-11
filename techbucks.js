@@ -69,6 +69,7 @@
     { icon: '📐', text: 'Save another launch', amount: 2, note: 'Up to 3 a day. It must not be waiting for a teacher check' },
     { icon: '🛠️', text: 'Pick the rocket you are building (Rocket Lab)', amount: 5, note: 'Just one time' },
     { icon: '🏁', text: 'Play in a Ruler Game race and score', amount: 2, note: 'Once for each race' },
+    { icon: '🌙', text: 'Finish Moon Mission levels 7-10', amount: 5, note: '5 each, the first time you finish each one' },
     { icon: '📝', text: 'Sail Car Final Quiz', amount: null, range: '1 to 20', note: '1 for each right answer. Your first try only' },
     { icon: '⭐', text: 'A bonus from your teacher', amount: null, note: '1 to 50, for great work' }
   ];
@@ -91,6 +92,7 @@
       return m[2] === utcDay() && n >= 1 && n <= s.max ? s.amount : -1;
     }
     if (/^ruler_race_[A-Za-z0-9]{1,40}$/.test(key)) return 2;
+    if (/^moon_level_(7|8|9|10)$/.test(key)) return 5;          // Moon Mission: the first finish of levels 7-10 (moon-ui.js)
     return -1;
   }
 
@@ -126,7 +128,7 @@
   // ── state ──
   var S = {
     user: null, role: 'unknown',              // 'student' | 'other' once known
-    ledger: {}, entries: [], ledgerOk: null,  // ledgerOk: null = not loaded, true = loaded, false = could not read
+    ledger: {}, ledgerConf: {}, entries: [], ledgerOk: null,  // ledgerOk: null = not loaded, true = loaded, false = could not read
     totals: null, totalsLoaded: false, stageB: null, unsubT: null,   // stageB: null = not known, true = the totals can be read, false = the rules do not know them yet
     migrating: false, migBad: {}, migTries: 0, coupledOffUntil: 0, notifyTimer: null,
     inflight: {}, subs: [], unsub: null, classes: null, classesAt: 0,
@@ -223,15 +225,16 @@
     if (S.unsub) { safe(S.unsub); S.unsub = null; }
     var db = firebase.firestore();
     S.unsub = db.collection('techbucks').where('uid', '==', user.uid).onSnapshot(function (snap) {
-      var led = {}, list = [];
+      var led = {}, conf = {}, list = [];
       snap.docs.forEach(function (d) {
         var x = d.data() || {};
+        if (!d.metadata.hasPendingWrites) conf[String(x.key || d.id)] = true;   // the database has it (not just this browser's unsent copy)
         var at = x.createdAt && typeof x.createdAt.toMillis === 'function' ? x.createdAt.toMillis() : (d.metadata.hasPendingWrites ? Date.now() : 0);
         led[String(x.key || d.id)] = true;
         list.push({ id: d.id, key: String(x.key || d.id), amount: Number(x.amount) || 0, kind: String(x.kind || 'earn'), reason: String(x.reason || ''), createdAt: at, by: x.by ? String(x.by) : '', counted: x.counted === true });
       });
       list.sort(function (a, b) { return b.createdAt - a.createdAt; });
-      S.ledger = led; S.entries = list; S.ledgerOk = true;
+      S.ledger = led; S.ledgerConf = conf; S.entries = list; S.ledgerOk = true;
       S.ledgerCached = !!(snap.metadata && snap.metadata.fromCache);      // true = answered from this browser's memory (offline), not by the database
       cleanPending(user.uid);
       if (S.resolveReady) S.resolveReady();
@@ -329,7 +332,8 @@
   function cleanPending(uid) {
     var list = readPending(uid), now = Date.now();
     var keep = list.filter(function (x) {
-      return !S.ledger[x.key] && entryAmount(x) >= 0 && (now - (Number(x.at) || now)) < MAX_AGE_MS && (Number(x.tries) || 0) < MAX_TRIES;
+      // only what the database has confirmed: a refused write shows up in the ledger for a moment first (latency compensation)
+      return !(S.ledgerConf || {})[x.key] && entryAmount(x) >= 0 && (now - (Number(x.at) || now)) < MAX_AGE_MS && (Number(x.tries) || 0) < MAX_TRIES;
     });
     if (keep.length !== list.length) writePending(uid, keep);
     return keep;
@@ -432,6 +436,9 @@
     var entry = { key: key, reason: String(reason || '').slice(0, 80) || 'Nice work', classId: opts && opts.classId ? String(opts.classId) : '', tries: 0, at: Date.now() };
     if (Object.prototype.hasOwnProperty.call(VARIABLE, key)) entry.amount = opts && opts.amount;
     if (entryAmount(entry) < 0) return 'skipped';
+    // retryNow: the caller just made the award's proof (e.g. a Moon Mission finish): an earlier refused try waiting in the
+    // pending list is sent again now instead of waiting for the next retry round
+    if (opts && opts.retryNow && !S.ledger[key] && !S.inflight[key] && isPending(user.uid, key)) return write(user, entry);
     if (taken(key)) return 'have';
     addPending(user.uid, entry);
     return write(user, entry);
@@ -528,7 +535,7 @@
       safe(function () {
         if (S.unsub) { safe(S.unsub); S.unsub = null; }
         if (S.unsubT) { safe(S.unsubT); S.unsubT = null; }
-        S.user = user || null; S.role = 'unknown'; S.ledger = {}; S.entries = []; S.ledgerOk = null; S.ledgerCached = false; S.classes = null;
+        S.user = user || null; S.role = 'unknown'; S.ledger = {}; S.ledgerConf = {}; S.entries = []; S.ledgerOk = null; S.ledgerCached = false; S.classes = null;
         S.totals = null; S.totalsLoaded = false; S.stageB = null; S.migrating = false; S.migBad = {}; S.migTries = 0; S.coupledOffUntil = 0;
         if (!user) return;
         checkRole(user).then(function (role) {

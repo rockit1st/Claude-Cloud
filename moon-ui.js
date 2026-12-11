@@ -217,6 +217,7 @@
   function startLevel(i) {
     var lv = LEVELS[i]; if (!lv) return;
     closeOverlay();
+    runStart(lv.id);
     U.levelIndex = i; U.sim = MG.createSim(lv, { known: function (id) { return !!(U.store && U.store.facts()[id]); } }); U.paused = false; U.answered = false;
     U.pet = U.hasPet ? MG.createPet(U.sim) : null;
     MG.updateCamera(U.sim, U.cam, DT, true);
@@ -449,6 +450,42 @@
   function endQuestion() { if (!U.answered) return; U.questionId = null; closeOverlay(); }
 
   // ── level complete ──
+  // Tech Bucks: 5 the first time a student finishes level 7, 8, 9 or 10 (keys moon_level_7 .. moon_level_10, amountFor in
+  // firestore.rules). techbucks.js pays each key once per student (a replay answers 'have'), skips teachers, shows its own
+  // "+5 Tech Bucks!" note when the award is saved, and keeps a refused write (old rules) quietly to try again later.
+  // Anti-cheating: levels 6-10 keep a server record in moon_runs/{uid}_l{k} (see firestore.rules). Starting a level writes the
+  // server start time; finishing it adds "done", which the rules accept only after a minimum play time and only once the level
+  // before is done. The award is claimed after that write, and the rules pay it only when "done" is there. Every failure here is
+  // quiet (old rules, offline, no account): the game never waits for it.
+  function moonRunRef(k) {
+    if (U.preview || !U.uid || typeof firebase === 'undefined' || !firebase.firestore) return null;
+    try { return firebase.firestore().collection('moon_runs').doc(U.uid + '_l' + k); } catch (e) { return null; }
+  }
+  function levelNum(id) { var n = /^l(6|7|8|9|10)$/.exec(String(id || '')); return n ? +n[1] : 0; }
+  function runStart(id) {
+    var k = levelNum(id), ref = k && moonRunRef(k);
+    if (!ref) return;
+    try {
+      ref.set({ uid: U.uid, level: k, start: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
+        .catch(function (e) { console.warn('Moon Mission: start not saved (' + ((e && e.code) || e) + ')'); });
+    } catch (e) { /* never get in the way */ }
+  }
+  function awardLevel(id) {
+    var k = levelNum(id);
+    if (!k || U.preview) return;
+    function claim() {
+      if (k < 7 || !window.TechBucks || typeof window.TechBucks.award !== 'function') return;
+      try { window.TechBucks.award('moon_level_' + k, 'Finished Moon Mission level ' + k, { retryNow: true }).catch(function () {}); } catch (e) { /* never get in the way */ }
+    }
+    var ref = moonRunRef(k);
+    if (!ref) { claim(); return; }
+    try {
+      // a replay of a level that is already done is refused here (done is added only once); the award is tried either way
+      ref.update({ done: firebase.firestore.FieldValue.serverTimestamp() }).then(claim, function (e) {
+        console.warn('Moon Mission: finish not saved (' + ((e && e.code) || e) + ')'); claim();
+      });
+    } catch (e) { claim(); }
+  }
   function openSummary() {
     var sim = U.sim, r = sim.result, lv = LEVELS[U.levelIndex], next = LEVELS[U.levelIndex + 1];
     var m = U.store.recordResult(lv.id, r, next ? next.id : null);
@@ -467,6 +504,7 @@
       if (m.isNew.score) nb.push('New best score!'); if (m.isNew.time) nb.push('New best time!'); if (m.isNew.facts) nb.push('More facts than ever!');
     }
     txt($('s-best'), nb.join(' '));
+    awardLevel(lv.id);
     var last = !next;
     if (last && U.store) U.store.markComplete();
     txt($('s-next'), last ? 'Mission report ▶' : 'Next mission ▶');
