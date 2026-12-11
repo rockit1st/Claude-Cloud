@@ -1309,6 +1309,10 @@
       h('div', { class: 'sl-progress-txt', text: state.isTeacher ? 'Teacher view: every module is open so you can preview it.' : doneN + ' of ' + graded.length + ' modules passed' + (doneN === graded.length ? (studioOpen ? ' — the Design Studio is open! 🏁' : ' — ' + CFG.allDone) : '') }),
       h('div', { class: 'sl-progress-bar' }, [h('div', { class: 'sl-progress-fill', style: 'width:' + (graded.length ? doneN / graded.length * 100 : 0) + '%' })])
     ]));
+    // the student's own module quiz grade (Sail Car Lab only: sailcar-mygrade.js is loaded by that page)
+    if (!state.isTeacher && window.SailMyGrade) {
+      try { const mgBox = window.SailMyGrade.box(function (id) { return progress.get(id); }, function (id) { return !!progress.override(id); }); if (mgBox) hub.appendChild(mgBox); } catch (e) { console.error(e); }
+    }
     if (progress.mode === 'local' && !state.isTeacher) ui.note(hub, 'warn', '⚠️ We can’t reach the class database right now. Your progress is saved on <strong>this device only</strong> for now. It will upload to your class account by itself later. Until then, keep using this device.');
     // a quiz that was started and not checked yet: one tap to carry on
     const resumes = [];
