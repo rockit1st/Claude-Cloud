@@ -1224,18 +1224,30 @@ service cloud.firestore {
              && d.groups is map && d.groups.size() <= 40;
     }
     // sailcar_modgrade/{classId}: the Module grade tab's rule for a class (which modules count, the percent a 4/5
-    // earns) and the grades the teacher typed for single students (uid -> number; at most 60). See sailcar-modgrade.js.
+    // earns). See sailcar-modgrade.js. ('grades' is from the first version, which kept typed grades here; the tab moves
+    // them to sailcar_mygrade and drops the field. Students may read this doc only while it holds no grades.)
     function modGradeShape(id) {
       let d = request.resource.data;
       return d.keys().hasOnly(['classId', 'teacherEmail', 'updatedAt', 'modules', 'partial', 'grades'])
-             && d.keys().hasAll(['classId', 'teacherEmail', 'updatedAt', 'modules', 'partial', 'grades'])
+             && d.keys().hasAll(['classId', 'teacherEmail', 'updatedAt', 'modules', 'partial'])
              && d.classId == id
              && d.teacherEmail == request.auth.token.email
              && d.updatedAt == request.time
              && d.modules is list && d.modules.size() >= 1 && d.modules.size() <= 6
              && d.modules.hasOnly(['forces', 'thrust', 'drag', 'friction', 'mass', 'balance'])
              && d.partial is number && d.partial >= 0 && d.partial <= 100
-             && d.grades is map && d.grades.size() <= 60;
+             && d.get('grades', {}) is map && d.get('grades', {}).size() <= 60;
+    }
+    // sailcar_mygrade/{classId}_{uid}: a grade the teacher typed for one student (0 to 100).
+    function myGradeShape(id) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['classId', 'uid', 'grade', 'teacherEmail', 'updatedAt'])
+             && d.keys().hasAll(['classId', 'uid', 'grade', 'teacherEmail', 'updatedAt'])
+             && d.classId is string && d.uid is string && id == d.classId + '_' + d.uid
+             && mayGrade(d.classId)
+             && d.teacherEmail == request.auth.token.email
+             && d.updatedAt == request.time
+             && d.grade is number && d.grade >= 0 && d.grade <= 100;
     }
     // sailcar_board/{classId}: published is a switch; while it is off the entries list must be empty.
     function boardShape(id) {
@@ -1259,9 +1271,18 @@ service cloud.firestore {
     }
     // The Module grade tab (private: only the owner and the class's own teacher)
     match /sailcar_modgrade/{id} {
-      allow read: if mayGrade(id);
+      allow read: if mayGrade(id)
+                  || (signedIn() && exists(/databases/$(database)/documents/enrollments/$(id + '_' + request.auth.uid))
+                      && (resource == null || resource.data.get('grades', {}).size() == 0));
       allow create, update: if mayGrade(id) && modGradeShape(id);
       allow delete: if mayGrade(id);
+    }
+    // One student's typed grade: that student reads it; the class's teacher (or the owner) reads, writes and removes it.
+    match /sailcar_mygrade/{id} {
+      allow read: if (signedIn() && resource.data.uid == request.auth.uid)
+                  || (signedIn() && mayGrade(resource.data.classId));
+      allow create, update: if signedIn() && myGradeShape(id);
+      allow delete: if signedIn() && mayGrade(resource.data.classId);
     }
     // The leaderboard of a class: anyone signed in may read a published one; the owner and the class's
     // teacher always read their own and are the only ones who write it.
