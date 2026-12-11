@@ -32,33 +32,67 @@
     ['🩹', 'Hurt, even a little? Tell Mr. Cap right away.']
   ];
 
-  // ── a simple person for the drawings ── x = feet centre, y = floor line
+  // ── a person for the drawings ── x = feet centre, y = floor line
+  // o: face (1 right, -1 left), shirt, skin, hairColor, hair ('short' | 'long' | 'loose': long hair flying forward),
+  //    goggles, mouth ('smile' | 'open'), hoodie (strings hang loose), arms: [[dx, dy], [dx, dy]] where the back and front
+  //    hands go, from the shoulders (default: hanging down)
   function person(g, x, y, o) {
     o = o || {};
-    const skin = o.skin || '#f1c27d', shirt = o.shirt || '#5b7cfa', dir = o.face || 1;
-    s('rect', { x: x - 9, y: y - 30, width: 7, height: 30, rx: 3, fill: '#2d3557' }, g);            // legs
-    s('rect', { x: x + 2, y: y - 30, width: 7, height: 30, rx: 3, fill: '#2d3557' }, g);
-    s('rect', { x: x - 13, y: y - 70, width: 26, height: 42, rx: 9, fill: shirt }, g);              // body
-    if (o.hair === 'long') s('path', { d: 'M' + (x - 13) + ' ' + (y - 88) + ' q13 -22 26 0 l3 30 q-16 8 -32 0 z', fill: '#6b3e1e' }, g);
-    s('circle', { cx: x, cy: y - 84, r: 13, fill: skin }, g);                                        // head
-    if (o.hair !== 'long') s('path', { d: 'M' + (x - 13) + ' ' + (y - 86) + ' q13 -20 26 0 q-13 -8 -26 0 z', fill: o.hairColor || '#3a2a1a' }, g);
-    if (o.goggles) {
-      s('rect', { x: x - 13, y: y - 89, width: 26, height: 8, rx: 4, fill: '#7ad7ff', stroke: '#1b6fa0', 'stroke-width': 2 }, g);
-    } else {
-      s('circle', { cx: x + 5 * dir, cy: y - 85, r: 1.8, fill: '#222' }, g);                         // an eye: no glasses
+    const skin = o.skin || '#f1c27d', shirt = o.shirt || '#5b7cfa', dir = o.face || 1, hairC = o.hairColor || '#3a2a1a';
+    const sy = y - 64;                                                                                  // shoulder height
+    s('ellipse', { cx: x, cy: y + 1, rx: 20, ry: 4, fill: 'rgba(0,0,0,0.25)' }, g);                    // shadow
+    s('rect', { x: x - 9, y: y - 30, width: 7, height: 28, rx: 3, fill: '#2d3557' }, g);               // legs
+    s('rect', { x: x + 2, y: y - 30, width: 7, height: 28, rx: 3, fill: '#2d3557' }, g);
+    s('path', { d: 'M' + (x - 11) + ' ' + y + ' v-5 h10 q' + (dir > 0 ? 4 : 0) + ' 0 4 5 z', fill: '#1f2937' }, g);    // shoes
+    s('path', { d: 'M' + (x + 1) + ' ' + y + ' v-5 h10 q' + (dir > 0 ? 4 : 0) + ' 0 4 5 z', fill: '#1f2937' }, g);
+    if (o.hair === 'long' || o.hair === 'loose') {                                                      // hair behind the head
+      const fly = o.hair === 'loose' ? dir * 16 : 0;
+      s('path', { d: 'M' + (x - 14) + ' ' + (y - 90) + ' q14 -24 28 0 l' + (4 + Math.max(fly, 0)) + ' 34 q-18 8 ' + (-36 - Math.abs(fly)) + ' 0 z', fill: hairC }, g);
     }
+    const arms = o.arms || [[-4, 30], [4, 30]];
+    arms.forEach(function (a, i) {                                                                      // arms: sleeve, then hand
+      const ax = x + (i === 0 ? -10 : 10) * dir, ex = ax + a[0] * dir, ey = sy + a[1];
+      s('line', { x1: ax, y1: sy, x2: ex, y2: ey, stroke: shirt, 'stroke-width': 8, 'stroke-linecap': 'round' }, g);
+      s('line', { x1: ax, y1: sy, x2: ex, y2: ey, stroke: 'rgba(0,0,0,0.15)', 'stroke-width': 8, 'stroke-linecap': 'round', 'stroke-dasharray': '0 ' + Math.hypot(ex - ax, ey - sy) * 0.6 + ' 100' }, g);
+      s('circle', { cx: ex, cy: ey, r: 4.5, fill: skin }, g);
+    });
+    s('rect', { x: x - 13, y: y - 70, width: 26, height: 42, rx: 9, fill: shirt }, g);                 // body
+    s('path', { d: 'M' + (x - 13) + ' ' + (y - 40) + ' h26 v6 q0 6 -6 6 h-14 q-6 0 -6 -6 z', fill: 'rgba(0,0,0,0.18)' }, g);   // shirt hem
+    s('path', { d: 'M' + (x - 6) + ' ' + (y - 70) + ' l6 7 l6 -7 z', fill: 'rgba(255,255,255,0.35)' }, g);   // collar
+    if (o.hoodie) {                                                                                     // loose hoodie strings
+      s('path', { d: 'M' + (x - 4 + dir * 4) + ' ' + (y - 66) + ' q' + dir * 8 + ' 14 ' + dir * 14 + ' 22', fill: 'none', stroke: '#fff', 'stroke-width': 2 }, g);
+      s('path', { d: 'M' + (x + 4 + dir * 4) + ' ' + (y - 66) + ' q' + dir * 10 + ' 12 ' + dir * 18 + ' 18', fill: 'none', stroke: '#fff', 'stroke-width': 2 }, g);
+    }
+    s('rect', { x: x - 4, y: y - 74, width: 8, height: 6, fill: skin }, g);                            // neck
+    s('circle', { cx: x - 12 * dir, cy: y - 84, r: 3.5, fill: skin }, g);                               // ear
+    s('circle', { cx: x, cy: y - 84, r: 13, fill: skin }, g);                                           // head
+    if (o.hair === 'long' || o.hair === 'loose') s('path', { d: 'M' + (x - 14) + ' ' + (y - 84) + ' q2 -18 14 -15 q12 -3 14 15 q-6 -9 -14 -9 q-8 0 -14 9 z', fill: hairC }, g);
+    else s('path', { d: 'M' + (x - 13) + ' ' + (y - 86) + ' q13 -22 26 0 q-6 -5 -13 -5 q-7 0 -13 5 z', fill: hairC }, g);
+    if (o.goggles) {
+      s('rect', { x: x - 14, y: y - 90, width: 28, height: 9, rx: 4.5, fill: '#7ad7ff', stroke: '#1b6fa0', 'stroke-width': 2 }, g);
+      s('line', { x1: x - 8, y1: y - 88, x2: x - 4, y2: y - 88, stroke: '#fff', 'stroke-width': 1.5 }, g);
+    } else {
+      s('circle', { cx: x + 5 * dir, cy: y - 85, r: 1.9, fill: '#222' }, g);                           // an eye: no glasses
+      s('path', { d: 'M' + (x + 2 * dir) + ' ' + (y - 90) + ' h' + 6 * dir, stroke: hairC, 'stroke-width': 1.5 }, g);   // eyebrow
+    }
+    if (o.mouth === 'open') s('ellipse', { cx: x + 6 * dir, cy: y - 77, rx: 3, ry: 2.5, fill: '#7a2a2a' }, g);
+    else s('path', { d: 'M' + (x + 2 * dir) + ' ' + (y - 78) + ' q' + 3 * dir + ' 3 ' + 7 * dir + ' 0', fill: 'none', stroke: '#7a2a2a', 'stroke-width': 1.5 }, g);
     return g;
   }
 
   // ── step 2: spot the danger ─────────────────────────────────────────────
-  // 5 dangers and 3 safe things. Each is a tappable group; its words say why.
+  // 7 dangers and 3 safe things. Each is a tappable group; its words say why.
   const SPOTS = [
     { id: 'goggles', bad: true, label: 'The student at the drill press',
       say: 'No safety glasses! Always wear them when you use a machine.' },
     { id: 'talk', bad: true, label: 'The student talking to the drill press user',
       say: 'Too close, and talking to a machine user! Stand 4 feet away and wait until they are done.' },
+    { id: 'hair', bad: true, label: 'The student at the belt sander',
+      say: 'Long hair and hoodie strings near the sander! They can get pulled in. Tie back hair. Tuck in strings.' },
     { id: 'saw', bad: true, label: 'The student carrying a saw',
       say: 'The saw blade points up! Carry sharp tools pointing down.' },
+    { id: 'knife', bad: true, label: 'The student cutting cardboard',
+      say: 'The knife cuts toward the student’s own body! Always cut away from yourself and others.' },
     { id: 'floor', bad: true, label: 'The floor in the middle of the room',
       say: 'Glue and wood scraps on the floor. Someone could slip! Clean up your area.' },
     { id: 'throw', bad: true, label: 'The two students on the right',
@@ -71,91 +105,174 @@
       say: 'This one is safe. That is the first aid kit. Tell Mr. Cap if you get hurt.' }
   ];
   const BAD_N = SPOTS.filter(function (x) { return x.bad; }).length;
+  const SCENE_W = 800, SCENE_H = 440;
 
   function drawScene(svgEl, hot) {
-    const W = 640, H = 400, FL = 300;
+    const W = SCENE_W, H = SCENE_H, FL = 300, WALL = 238;
+    // ── the room ──
     s('rect', { x: 0, y: 0, width: W, height: H, fill: '#1c1233' }, svgEl);
-    s('rect', { x: 0, y: 0, width: W, height: 230, fill: '#2a1d4a' }, svgEl);                       // back wall
-    s('rect', { x: 0, y: 230, width: W, height: H - 230, fill: '#3b2f55' }, svgEl);                  // floor
-    for (let i = 0; i < 12; i++) s('line', { x1: i * 60 - 40, y1: H, x2: i * 60 + 10, y2: 230, stroke: '#463a63', 'stroke-width': 2 }, svgEl);
+    s('rect', { x: 0, y: 0, width: W, height: WALL, fill: '#2a1d4a' }, svgEl);                       // back wall
+    for (let i = 0; i < 9; i++) s('line', { x1: 0, y1: 26 + i * 26, x2: W, y2: 26 + i * 26, stroke: '#30224f', 'stroke-width': 1 }, svgEl);   // block wall
+    s('rect', { x: 0, y: WALL, width: W, height: H - WALL, fill: '#3b2f55' }, svgEl);                  // floor
+    for (let i = 0; i < 16; i++) s('line', { x1: i * 60 - 60, y1: H, x2: i * 60, y2: WALL, stroke: '#463a63', 'stroke-width': 2 }, svgEl);
+    s('rect', { x: 0, y: WALL - 6, width: W, height: 8, fill: '#1f1538' }, svgEl);                     // baseboard
+    // window
+    s('rect', { x: 22, y: 10, width: 132, height: 62, rx: 4, fill: '#5b4a80' }, svgEl);
+    s('rect', { x: 28, y: 16, width: 120, height: 50, fill: '#8fd0f5' }, svgEl);
+    s('rect', { x: 28, y: 50, width: 120, height: 16, fill: '#7cc47c' }, svgEl);
+    s('circle', { cx: 128, cy: 28, r: 8, fill: '#ffe27a' }, svgEl);
+    s('path', { d: 'M40 38 q10 -10 20 0 q8 -6 14 2 h-34 z', fill: '#fff', opacity: 0.85 }, svgEl);
+    s('rect', { x: 86, y: 16, width: 4, height: 50, fill: '#5b4a80' }, svgEl);
+    s('rect', { x: 28, y: 39, width: 120, height: 3, fill: '#5b4a80' }, svgEl);
+    s('rect', { x: 18, y: 70, width: 140, height: 6, rx: 2, fill: '#6b5a8e' }, svgEl);
+    // safety poster
+    s('rect', { x: 178, y: 28, width: 92, height: 88, rx: 4, fill: '#f5c400', stroke: '#b38f00', 'stroke-width': 2 }, svgEl);
+    s('text', { x: 224, y: 52, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 900, fill: '#1c1233' }, svgEl, 'SAFETY');
+    s('text', { x: 224, y: 70, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 900, fill: '#1c1233' }, svgEl, 'FIRST');
+    s('rect', { x: 200, y: 82, width: 48, height: 16, rx: 8, fill: '#7ad7ff', stroke: '#1b6fa0', 'stroke-width': 2.5 }, svgEl);
+    s('line', { x1: 224, y1: 82, x2: 224, y2: 98, stroke: '#1b6fa0', 'stroke-width': 2.5 }, svgEl);
+    // clock
+    s('circle', { cx: 512, cy: 58, r: 22, fill: '#f4f4f4', stroke: '#4b5563', 'stroke-width': 4 }, svgEl);
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; s('line', { x1: 512 + Math.cos(a) * 16, y1: 58 + Math.sin(a) * 16, x2: 512 + Math.cos(a) * 19, y2: 58 + Math.sin(a) * 19, stroke: '#4b5563', 'stroke-width': 1.5 }, svgEl); }
+    s('line', { x1: 512, y1: 58, x2: 512, y2: 44, stroke: '#111', 'stroke-width': 2.5, 'stroke-linecap': 'round' }, svgEl);
+    s('line', { x1: 512, y1: 58, x2: 522, y2: 64, stroke: '#111', 'stroke-width': 2.5, 'stroke-linecap': 'round' }, svgEl);
+    // goggles station (a shelf of safety glasses)
+    s('rect', { x: 560, y: 80, width: 110, height: 8, rx: 2, fill: '#a0763c' }, svgEl);
+    for (let i = 0; i < 4; i++) s('rect', { x: 566 + i * 26, y: 68, width: 22, height: 10, rx: 5, fill: '#7ad7ff', stroke: '#1b6fa0', 'stroke-width': 2 }, svgEl);
+    s('text', { x: 615, y: 102, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 800, fill: '#c8b8ea' }, svgEl, 'SAFETY GLASSES');
+    // outlet + the drill press cord
+    s('rect', { x: 18, y: 196, width: 12, height: 18, rx: 2, fill: '#e5e7eb' }, svgEl);
+    s('path', { d: 'M30 206 q12 4 14 30 q2 30 20 50', fill: 'none', stroke: '#111827', 'stroke-width': 3 }, svgEl);
 
-    // tool rack (safe)
+    // ── tool rack (safe) ──
     let g = hot('rack');
-    s('rect', { x: 230, y: 28, width: 170, height: 86, rx: 6, fill: '#a0763c', stroke: '#6e4f22', 'stroke-width': 3 }, g);
-    for (let r = 0; r < 4; r++) for (let c = 0; c < 10; c++) s('circle', { cx: 242 + c * 16, cy: 40 + r * 20, r: 2, fill: '#6e4f22' }, g);
-    s('rect', { x: 250, y: 46, width: 8, height: 50, rx: 2, fill: '#c9ced6' }, g);                  // hung tools
-    s('rect', { x: 246, y: 40, width: 16, height: 10, rx: 2, fill: '#e8b93b' }, g);
-    s('path', { d: 'M285 44 h40 v10 h-40 z', fill: '#c9ced6' }, g);
-    s('rect', { x: 318, y: 44, width: 14, height: 30, rx: 3, fill: '#d24b4b' }, g);
-    s('path', { d: 'M350 44 q16 0 16 16 v22 h-8 v-22 q0 -8 -8 -8 z', fill: '#4b5563' }, g);
-    s('rect', { x: 375, y: 44, width: 8, height: 46, rx: 2, fill: '#e8b93b' }, g);
+    s('rect', { x: 298, y: 26, width: 176, height: 92, rx: 6, fill: '#a0763c', stroke: '#6e4f22', 'stroke-width': 3 }, g);
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 10; c++) s('circle', { cx: 310 + c * 17, cy: 38 + r * 21, r: 2, fill: '#6e4f22' }, g);
+    // hammer
+    s('rect', { x: 318, y: 46, width: 6, height: 54, rx: 2, fill: '#8b5a2b' }, g); s('rect', { x: 308, y: 40, width: 26, height: 10, rx: 2, fill: '#6b7280' }, g);
+    // screwdrivers
+    s('rect', { x: 344, y: 40, width: 8, height: 24, rx: 3, fill: '#d24b4b' }, g); s('rect', { x: 347, y: 64, width: 2, height: 30, fill: '#c9ced6' }, g);
+    s('rect', { x: 358, y: 40, width: 8, height: 24, rx: 3, fill: '#e8b93b' }, g); s('rect', { x: 361, y: 64, width: 2, height: 24, fill: '#c9ced6' }, g);
+    // wrench
+    s('path', { d: 'M380 44 a8 8 0 1 1 8 0 v48 a4 4 0 0 1 -8 0 z', fill: '#9ca3af' }, g); s('circle', { cx: 384, cy: 40, r: 3.5, fill: '#a0763c' }, g);
+    // pliers
+    s('path', { d: 'M404 40 l6 26 l-4 28 M418 40 l-6 26 l4 28', fill: 'none', stroke: '#4b5563', 'stroke-width': 4, 'stroke-linecap': 'round' }, g);
+    s('path', { d: 'M406 70 l-2 26 M416 70 l2 26', stroke: '#2563eb', 'stroke-width': 6, 'stroke-linecap': 'round' }, g);
+    // tape measure + square
+    s('rect', { x: 430, y: 42, width: 26, height: 24, rx: 6, fill: '#f5c400', stroke: '#b38f00', 'stroke-width': 2 }, g); s('circle', { cx: 443, cy: 54, r: 5, fill: '#1f2937' }, g);
+    s('path', { d: 'M430 76 h32 v6 h-26 v20 h-6 z', fill: '#c9ced6' }, g);
 
-    // first aid kit (safe)
+    // ── first aid kit (safe) ──
     g = hot('aid');
-    s('rect', { x: 560, y: 60, width: 54, height: 42, rx: 6, fill: '#f4f4f4', stroke: '#2d8a4e', 'stroke-width': 3 }, g);
-    s('rect', { x: 581, y: 68, width: 12, height: 26, fill: '#2d8a4e' }, g);
-    s('rect', { x: 574, y: 75, width: 26, height: 12, fill: '#2d8a4e' }, g);
+    s('rect', { x: 706, y: 40, width: 66, height: 52, rx: 7, fill: '#f4f4f4', stroke: '#2d8a4e', 'stroke-width': 3 }, g);
+    s('rect', { x: 731, y: 50, width: 16, height: 32, fill: '#2d8a4e' }, g);
+    s('rect', { x: 723, y: 58, width: 32, height: 16, fill: '#2d8a4e' }, g);
+    s('rect', { x: 726, y: 34, width: 26, height: 7, rx: 3, fill: '#2d8a4e' }, g);
+    s('text', { x: 739, y: 108, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 800, fill: '#c8b8ea' }, g, 'FIRST AID');
 
-    // drill press + its user with no glasses (danger)
+    // ── drill press + its user with no glasses (danger) ──
     g = hot('goggles');
-    s('rect', { x: 52, y: FL - 8, width: 70, height: 10, rx: 3, fill: '#4b5563' }, g);               // base
-    s('rect', { x: 64, y: 110, width: 10, height: FL - 112, fill: '#6b7280' }, g);                    // column
-    s('rect', { x: 56, y: 104, width: 64, height: 40, rx: 8, fill: '#d24b4b' }, g);                   // head
-    s('rect', { x: 100, y: 144, width: 6, height: 26, fill: '#9ca3af' }, g);                          // chuck + bit
-    s('rect', { x: 102, y: 170, width: 2, height: 16, fill: '#e5e7eb' }, g);
-    s('rect', { x: 80, y: 196, width: 50, height: 7, rx: 2, fill: '#6b7280' }, g);                    // table
-    s('rect', { x: 88, y: 188, width: 34, height: 8, fill: '#e0b97a' }, g);                           // wood
-    person(g, 152, FL, { face: -1, shirt: '#22a06b' });
-    s('line', { x1: 140, y1: FL - 60, x2: 122, y2: FL - 140, stroke: '#f1c27d', 'stroke-width': 5, 'stroke-linecap': 'round' }, g);   // hand on the handle
+    s('rect', { x: 46, y: FL - 10, width: 84, height: 12, rx: 3, fill: '#4b5563' }, g);               // base
+    s('rect', { x: 64, y: 108, width: 11, height: FL - 118, fill: '#6b7280' }, g);                    // column
+    s('rect', { x: 66, y: 108, width: 3, height: FL - 118, fill: '#9ca3af' }, g);
+    s('rect', { x: 50, y: 82, width: 40, height: 26, rx: 10, fill: '#9ca3af' }, g);                  // motor
+    s('rect', { x: 56, y: 100, width: 76, height: 44, rx: 9, fill: '#d24b4b' }, g);                  // belt cover + head
+    s('rect', { x: 56, y: 100, width: 76, height: 10, rx: 5, fill: '#e26a6a' }, g);
+    s('circle', { cx: 70, cy: 128, r: 5, fill: '#22c55e', stroke: '#14532d', 'stroke-width': 1.5 }, g);   // the switch is on
+    s('rect', { x: 104, y: 144, width: 8, height: 14, fill: '#9ca3af' }, g);                          // chuck
+    s('path', { d: 'M104 158 h8 l-3 6 h-2 z', fill: '#6b7280' }, g);
+    s('rect', { x: 107, y: 164, width: 2, height: 18, fill: '#e5e7eb' }, g);                          // bit
+    [[24, -10], [18, 16], [-4, 20]].forEach(function (d) { s('line', { x1: 124, y1: 150, x2: 124 + d[0], y2: 150 + d[1], stroke: '#374151', 'stroke-width': 3, 'stroke-linecap': 'round' }, g); s('circle', { cx: 124 + d[0], cy: 150 + d[1], r: 3.5, fill: '#111827' }, g); });   // feed handle
+    s('rect', { x: 75, y: 198, width: 10, height: 6, fill: '#6b7280' }, g);                           // table arm
+    s('rect', { x: 82, y: 196, width: 56, height: 8, rx: 2, fill: '#6b7280' }, g);                    // table
+    s('rect', { x: 90, y: 186, width: 40, height: 10, fill: '#e0b97a' }, g);                          // wood
+    s('path', { d: 'M90 182 h-6 v20 h6', fill: 'none', stroke: '#2563eb', 'stroke-width': 3 }, g);    // clamp
+    for (let i = 0; i < 6; i++) s('circle', { cx: 100 + i * 5 + (i % 2) * 3, cy: 182 - (i % 3) * 3, r: 1.3, fill: '#f5deb3' }, g);   // chips flying
+    person(g, 160, FL, { face: -1, shirt: '#22a06b', arms: [[26, -36], [18, 20]] });
 
-    // a friend right next to the user, talking (danger)
+    // ── a friend right next to the user, talking (danger) ──
     g = hot('talk');
-    person(g, 196, FL, { face: -1, shirt: '#e0629a', hairColor: '#111' });
-    s('path', { d: 'M196 168 h86 a8 8 0 0 1 8 8 v24 a8 8 0 0 1 -8 8 h-56 l-12 12 v-12 h-18 a8 8 0 0 1 -8 -8 v-24 a8 8 0 0 1 8 -8 z', fill: '#fff' }, g);
-    s('text', { x: 238, y: 190, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700, fill: '#222' }, g, 'Hey! Look at');
-    s('text', { x: 238, y: 204, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700, fill: '#222' }, g, 'this!');
+    person(g, 210, FL, { face: -1, shirt: '#e0629a', hairColor: '#111', mouth: 'open', arms: [[14, -4], [6, 30]] });
+    s('path', { d: 'M206 146 h96 a9 9 0 0 1 9 9 v26 a9 9 0 0 1 -9 9 h-62 l-14 14 v-14 h-20 a9 9 0 0 1 -9 -9 v-26 a9 9 0 0 1 9 -9 z', fill: '#fff' }, g);
+    s('text', { x: 254, y: 166, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700, fill: '#222' }, g, 'Hey! Look at');
+    s('text', { x: 254, y: 181, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700, fill: '#222' }, g, 'this!');
 
-    // bench + miter box student with glasses (safe)
+    // ── bench + miter box student with glasses (safe) ──
     g = hot('miter');
-    s('rect', { x: 300, y: 228, width: 130, height: 12, fill: '#a0763c' }, g);
-    s('rect', { x: 306, y: 240, width: 8, height: FL - 240, fill: '#6e4f22' }, g);
-    s('rect', { x: 416, y: 240, width: 8, height: FL - 240, fill: '#6e4f22' }, g);
-    s('rect', { x: 318, y: 214, width: 70, height: 14, rx: 2, fill: '#f5c400' }, g);                  // miter box
-    s('rect', { x: 310, y: 208, width: 90, height: 7, fill: '#e0b97a' }, g);                          // wood strip
-    s('path', { d: 'M318 196 v34 h14 v-6 h-6 v-28 z', fill: '#374151' }, g);                          // clamp
-    s('rect', { x: 352, y: 176, width: 6, height: 36, fill: '#c9ced6', transform: 'rotate(-20 355 194)' }, g);   // saw
-    person(g, 370, FL, { goggles: true, shirt: '#f59e0b' });
+    s('rect', { x: 318, y: 228, width: 142, height: 12, fill: '#a0763c' }, g);
+    s('rect', { x: 318, y: 228, width: 142, height: 3, fill: '#c08a48' }, g);
+    s('rect', { x: 324, y: 240, width: 8, height: FL - 240, fill: '#6e4f22' }, g);
+    s('rect', { x: 446, y: 240, width: 8, height: FL - 240, fill: '#6e4f22' }, g);
+    s('rect', { x: 324, y: 270, width: 130, height: 5, fill: '#6e4f22' }, g);                         // shelf rail
+    s('rect', { x: 336, y: 212, width: 74, height: 16, rx: 2, fill: '#f5c400' }, g);                  // miter box
+    s('rect', { x: 366, y: 212, width: 4, height: 16, fill: '#b38f00' }, g);                          // the slot
+    s('rect', { x: 326, y: 206, width: 98, height: 7, fill: '#e0b97a' }, g);                          // wood strip
+    s('path', { d: 'M336 192 v36 h16 v-6 h-8 v-30 z', fill: '#374151' }, g);                          // clamp
+    s('rect', { x: 330, y: 190, width: 26, height: 5, rx: 2, fill: '#2563eb' }, g);
+    s('path', { d: 'M360 170 l10 42 l6 -2 l-10 -42 z', fill: '#c9ced6', stroke: '#6b7280', 'stroke-width': 1 }, g);   // saw blade in the slot
+    s('rect', { x: 354, y: 160, width: 16, height: 12, rx: 3, fill: '#8b4513', transform: 'rotate(-15 362 166)' }, g);
+    s('path', { d: 'M380 226 q8 -4 14 2', fill: 'none', stroke: '#f5deb3', 'stroke-width': 3, 'stroke-linecap': 'round' }, g);   // sawdust
+    person(g, 400, FL, { goggles: true, shirt: '#f59e0b', face: -1, arms: [[30, -40], [26, -20]] });
 
-    // spill + scraps on the floor (danger)
-    g = hot('floor');
-    s('path', { d: 'M235 352 q30 -22 70 -6 q30 10 10 24 q-40 18 -80 -2 z', fill: '#f8f6e8', opacity: 0.9 }, g);
-    s('rect', { x: 320, y: 348, width: 30, height: 8, rx: 1, fill: '#e0b97a', transform: 'rotate(18 335 352)' }, g);
-    s('rect', { x: 200, y: 360, width: 22, height: 7, rx: 1, fill: '#e0b97a', transform: 'rotate(-25 211 363)' }, g);
-    s('rect', { x: 352, y: 372, width: 18, height: 6, rx: 1, fill: '#e0b97a' }, g);
+    // ── belt sander + long loose hair and hoodie strings (danger) ──
+    g = hot('hair');
+    s('rect', { x: 476, y: 236, width: 74, height: 10, fill: '#a0763c' }, g);                        // small bench
+    s('rect', { x: 482, y: 246, width: 7, height: FL - 246, fill: '#6e4f22' }, g);
+    s('rect', { x: 537, y: 246, width: 7, height: FL - 246, fill: '#6e4f22' }, g);
+    s('rect', { x: 482, y: 222, width: 52, height: 14, rx: 3, fill: '#1d4ed8' }, g);                  // sander body
+    s('rect', { x: 484, y: 206, width: 48, height: 16, rx: 8, fill: '#374151' }, g);                  // the belt
+    s('rect', { x: 488, y: 209, width: 40, height: 10, rx: 5, fill: '#9a7b52' }, g);
+    s('circle', { cx: 492, cy: 214, r: 3, fill: '#111' }, g); s('circle', { cx: 524, cy: 214, r: 3, fill: '#111' }, g);
+    s('path', { d: 'M486 206 q-8 -6 -2 -12 q4 4 10 0', fill: 'none', stroke: '#f5deb3', 'stroke-width': 2, opacity: 0.8 }, g);   // dust
+    person(g, 552, FL, { face: -1, shirt: '#14b8a6', hair: 'loose', hairColor: '#6b3e1e', hoodie: true, arms: [[30, -14], [24, -18]] });
 
-    // student carrying a saw, blade up (danger)
+    // ── student carrying a saw, blade up (danger) ──
     g = hot('saw');
-    person(g, 470, FL + 10, { shirt: '#8b5cf6' });
-    s('line', { x1: 478, y1: FL - 46, x2: 490, y2: FL - 64, stroke: '#f1c27d', 'stroke-width': 5, 'stroke-linecap': 'round' }, g);
-    s('rect', { x: 484, y: FL - 70, width: 14, height: 10, rx: 3, fill: '#8b4513' }, g);              // handle
-    s('path', { d: 'M486 ' + (FL - 70) + ' l6 -60 l8 0 l-2 60 z', fill: '#c9ced6', stroke: '#6b7280', 'stroke-width': 1 }, g);   // blade, pointing UP
+    person(g, 606, FL + 12, { shirt: '#8b5cf6', arms: [[-2, 30], [12, -6]] });
+    s('rect', { x: 612, y: FL - 62, width: 14, height: 11, rx: 3, fill: '#8b4513' }, g);             // handle
+    s('path', { d: 'M614 ' + (FL - 62) + ' l6 -62 l9 0 l-2 62 z', fill: '#c9ced6', stroke: '#6b7280', 'stroke-width': 1 }, g);   // blade, pointing UP
+    for (let i = 0; i < 9; i++) s('path', { d: 'M' + (620 - i * 0.1 + i * 0.68) + ' ' + (FL - 122 + i * 6.6) + ' l-3 3 l3 3', fill: 'none', stroke: '#6b7280', 'stroke-width': 1 }, g);   // teeth
 
-    // two students throwing a ball (danger)
+    // ── two students throwing a ball (danger) ──
     g = hot('throw');
-    person(g, 548, FL + 30, { shirt: '#0ea5e9', face: 1 });
-    person(g, 612, FL + 30, { shirt: '#ef4444', face: -1, hairColor: '#7a4a1a' });
-    s('path', { d: 'M556 ' + (FL - 40) + ' q28 -70 50 -10', fill: 'none', stroke: '#ffd27a', 'stroke-width': 2, 'stroke-dasharray': '5 5' }, g);
-    s('circle', { cx: 586, cy: FL - 86, r: 8, fill: '#f97316' }, g);
-    s('path', { d: 'M580 ' + (FL - 86) + ' h12 M586 ' + (FL - 92) + ' v12', stroke: '#7c2d12', 'stroke-width': 1.5 }, g);
+    person(g, 670, FL + 34, { shirt: '#0ea5e9', face: 1, mouth: 'open', arms: [[-6, 30], [6, -34]] });
+    person(g, 762, FL + 34, { shirt: '#ef4444', face: -1, hairColor: '#7a4a1a', mouth: 'open', arms: [[-2, -30], [8, -34]] });
+    s('path', { d: 'M682 ' + (FL - 70) + ' q38 -70 72 -6', fill: 'none', stroke: '#ffd27a', 'stroke-width': 2, 'stroke-dasharray': '5 5' }, g);
+    s('circle', { cx: 718, cy: FL - 104, r: 9, fill: '#f97316' }, g);
+    s('path', { d: 'M709 ' + (FL - 104) + ' h18 M718 ' + (FL - 113) + ' v18', stroke: '#7c2d12', 'stroke-width': 1.5 }, g);
+
+    // ── spill + scraps on the floor (danger) ──
+    g = hot('floor');
+    s('path', { d: 'M258 382 q34 -24 80 -6 q34 12 12 26 q-46 20 -92 -2 q-14 -8 0 -18 z', fill: '#f8f6e8', opacity: 0.92 }, g);
+    s('ellipse', { cx: 300, cy: 380, rx: 22, ry: 5, fill: '#fff', opacity: 0.7 }, g);               // shine
+    s('path', { d: 'M352 364 l-6 -18 h20 l-6 18 z', fill: '#f4f4f4', stroke: '#9ca3af', 'stroke-width': 1.5, transform: 'rotate(70 356 360)' }, g);   // tipped glue bottle
+    s('rect', { x: 360, y: 350, width: 8, height: 6, fill: '#f97316', transform: 'rotate(70 356 360)' }, g);
+    s('rect', { x: 372, y: 392, width: 34, height: 8, rx: 1, fill: '#e0b97a', transform: 'rotate(18 389 396)' }, g);
+    s('rect', { x: 232, y: 398, width: 24, height: 7, rx: 1, fill: '#e0b97a', transform: 'rotate(-25 244 401)' }, g);
+    s('rect', { x: 330, y: 414, width: 20, height: 6, rx: 1, fill: '#e0b97a' }, g);
+
+    // ── cutting cardboard toward a hand (danger) ──
+    g = hot('knife');
+    s('rect', { x: 34, y: 362, width: 150, height: 10, fill: '#a0763c' }, g);                        // low table
+    s('rect', { x: 40, y: 372, width: 8, height: 60, fill: '#6e4f22' }, g);
+    s('rect', { x: 170, y: 372, width: 8, height: 60, fill: '#6e4f22' }, g);
+    s('rect', { x: 44, y: 350, width: 84, height: 12, fill: '#c49a6c', stroke: '#8b6a3e', 'stroke-width': 1 }, g);   // cardboard
+    s('path', { d: 'M52 356 h52', stroke: '#8b6a3e', 'stroke-width': 1, 'stroke-dasharray': '4 3' }, g);
+    s('rect', { x: 92, y: 342, width: 20, height: 7, rx: 3, fill: '#f5c400' }, g);                   // knife handle
+    s('path', { d: 'M92 343 l-14 3 l14 3 z', fill: '#e5e7eb', stroke: '#6b7280', 'stroke-width': 1 }, g);   // blade, pulled toward the body
+    person(g, 146, 438, { face: -1, shirt: '#f43f5e', hairColor: '#111', arms: [[24, -10], [32, -28]] });
+    s('path', { d: 'M70 330 H120', fill: 'none', stroke: '#ff6b6b', 'stroke-width': 3 }, g);           // the cut goes toward the student
+    s('path', { d: 'M112 323 l9 7 l-9 7', fill: 'none', stroke: '#ff6b6b', 'stroke-width': 3, 'stroke-linejoin': 'round' }, g);
   }
   // the box around each spot (for its tap area and the ring), in the drawing's units
-  const BOX = { rack: [224, 22, 182, 98], aid: [552, 52, 70, 58], goggles: [46, 96, 124, 214], talk: [178, 160, 118, 150],
-                miter: [296, 170, 138, 136], floor: [192, 330, 186, 56], saw: [448, 124, 60, 196], throw: [526, 196, 112, 144] };
+  const BOX = { rack: [292, 20, 188, 104], aid: [700, 28, 78, 88], goggles: [40, 76, 136, 228], talk: [184, 140, 134, 166],
+                miter: [312, 156, 156, 150], hair: [468, 168, 104, 138], saw: [584, 114, 52, 204], throw: [646, 180, 148, 160],
+                floor: [222, 340, 194, 86], knife: [28, 314, 160, 122] };
 
   function spotStep(el, api) {
     wordFirst(api, el, 'hazard', 'something that could hurt someone.');
     const found = {};
-    const svgEl = s('svg', { viewBox: '0 0 640 400', class: 'mf-scene', role: 'group', 'aria-label': 'A busy tech room. Tap each person or thing to check it.' });
+    const svgEl = s('svg', { viewBox: '0 0 ' + SCENE_W + ' ' + SCENE_H, class: 'mf-scene', role: 'group', 'aria-label': 'A busy tech room. Tap each person or thing to check it.' });
     el.appendChild(svgEl);
     const rings = {};
     function hot(id) {
@@ -318,8 +435,8 @@
       },
       {
         title: 'Spot the hazards',
-        challenge: 'Find all 5 hazards in this tech room.',
-        todo: ['Tap a person or a thing to check it.', 'A red box means you found a hazard.', 'Keep going until you find all 5.'],
+        challenge: 'Find all 7 hazards in this tech room.',
+        todo: ['Tap a person or a thing to check it.', 'A red box means you found a hazard.', 'Keep going until you find all 7.'],
         render: spotStep
       },
       {

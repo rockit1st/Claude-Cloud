@@ -6,7 +6,10 @@
 //   A module quiz with 5/5 (the best try counts) earns its whole share. A 4/5 earns `partial` percent of it
 //   (default 75: 15 of 20). Less than 4/5, or not done, earns 0. A module the teacher marked complete on the Sail
 //   Car Lab page counts as 5/5. The grade is rounded to a whole number.
-//   grades: { uid: number 0..100 } a grade the teacher typed for one student; it takes the place of the worked-out one.
+//   A grade the teacher types for one student is kept apart, in sailcar_mygrade/{classId}_{uid} = { classId, uid, grade,
+//   teacherEmail, updatedAt }, so that student (and only that student) can read it. It takes the place of the worked-out
+//   one. (Older versions kept those grades in a 'grades' map in the class's doc; this tab moves them out when it loads.)
+//   Students see their own grade in the "My quiz grade" box on the Sail Car Lab page (sailcar-mygrade.js).
 //
 // The students' quiz records are read one at a time from sailcar_progress/{uid} (the teacher may read the
 // progress of a student in their class). Students never see this tab or their grade here.
@@ -78,10 +81,26 @@
       if (!progLoaded[id]) loadProgress(id);
       draw();
     }
+    function ownRef(id, uid) { return db.collection('sailcar_mygrade').doc(id + '_' + uid); }
+    function ownDoc(id, uid, g) { return { classId: id, uid: uid, grade: g, teacherEmail: me, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }; }
     function loadClass(id) {
       loadedSet[id] = 'loading';
-      db.collection('sailcar_modgrade').doc(id).get().then(function (d) {
-        S[id] = cleanSettings(d.exists ? d.data() : null); loadedSet[id] = true; if (id === cur) draw();
+      var raw = null;
+      Promise.all([
+        db.collection('sailcar_modgrade').doc(id).get().then(function (d) { raw = d.exists ? d.data() : null; }),
+        db.collection('sailcar_mygrade').where('classId', '==', id).get()
+      ]).then(function (res) {
+        var st = cleanSettings(raw), old = st.grades, own = {};
+        res[1].docs.forEach(function (d) { var x = d.data(), v = cleanGrade(x.grade); if (v != null && x.uid) own[x.uid] = v; });
+        st.grades = own; S[id] = st; loadedSet[id] = true;
+        // move grades an older version kept in the class doc into each student's own doc, then take them out of the class doc
+        var moving = Object.keys(old).filter(function (u) { return !(u in own); });
+        if (raw && raw.grades && Object.keys(raw.grades).length) {
+          var b = db.batch();
+          moving.forEach(function (u) { own[u] = old[u]; b.set(ownRef(id, u), ownDoc(id, u, old[u])); });
+          b.commit().then(function () { saveSettings(id); }, function (err) { console.warn('Old grades not moved (' + ((err && err.code) || err) + ')'); });
+        }
+        if (id === cur) draw();
       }, function (err) {
         console.warn('Module grade settings not loaded (' + ((err && err.code) || err) + ')');
         loadedSet[id] = false; if (err && err.code === 'permission-denied') deniedSet[id] = true; if (id === cur) draw();
@@ -99,18 +118,32 @@
 
     function tell(kind, text) { note = { kind: kind, text: text }; var n = box.querySelector('#mg-note'); if (n) { n.className = 'mg-note' + (kind ? ' ' + kind : ''); n.textContent = text; } }
     function changed() { tell('', 'Saving…'); clearTimeout(saveTimer); saveTimer = setTimeout(save, 600); }
+    function saveSettings(id) {
+      var s = S[id];
+      return db.collection('sailcar_modgrade').doc(id).set({ classId: id, teacherEmail: me, updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        modules: s.modules.slice(), partial: s.partial });
+    }
+    function failed(err, retry) {
+      console.warn('Module grade not saved (' + ((err && err.code) || err) + ')');
+      tell('bad', err && err.code === 'permission-denied' ? 'Could not save (the new rules may not be published yet).' : 'Could not save. Check the Wi-Fi.');
+      var n = box.querySelector('#mg-note'); if (n) n.appendChild(btn('', 'Try again', retry));
+    }
+    // one student's typed grade (null = take it away): saved at once, in that student's own doc
+    function setOwn(uid, v) {
+      var id = cur, s = S[id];
+      if (v == null) delete s.grades[uid]; else s.grades[uid] = v;
+      tell('', 'Saving…'); draw();
+      (v == null ? ownRef(id, uid).delete() : ownRef(id, uid).set(ownDoc(id, uid, v))).then(function () { tell('good', 'Saved'); },
+        function (err) { failed(err, function () { setOwn(uid, v); }); });
+    }
     function save() {
       if (saving) { again = true; return; }
-      var id = cur, s = S[id]; if (!s) return;
+      var id = cur; if (!S[id]) return;
       saving = true;
-      db.collection('sailcar_modgrade').doc(id).set({ classId: id, teacherEmail: me, updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        modules: s.modules.slice(), partial: s.partial, grades: s.grades }).then(function () {
+      saveSettings(id).then(function () {
         saving = false; if (again) { again = false; save(); } else tell('good', 'Saved');
       }, function (err) {
-        saving = false; again = false;
-        console.warn('Module grade not saved (' + ((err && err.code) || err) + ')');
-        tell('bad', err && err.code === 'permission-denied' ? 'Could not save (the new rules may not be published yet).' : 'Could not save. Check the Wi-Fi.');
-        var n = box.querySelector('#mg-note'); if (n) n.appendChild(btn('', 'Try again', save));
+        saving = false; again = false; failed(err, save);
       });
     }
 
@@ -128,7 +161,7 @@
     function draw() {
       var act = document.activeElement, actK = act && box.contains(act) ? act.getAttribute('data-k') : '';
       box.textContent = '';
-      var head = el('div', 'sechead'); head.appendChild(el('h2', null, 'Module quiz grade')); head.appendChild(el('span', 'lock', '🔒 Only you can see this')); box.appendChild(head);
+      var head = el('div', 'sechead'); head.appendChild(el('h2', null, 'Module quiz grade')); head.appendChild(el('span', 'lock', '🔒 Each student sees only their own grade')); box.appendChild(head);
       if (!cur) return;
       if (deniedSet[cur]) {
         var d = el('div', 'state bad', 'Module grades are not ready yet. The new Firestore rules have not been published. Publish the rules from the firestore.rules file, then reload this page. Nothing else is affected.');
@@ -210,23 +243,22 @@
           var v = parseGrade(inp.value);
           if (v.bad) { drafts[r.uid] = inp.value; inp.setAttribute('aria-invalid', 'true'); tell('bad', 'Type a grade from 0 to 100, or leave it empty.'); return; }
           delete drafts[r.uid]; inp.removeAttribute('aria-invalid');
-          if (v.blank) delete s.grades[r.uid];
-          else { if (!(r.uid in s.grades) && Object.keys(s.grades).length >= MAX_GRADES) { tell('bad', 'You can change at most ' + MAX_GRADES + ' grades in a class.'); return; } s.grades[r.uid] = v.grade; }
-          changed(); draw();
+          if (v.blank) { if (r.uid in s.grades) setOwn(r.uid, null); }
+          else if (s.grades[r.uid] !== v.grade) setOwn(r.uid, v.grade);
         });
         yt.appendChild(inp);
-        if (r.own != null) { var ub = btn('mg-undo', '↺', function () { delete s.grades[r.uid]; changed(); draw(); }); ub.title = 'Go back to ' + r.auto; ub.setAttribute('aria-label', 'Go back to the worked-out grade for ' + r.name); yt.appendChild(ub); }
+        if (r.own != null) { var ub = btn('mg-undo', '↺', function () { setOwn(r.uid, null); }); ub.title = 'Go back to ' + r.auto; ub.setAttribute('aria-label', 'Go back to the worked-out grade for ' + r.name); yt.appendChild(ub); }
         tr.appendChild(yt);
         tbody.appendChild(tr);
       });
       t.appendChild(tbody); box.appendChild(t);
-      box.appendChild(el('p', 'foot', 'Grades are worked out from each student\'s best try on each module quiz. Type in “Change grade” to set a grade yourself; leave it empty to go back. Students do not see this page.'));
+      box.appendChild(el('p', 'foot', 'Grades are worked out from each student\'s best try on each module quiz. Type in “Change grade” to set a grade yourself; leave it empty to go back. Each student sees only their own grade, in the “My quiz grade” box on the Sail Car Lab page.'));
       if (actK) { var f = box.querySelector('[data-k="' + actK + '"]'); if (f) f.focus(); }
     }
     return { setClass: setClass, draw: draw, reload: function () { if (cur) { progLoaded[cur] = false; loadProgress(cur); draw(); } } };
   }
 
-  var api = { mount: mount, MODULES: MODULES, DEFAULTS: DEFAULTS, cleanSettings: cleanSettings, parseGrade: parseGrade, status: status, gradeOf: gradeOf };
+  var api = { mount: mount, cleanGrade: cleanGrade, IDS: IDS, MODULES: MODULES, DEFAULTS: DEFAULTS, cleanSettings: cleanSettings, parseGrade: parseGrade, status: status, gradeOf: gradeOf };
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.SailModGrade = api;
 })(typeof window !== 'undefined' ? window : globalThis);
