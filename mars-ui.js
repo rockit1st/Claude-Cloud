@@ -5,7 +5,7 @@
 // with Mars gravity). All text goes in with textContent.
 (function () {
   'use strict';
-  var MG = window.MoonGame, MF = window.MarsFly, LEVELS = window.MARS_LEVELS || [], TOPICS = window.MARS_TOPICS || [];
+  var MG = window.MoonGame, MF = window.MarsFly, ML = window.MarsLand, LEVELS = window.MARS_LEVELS || [], TOPICS = window.MARS_TOPICS || [];
   var Q = MG.createQuestions(window.MARS_FACTS || []);
   var DT = MG.DT, VW = MG.VIEW_W, VH = MG.VIEW_H;
   var $ = function (id) { return document.getElementById(id); };
@@ -109,9 +109,10 @@
     showMenu();
   }
   function rendererFor(kind) {
-    var k = kind === 'fly' ? 'fly' : 'walk';
+    var k = kind === 'fly' || kind === 'land' ? kind : 'walk';
     if (!renderers[k]) {
-      renderers[k] = k === 'fly' ? window.MarsFlyRender.create(canvas, { reduced: reduced }) : window.MoonRender.create(canvas, { reduced: reduced });
+      var maker = k === 'fly' ? window.MarsFlyRender : k === 'land' ? window.MarsLandRender : window.MoonRender;
+      renderers[k] = maker.create(canvas, { reduced: reduced });
       if (avatarParts) renderers[k].setAvatar(avatarParts);
     }
     return renderers[k];
@@ -225,6 +226,7 @@
   // the screen buttons: [a] [b] on the left, [c] [d] on the right
   var TOUCH = {
     fly:  { a: ['▲', 'Up'], b: ['▼', 'Down'], c: null, d: ['BOOST', 'Boost'] },
+    land: { a: ['◀', 'Side jet: move left'], b: ['▶', 'Side jet: move right'], c: null, d: ['THRUST', 'Main engine thrust'] },
     walk: { a: ['◀', 'Move left'], b: ['▶', 'Move right'], c: ['ACTION', 'Action'], d: ['JUMP', 'Jump'] }
   };
   function setupTouch(kind) {
@@ -232,38 +234,38 @@
     ['a', 'b', 'd'].forEach(function (k) { var b = $('t-' + k); txt(b, t[k][0]); b.setAttribute('aria-label', t[k][1]); });
     show($('t-c'), false);
   }
-  function camUpdate(snap) { if (U.kind === 'fly') MF.updateCamera(U.sim, U.cam); else MG.updateCamera(U.sim, U.cam, DT, snap); }
+  function camUpdate(snap) { if (U.kind === 'fly') MF.updateCamera(U.sim, U.cam); else if (U.kind === 'land') ML.updateCamera(U.sim, U.cam); else MG.updateCamera(U.sim, U.cam, DT, snap); }
   function startLevel(i) {
     var lv = LEVELS[i]; if (!lv) return;
     closeOverlay();
     runStart(lv.id);
     U.levelIndex = i; U.kind = kindOf(lv); U.paused = false; U.answered = false;
     var known = function (id) { return !!(U.store && U.store.facts()[id]); };
-    U.sim = U.kind === 'fly' ? MF.createSim(lv, { known: known }) : MG.createSim(lv, { known: known });
+    U.sim = U.kind === 'fly' ? MF.createSim(lv, { known: known }) : U.kind === 'land' ? ML.createSim(lv, { known: known }) : MG.createSim(lv, { known: known });
     U.pet = U.kind === 'walk' && U.hasPet ? MG.createPet(U.sim) : null;
     renderer = rendererFor(U.kind);
     camUpdate(true);
     hudSeen = {};
     setScreen('play');
     txt($('h-name'), (i + 1) + ': ' + lv.name); $('h-name').setAttribute('aria-label', 'Mission ' + (i + 1) + ': ' + lv.name); $('h-name').setAttribute('title', 'Mission ' + (i + 1) + ': ' + lv.name);
-    var fuel = U.kind === 'fly';
+    var fuel = U.kind === 'fly' || U.kind === 'land';
     txt($('h-oxy-label'), fuel ? 'Fuel' : 'Oxygen'); $('h-bar').classList.toggle('fuel', fuel);
     setupTouch(U.kind); setupHud2(); fit(); renderer.setLevel(U.sim);
     updateHud(true);
     resetInput();
     acc = 0; last = 0;
     startLoop(); focusGame();
-    say('Mission ' + (i + 1) + ', ' + lv.name + '. ' + (fuel ? 'Steer with the up and down arrows. Go!' : 'Go!'));
+    say('Mission ' + (i + 1) + ', ' + lv.name + '. ' + (U.kind === 'fly' ? 'Steer with the up and down arrows. Go!' : U.kind === 'land' ? 'Hold the up arrow for thrust. Land softly on the pad.' : 'Go!'));
   }
   // the second HUD row: only the things this level has
   var hud2 = {};
   function setupHud2() {
-    var s = U.sim, any = false, fly = U.kind === 'fly';
+    var s = U.sim, any = false, fly = U.kind !== 'walk', land = U.kind === 'land';
     function on(id, v) { show($(id), v); if (v) any = true; }
-    hud2 = { sim: s, body: '', mass: 0, carry: null, cargo: -1, kind: '#', label: '', sh: -1, sp: '' };
+    hud2 = { sim: s, body: '', mass: 0, carry: null, cargo: -1, kind: '#', label: '', sh: -1, sp: '', wd: '' };
     on('h-grav', !fly && s.pads > 0); on('h-jump', !fly && s.pads > 0); on('h-weight', !fly && s.pads > 0); on('h-massnote', !fly && s.pads > 0);
     on('h-mass', false); on('h-case', !fly && !!s.sample); on('h-cargo', !fly && s.cargoTotal > 0);
-    on('h-shields', fly); on('h-speed', fly);
+    on('h-shields', fly); on('h-speed', fly); $('h-speed').classList.remove('bad'); on('h-wind', land && !!s.level.wind);
     show($('hud2'), any);
     show($('t-c'), !fly && !!(s.sample || s.rover));
     show($('msg'), false); show($('prompt'), false);
@@ -277,6 +279,17 @@
   function touchy() { return document.body.classList.contains('has-touch') || !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); }
   function updateHud2() {
     var s = U.sim;
+    if (U.kind === 'land') {
+      var ph = s.phys, v = s.p.vy / ph.PX, ht = 'Height ' + Math.round(s.height()) + ' m';
+      if (hud2.sh !== ht) { hud2.sh = ht; txt($('h-shields'), ht); $('h-shields').removeAttribute('aria-label'); }
+      var safe = v <= ph.SAFE_VY / ph.PX, st = v < 0 ? 'Going up' : 'Down speed ' + v.toFixed(1) + ' m/s ' + (safe ? '✓ safe' : '✗ too fast');
+      if (hud2.sp !== st) { hud2.sp = st; txt($('h-speed'), st); $('h-speed').classList.toggle('bad', !safe); }
+      if (s.level.wind) {
+        var w = s.wind / ph.PX, wt = 'Wind ' + (Math.abs(w) < 0.15 ? 'calm' : (w < 0 ? '← ' : '→ ') + (Math.abs(w) > 1 ? 'strong' : 'light'));
+        if (hud2.wd !== wt) { hud2.wd = wt; txt($('h-wind'), wt); }
+      }
+      return;
+    }
     if (U.kind === 'fly') {
       if (hud2.sh !== s.shields) {
         hud2.sh = s.shields; var full = s.phys.SHIELDS, t = 'Shields ';
@@ -298,7 +311,7 @@
   function focusGame() { safe(function () { if (document.activeElement && document.activeElement !== canvas) document.activeElement.blur(); canvas.focus({ preventScroll: true }); }); }
   function startLoop() { if (!raf) raf = requestAnimationFrame(frame); }
   function stopLoop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
-  function running() { return U.screen === 'play' && !U.paused && !U.overlay && U.sim && U.sim.mode === 'play' && document.visibilityState !== 'hidden'; }
+  function running() { return U.screen === 'play' && !U.paused && !U.overlay && U.sim && (U.sim.mode === 'play' || U.sim.mode === 'crash') && document.visibilityState !== 'hidden'; }
 
   function frame(ts) {
     raf = requestAnimationFrame(frame);
@@ -320,6 +333,9 @@
       input.up = keys.up || touch.a > 0; input.down = keys.down || touch.b > 0;
       input.right = keys.right || keys.jump || touch.d > 0; input.left = keys.left;
       input.jump = input.act = false;
+    } else if (U.kind === 'land') {
+      input.up = keys.up || keys.jump || touch.d > 0; input.left = keys.left || touch.a > 0; input.right = keys.right || touch.b > 0;
+      input.down = input.jump = input.act = false;
     } else {
       input.left = keys.left || touch.a > 0; input.right = keys.right || touch.b > 0;
       input.jump = keys.jump || keys.up || touch.d > 0; input.act = keys.act || keys.down || touch.c > 0 || U.actTap;
@@ -332,7 +348,7 @@
     readInput();
     sim.step(input);
     var p = sim.p, fly = U.kind === 'fly';
-    if (!fly) renderer.stride += Math.abs(p.vx) * DT / 11;
+    if (U.kind === 'walk') renderer.stride += Math.abs(p.vx) * DT / 11;
     if (U.pet) MG.updatePet(U.pet, sim, DT);
     var snap = false;
     for (var i = 0; i < sim.events.length; i++) {
@@ -353,8 +369,15 @@
       else if (e.type === 'oxygen-low') say('Oxygen is low. Find a blue tank.');
       else if (e.type === 'respawn') {
         snap = true;
-        if (fly) flash(e.why === 'fuel' ? 'Out of fuel! Back to the last beacon with more fuel.' : 'Shields down! Back to the last beacon. Shields are full again.', 3200);
+        if (U.kind === 'land') say('Try again. Your fuel tank is full.');
+        else if (fly) flash(e.why === 'fuel' ? 'Out of fuel! Back to the last beacon with more fuel.' : 'Shields down! Back to the last beacon. Shields are full again.', 3200);
         else say(e.why === 'oxygen' ? 'You ran out of oxygen. Back at the last flag with a new tank.' : 'Back at the last flag.');
+      }
+      else if (e.type === 'crash') {
+        SFX.hurt(); renderer.shake(0.5); renderer.burst(e.x, e.y, 'fire', 24); renderer.burst(e.x, e.y, 'smoke', 14);
+        flash(e.why === 'missed' ? 'Crash! You missed the pad. Use ◀ ▶ to get right over it first.'
+          : e.why === 'sideways' ? 'Crash! You were sliding sideways. Stop sliding before you touch down.'
+          : 'Crash! You hit at ' + e.vy.toFixed(1) + ' m/s. Land at 3 m/s or less: hold THRUST to slow down.', 4200);
       }
       else if (e.type === 'crate') SFX.rock();
       else if (e.type === 'goal') SFX.win();
@@ -369,7 +392,7 @@
   }
   function updateHud(force) {
     var s = U.sim; if (!s) return;
-    var fly = U.kind === 'fly', max = fly ? s.phys.FUEL_MAX : s.phys.OXY_MAX, low = fly ? s.phys.FUEL_LOW : s.phys.OXY_LOW;
+    var fly = U.kind !== 'walk', land = U.kind === 'land', max = land ? s.fuelMax : fly ? s.phys.FUEL_MAX : s.phys.OXY_MAX, low = land ? 20 : fly ? s.phys.FUEL_LOW : s.phys.OXY_LOW;
     var ox = Math.max(0, Math.round(fly ? s.fuel : s.oxygen)), v;
     if (force || hudSeen.ox !== ox) {
       hudSeen.ox = ox; $('h-fill').style.transform = 'scaleX(' + (ox / max).toFixed(3) + ')';
@@ -378,7 +401,7 @@
     v = fly ? 'Stars ' + s.starsGot + ' of ' + s.starsTotal : 'Rocks ' + s.rocksGot + ' of ' + s.rocksTotal; if (force || hudSeen.r !== v) { hudSeen.r = v; txt($('h-rocks'), v); }
     v = 'Facts ' + s.factsFound + ' of ' + s.cratesTotal; if (force || hudSeen.f !== v) { hudSeen.f = v; txt($('h-facts'), v); }
     v = 'Score ' + s.score; if (force || hudSeen.s !== v) { hudSeen.s = v; txt($('h-score'), v); }
-    if (force) { hud2.kind = '#'; hud2.sh = -1; hud2.sp = ''; }
+    if (force) { hud2.kind = '#'; hud2.sh = -1; hud2.sp = ''; hud2.wd = ''; }
     updateHud2();
   }
 
@@ -465,7 +488,7 @@
       if (k === q.answer) { b.classList.add('ok'); b.firstChild.nextSibling.textContent = q.options[k] + '  ✓'; }
       else if (k === i) { b.classList.add('bad'); }
     });
-    var fly = U.kind === 'fly', gift = fly ? U.sim.phys.FUEL_CORRECT + ' fuel' : U.sim.phys.OXY_CORRECT + ' oxygen';
+    var fly = U.kind !== 'walk', gift = U.kind === 'land' ? '20 fuel' : fly ? U.sim.phys.FUEL_CORRECT + ' fuel' : U.sim.phys.OXY_CORRECT + ' oxygen';
     var r = $('q-result'); r.textContent = '';
     if (res.right) { r.appendChild(mk('b', null, 'Yes! ')); r.appendChild(document.createTextNode('+' + gift + '. This fact is in your Mission Log.')); }
     else {
@@ -514,13 +537,16 @@
       });
     } catch (e) { claim(); }
   }
-  var DONE_LINE = { l1: 'You left the Moon behind!', l2: 'You made it through the junk!', l3: 'Mars is right in front of you!' };
+  var DONE_LINE = { l1: 'You left the Moon behind!', l2: 'You made it through the junk!', l3: 'Mars is right in front of you!',
+                    l4: 'Soft landing! You are on Mars!', l5: 'Right in the crater. Nice flying!', l6: 'You beat the wind and landed on the cliff!' };
   function openSummary() {
-    var sim = U.sim, r = sim.result, lv = LEVELS[U.levelIndex], next = LEVELS[U.levelIndex + 1], fly = U.kind === 'fly';
+    var sim = U.sim, r = sim.result, lv = LEVELS[U.levelIndex], next = LEVELS[U.levelIndex + 1], fly = U.kind !== 'walk';
     var m = U.store.recordResult(lv.id, r, next ? next.id : null);
     U.lastResult = { result: r, best: m.best, isNew: m.isNew };
     var rows = $('s-rows'); rows.textContent = '';
-    var lines = [['Time', fmtTime(r.time)], [fly ? 'Stars' : 'Rocks', r.rocks + ' of ' + r.rocksTotal], ['Facts found', r.facts + ' of ' + r.factsTotal]];
+    var lines = [['Time', fmtTime(r.time)]];
+    if (U.kind === 'land') lines.push(['Landing speed', r.landSpeed.toFixed(1) + ' m/s'], ['Tries', String(r.tries)]);
+    lines.push([fly ? 'Stars' : 'Rocks', r.rocks + ' of ' + r.rocksTotal], ['Facts found', r.facts + ' of ' + r.factsTotal]);
     lines.push([fly ? 'Fuel left' : 'Oxygen left', r.oxygen + '%'], ['Score', String(r.score)]);
     lines.forEach(function (row) {
       var tr = document.createElement('tr'); tr.appendChild(mk('td', null, row[0])); tr.appendChild(mk('td', null, row[1])); rows.appendChild(tr);

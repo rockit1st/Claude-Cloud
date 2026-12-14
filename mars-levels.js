@@ -1,6 +1,6 @@
 // Mars Mission: the levels (data only). mars-ui.js plays them in order; level N+1 opens when level N is finished.
 // kind: 'fly'  (levels 1-3) flying from the Moon to Mars: map format in mars-fly.js
-//       'land' (levels 4-6) landing on Mars
+//       'land' (levels 4-6) landing on Mars: the format is in mars-land.js
 //       'walk' (levels 7-10) exploring Mars: the Moon Mission jumping game (map format in moon-levels.js), with body: 'mars'
 // crates: question ids (mars-facts.js) for each fact crate, left to right. A crate can hold a short list: it gives the first one not found yet.
 (function (root) {
@@ -53,6 +53,36 @@
         '....................................a.............................................................................................................a.............a............................................F....'
       ],
       crates: [['space-belt', 'mfg-proc-secondary', 'mars-year'], ['space-fuel', 'mfg-prod-line', 'mfg-mat-ore'], ['mfg-prod-prototype', 'mars-volcano', 'mfg-safe-hair']]
+    },
+    {
+      id: 'l4', kind: 'land', name: 'First Landing',
+      blurb: 'Hold thrust to slow down. Land softly on the pad.',
+      w: 768, h: 720, start: [140, 70], fuel: 100,
+      ground: [[0, 640], [90, 625], [180, 650], [300, 630], [400, 655], [470, 640], [600, 640], [660, 620], [768, 640]],
+      pad: { x: 470, w: 130 },
+      stars: [[260, 200], [300, 260], [340, 320], [520, 480], [560, 540]],
+      cratePos: [[230, 330], [430, 470]],
+      crates: [['space-land', 'mfg-proc-forming', 'mars-air'], ['space-balance', 'mfg-prod-custom', 'mars-cold']]
+    },
+    {
+      id: 'l5', kind: 'land', name: 'Crater Landing',
+      blurb: 'A small pad down in a crater. Watch your fuel.',
+      w: 1024, h: 864, start: [130, 70], fuel: 95,
+      ground: [[0, 660], [160, 640], [300, 670], [420, 665], [470, 700], [520, 760], [560, 700], [575, 690], [590, 800], [680, 800], [695, 690], [710, 700], [760, 770], [820, 720], [900, 680], [1024, 670]],
+      pad: { x: 595, w: 80 },
+      stars: [[330, 240], [380, 300], [430, 360], [620, 560], [650, 620], [880, 420]],
+      cratePos: [[280, 420], [520, 470], [760, 520]],
+      crates: [['mars-ice', 'mfg-proc-separating', 'space-land'], ['mfg-safe-saw', 'space-balance', 'mars-sunset'], ['mfg-prod-joblot', 'mars-vs-moon', 'mfg-mat-product']]
+    },
+    {
+      id: 'l6', kind: 'land', name: 'Windy Landing',
+      blurb: 'Wind pushes you sideways. The pad is on top of a cliff.',
+      w: 1024, h: 864, start: [150, 70], fuel: 100, wind: { base: -0.6, gust: 1, period: 7 },
+      ground: [[0, 760], [200, 780], [420, 800], [560, 810], [600, 760], [640, 600], [660, 570], [760, 570], [780, 600], [800, 760], [860, 810], [1024, 790]],
+      pad: { x: 670, w: 76 },
+      stars: [[300, 220], [360, 260], [420, 300], [560, 400], [700, 440], [900, 300]],
+      cratePos: [[330, 430], [520, 300], [850, 470]],
+      crates: [['mars-storms', 'mfg-proc-combining', 'space-fuel'], ['mfg-prod-why-proto', 'mars-helicopter', 'mfg-safe-hurt'], ['mfg-proc-conditioning', 'mars-rovers', 'mfg-prod-continuous']]
     }
   ];
 })(typeof window !== 'undefined' ? window : globalThis);
