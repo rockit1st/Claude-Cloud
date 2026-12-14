@@ -36,9 +36,10 @@
   function hash(c, r) { var h = (c * 73856093) ^ (r * 19349663); h = (h ^ (h >>> 13)) * 1274126177; return (h ^ (h >>> 16)) >>> 0; }
 
   // ── tiles ──
-  function makeTiles(res) {
-    var S = {};
-    var rockCol = '#8d8a9c', rockDark = '#6f6c80', rockLight = '#bdbacb', crust = '#d6d3e2';
+  // theme: 'moon' (grey rock) or 'mars' (red rock, a dusty sky, the Mars goals and the ruins). A level picks it with theme: 'mars'.
+  function makeTiles(res, theme) {
+    var S = {}, mars = theme === 'mars';
+    var rockCol = mars ? '#a4583a' : '#8d8a9c', rockDark = mars ? '#7d3f28' : '#6f6c80', rockLight = mars ? '#cf8a5e' : '#bdbacb', crust = mars ? '#e2a77a' : '#d6d3e2';
     function groundTile(top, variant) {
       return sprite(TILE, TILE, res, function (x) {
         x.fillStyle = rockCol; x.fillRect(0, 0, TILE, TILE);
@@ -231,12 +232,83 @@
     S.botFlat = sprite(24, 8, res, function (x) { x.fillStyle = '#e86a3c'; rr(x, 1, 2, 22, 6, 3); x.fill(); x.fillStyle = '#34495e'; x.fillRect(2, 6, 20, 2); });
     S.devil = sprite(24, 24, res, function (x) {
       [[12, 4, 10], [12, 10, 8], [12, 16, 6], [12, 21, 3.4]].forEach(function (e, i) {
-        x.beginPath(); x.ellipse(e[0], e[1], e[2], 2.8, 0, 0, PI2); x.fillStyle = ['#b9a7ff', '#9a85f0', '#7d68d8', '#5f4cb8'][i]; x.fill();
+        x.beginPath(); x.ellipse(e[0], e[1], e[2], 2.8, 0, 0, PI2); x.fillStyle = (mars ? ['#f1c9a0', '#d9a27a', '#c08560', '#9a6448'] : ['#b9a7ff', '#9a85f0', '#7d68d8', '#5f4cb8'])[i]; x.fill();
       });
       x.fillStyle = '#fff'; x.beginPath(); x.arc(9, 9, 1.8, 0, PI2); x.arc(15, 9, 1.8, 0, PI2); x.fill();
       x.fillStyle = '#2a1a5e'; x.beginPath(); x.arc(9.5, 9.3, 0.9, 0, PI2); x.arc(15.5, 9.3, 0.9, 0, PI2); x.fill();
     });
+    if (mars) marsSprites(S, res);
     return S;
+  }
+
+  // ── Mars Mission goals and the ruins (the goal box is 64 x 96, feet at the bottom) ──
+  // goal 'base': the Mars base (a dome with a door). 'beacon': a radio tower with a blinking light (where the strange signal comes from).
+  // 'ruins': an old alien stone gate with glowing carvings. Decor: 'pillar', 'broken' (a fallen pillar), 'arch'. A carving: a stone tablet.
+  function glyphs(x, cx, y, n, s, col) {      // strange carved shapes: circles, lines and a spiral (they mean nothing yet: to be continued)
+    x.strokeStyle = col; x.lineWidth = 1.4;
+    for (var i = 0; i < n; i++) {
+      var gy = y + i * s * 1.5, k = i % 4;
+      x.beginPath();
+      if (k === 0) { x.arc(cx, gy, s * 0.45, 0, PI2); x.moveTo(cx, gy - s * 0.45); x.lineTo(cx, gy + s * 0.45); }
+      else if (k === 1) { x.moveTo(cx - s * 0.5, gy + s * 0.4); x.lineTo(cx, gy - s * 0.45); x.lineTo(cx + s * 0.5, gy + s * 0.4); x.moveTo(cx - s * 0.25, gy + s * 0.05); x.lineTo(cx + s * 0.25, gy + s * 0.05); }
+      else if (k === 2) { for (var a = 0; a < 9; a++) { var rr2 = s * 0.06 * a, an = a * 0.9; if (a) x.lineTo(cx + Math.cos(an) * rr2, gy + Math.sin(an) * rr2); else x.moveTo(cx, gy); } }
+      else { x.moveTo(cx - s * 0.5, gy); x.lineTo(cx + s * 0.5, gy); x.moveTo(cx - s * 0.3, gy - s * 0.35); x.lineTo(cx - s * 0.3, gy + s * 0.35); x.moveTo(cx + s * 0.3, gy - s * 0.35); x.lineTo(cx + s * 0.3, gy + s * 0.35); }
+      x.stroke();
+    }
+  }
+  function marsSprites(S, res) {
+    var stone = '#8a6f63', stoneDark = '#5e4a42', stoneLight = '#b2988a', glow = '#7ff7e0';
+    S.base = sprite(64, 96, res, function (x) {
+      x.fillStyle = '#c9ccd6'; x.fillRect(4, 84, 56, 12);
+      x.fillStyle = '#eef1f7'; x.beginPath(); x.arc(32, 84, 28, Math.PI, 0); x.closePath(); x.fill(); x.strokeStyle = '#9aa3b4'; x.lineWidth = 2; x.stroke();
+      x.strokeStyle = '#b9c0cf'; x.lineWidth = 1; for (var i = 1; i < 4; i++) { x.beginPath(); x.arc(32, 84, 28 * i / 4, Math.PI, 0); x.stroke(); }
+      x.fillStyle = '#2f6fb3'; rr(x, 24, 66, 16, 20, 3); x.fill(); x.fillStyle = '#ffd25a'; x.fillRect(36, 75, 2, 3);
+      x.fillStyle = '#9fd6ff'; x.beginPath(); x.arc(14, 74, 4, 0, PI2); x.arc(50, 74, 4, 0, PI2); x.fill();
+      x.fillStyle = '#c9ccd8'; x.fillRect(31, 34, 2, 22); x.fillStyle = '#5ee08a'; x.fillRect(33, 34, 10, 6);
+      x.fillStyle = '#2a3550'; x.fillRect(2, 60, 8, 3); x.fillRect(54, 60, 8, 3);
+    });
+    S.beacon = sprite(64, 96, res, function (x) {
+      x.strokeStyle = '#c9ccd8'; x.lineWidth = 2;
+      x.beginPath(); x.moveTo(20, 96); x.lineTo(32, 18); x.lineTo(44, 96); x.stroke();
+      for (var i = 0; i < 5; i++) { var y = 30 + i * 14, w = 3 + i * 2.2; x.beginPath(); x.moveTo(32 - w, y); x.lineTo(32 + w, y + 10); x.moveTo(32 + w, y); x.lineTo(32 - w, y + 10); x.stroke(); }
+      x.fillStyle = '#e8ecf4'; x.beginPath(); x.ellipse(32, 18, 14, 5, -0.2, 0, PI2); x.fill(); x.strokeStyle = '#7d8699'; x.lineWidth = 1; x.stroke();
+      x.fillStyle = '#9aa3b4'; x.fillRect(14, 88, 36, 8);
+    });
+    S.gate = sprite(64, 96, res, function (x) {
+      x.fillStyle = stoneDark; x.fillRect(0, 10, 64, 86);
+      x.fillStyle = stone; x.fillRect(2, 12, 16, 84); x.fillRect(46, 12, 16, 84); x.fillRect(0, 4, 64, 14);
+      x.fillStyle = stoneLight; x.fillRect(0, 4, 64, 3); x.fillRect(2, 18, 3, 78); x.fillRect(46, 18, 3, 78);
+      x.fillStyle = '#120a14'; x.beginPath(); x.moveTo(18, 96); x.lineTo(18, 40); x.quadraticCurveTo(32, 20, 46, 40); x.lineTo(46, 96); x.closePath(); x.fill();
+      var g = x.createRadialGradient(32, 64, 2, 32, 64, 26); g.addColorStop(0, 'rgba(127,247,224,.55)'); g.addColorStop(1, 'rgba(127,247,224,0)'); x.fillStyle = g; x.fillRect(18, 30, 28, 66);
+      glyphs(x, 10, 28, 5, 9, glow); glyphs(x, 54, 34, 5, 9, glow);
+      x.strokeStyle = glow; x.lineWidth = 1.4; x.beginPath(); x.arc(32, 11, 4, 0, PI2); x.stroke();
+      x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(18, 4, 2, 6); x.fillRect(40, 7, 3, 4);
+    });
+    S.pillar = sprite(32, 96, res, function (x) {
+      x.fillStyle = stone; x.fillRect(6, 8, 20, 88); x.fillStyle = stoneLight; x.fillRect(6, 8, 4, 88);
+      x.fillStyle = stoneDark; x.fillRect(2, 0, 28, 9); x.fillRect(2, 88, 28, 8); x.fillRect(20, 8, 6, 88);
+      x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(10, 30, 10, 2); x.fillRect(12, 60, 8, 2);
+      glyphs(x, 15, 40, 2, 7, 'rgba(127,247,224,.55)');
+    });
+    S.broken = sprite(64, 32, res, function (x) {
+      x.save(); x.translate(32, 22); x.rotate(-0.08);
+      x.fillStyle = stone; x.fillRect(-30, -9, 52, 18); x.fillStyle = stoneLight; x.fillRect(-30, -9, 52, 4); x.fillStyle = stoneDark; x.fillRect(22, -11, 8, 22);
+      x.restore();
+      x.fillStyle = stoneDark; x.beginPath(); x.arc(56, 30, 4, 0, PI2); x.arc(8, 30, 3, 0, PI2); x.fill();
+    });
+    S.arch = sprite(128, 128, res, function (x) {
+      x.fillStyle = stone; x.fillRect(4, 24, 22, 104); x.fillRect(102, 24, 22, 104);
+      x.beginPath(); x.moveTo(4, 30); x.quadraticCurveTo(64, -14, 124, 30); x.lineTo(102, 34); x.quadraticCurveTo(64, 6, 26, 34); x.closePath(); x.fill();
+      x.fillStyle = stoneLight; x.fillRect(4, 30, 4, 98); x.fillRect(102, 34, 4, 94);
+      x.fillStyle = stoneDark; x.fillRect(20, 34, 6, 94); x.fillRect(118, 30, 6, 98);
+      glyphs(x, 15, 50, 3, 8, 'rgba(127,247,224,.5)'); glyphs(x, 113, 56, 3, 8, 'rgba(127,247,224,.5)');
+    });
+    S.tablet = sprite(32, 40, res, function (x) {
+      x.fillStyle = stoneDark; rr(x, 3, 2, 26, 38, 6); x.fill();
+      x.fillStyle = stone; rr(x, 4, 3, 24, 34, 5); x.fill();
+      x.fillStyle = stoneLight; x.fillRect(6, 5, 20, 2);
+      glyphs(x, 16, 13, 3, 7, glow);
+    });
   }
 
   // ── the astronaut: a few frames, painted once ──
@@ -284,10 +356,12 @@
   }
 
   // ── far backgrounds, painted once ──
-  function makeBackdrop() {
-    var B = {};
+  function makeBackdrop(theme) {
+    var B = {}, mars = theme === 'mars';
     B.sky = sprite(VW, VH, 1, function (x) {
-      var g = x.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, '#05030f'); g.addColorStop(0.6, '#10163a'); g.addColorStop(1, '#1d2a55');
+      var g = x.createLinearGradient(0, 0, 0, VH);
+      if (mars) { g.addColorStop(0, '#2a1220'); g.addColorStop(0.55, '#7a3a2e'); g.addColorStop(1, '#c98450'); }   // a dusty butterscotch sky
+      else { g.addColorStop(0, '#05030f'); g.addColorStop(0.6, '#10163a'); g.addColorStop(1, '#1d2a55'); }
       x.fillStyle = g; x.fillRect(0, 0, VW, VH);
     });
     function stars(n, seed, big) {
@@ -301,7 +375,13 @@
         }
       });
     }
-    B.far = stars(110, 12345, false); B.near = stars(46, 777, true);
+    B.far = stars(mars ? 30 : 110, 12345, false); B.near = stars(mars ? 8 : 46, 777, true);
+    // on Mars: a small pale Sun and Phobos (the bigger of Mars's two small moons) instead of the Earth
+    B.sun = sprite(120, 120, 2, function (x) {
+      var g = x.createRadialGradient(60, 60, 4, 60, 60, 40); g.addColorStop(0, 'rgba(255,250,235,1)'); g.addColorStop(0.3, 'rgba(255,236,200,.8)'); g.addColorStop(1, 'rgba(255,220,180,0)');
+      x.fillStyle = g; x.fillRect(0, 0, 120, 120);
+      x.fillStyle = '#b8a493'; x.beginPath(); x.ellipse(98, 22, 7, 5, 0.4, 0, PI2); x.fill(); x.fillStyle = '#8a7666'; x.beginPath(); x.arc(100, 23, 1.6, 0, PI2); x.fill();
+    });
     B.earth = sprite(120, 120, 2, function (x) {
       var g = x.createRadialGradient(46, 42, 6, 60, 60, 58); g.addColorStop(0, '#6fc0ff'); g.addColorStop(0.7, '#2a6fd0'); g.addColorStop(1, '#14357a');
       x.fillStyle = g; x.beginPath(); x.arc(60, 60, 54, 0, PI2); x.fill();
@@ -318,11 +398,11 @@
       x.strokeStyle = 'rgba(160,210,255,.5)'; x.lineWidth = 1.5; x.beginPath(); x.arc(60, 60, 54.5, 0, PI2); x.stroke();
     });
     B.hills = sprite(1024, 200, 1, function (x) {
-      x.fillStyle = '#2a2d4d'; x.beginPath(); x.moveTo(0, 200); x.lineTo(0, 120);
+      x.fillStyle = mars ? '#8a4a34' : '#2a2d4d'; x.beginPath(); x.moveTo(0, 200); x.lineTo(0, 120);
       var s = 99; function rnd() { s = (s * 16807) % 2147483647; return s / 2147483647; }
       for (var px = 0; px <= 1024; px += 64) x.lineTo(px, 70 + rnd() * 80 - (px % 256 === 0 ? 30 : 0));
       x.lineTo(1024, 120); x.lineTo(1024, 200); x.closePath(); x.fill();
-      x.fillStyle = '#353965'; x.beginPath(); x.moveTo(0, 200); x.lineTo(0, 150);
+      x.fillStyle = mars ? '#6e3526' : '#353965'; x.beginPath(); x.moveTo(0, 200); x.lineTo(0, 150);
       for (var qx = 0; qx <= 1024; qx += 48) x.lineTo(qx, 120 + rnd() * 50);
       x.lineTo(1024, 150); x.lineTo(1024, 200); x.closePath(); x.fill();
     });
@@ -337,17 +417,17 @@
     opts = opts || {};
     var ctx = canvas.getContext('2d', { alpha: false });
     var R = { reduced: !!opts.reduced, scale: 1, res: 2 };
-    var tiles = null, backdrop = null, frames = null, avatar = { head: null, pet: null, suit: '#3a8fe8', cover: null }, petSprite = null;
+    var theme = 'moon', tiles = null, backdrop = null, frames = null, avatar = { head: null, pet: null, suit: '#3a8fe8', cover: null }, petSprite = null;
     var shakeT = 0, flashT = 0;
     // particles: a fixed pool, nothing is created while playing
     var P = [], PN = 48, pi = 0;
     for (var i = 0; i < PN; i++) P.push({ x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, col: '#fff', size: 2, g: 200 });
-    var colors = { smoke: '#d9dbe8', flame: '#ffb43a', dust: '#c9c5d6', rock: '#9ee7ff', oxygen: '#7fd0ff', stomp: '#ffd25a', spark: '#ffe27a', hurt: '#ff6b6b' };
+    var colors = { smoke: '#d9dbe8', flame: '#ffb43a', dust: '#c9c5d6', marsdust: '#d9a27a', rock: '#9ee7ff', oxygen: '#7fd0ff', stomp: '#ffd25a', spark: '#ffe27a', hurt: '#ff6b6b' };
 
     function ensure() {
       var want = R.scale * (R.dpr || 1) >= 2.6 ? 3 : 2;
-      if (!tiles || R.res !== want) { R.res = want; tiles = makeTiles(want); frames = null; }
-      if (!backdrop) backdrop = makeBackdrop();
+      if (!tiles || R.res !== want || tiles.theme !== theme) { R.res = want; tiles = makeTiles(want, theme); tiles.theme = theme; frames = null; }
+      if (!backdrop || backdrop.theme !== theme) { backdrop = makeBackdrop(theme); backdrop.theme = theme; }
       if (!frames) buildFrames();
     }
     function buildFrames() {
@@ -366,9 +446,9 @@
       ensure();
     };
     R.setAvatar = function (a) { avatar = { head: a.head || null, pet: a.pet || null, suit: a.suit || '#3a8fe8', cover: a.cover || null }; frames = null; if (tiles) buildFrames(); };
-    R.setLevel = function () { ensure(); };
+    R.setLevel = function (sim) { theme = sim && sim.level && sim.level.theme === 'mars' ? 'mars' : 'moon'; ensure(); };
     R.burst = function (x, y, kind, n) {
-      var col = colors[kind] || '#fff';
+      var col = (kind === 'dust' && theme === 'mars' ? colors.marsdust : colors[kind]) || '#fff';
       n = n || 6;
       for (var i = 0; i < n; i++) {
         var p = P[pi]; pi = (pi + 1) % PN;
@@ -395,11 +475,24 @@
       var o1 = -((cx * 0.04 * pm) % (VW * 2)), o2 = -((cx * 0.1 * pm) % (VW * 2));
       ctx.drawImage(backdrop.far, o1, 0); ctx.drawImage(backdrop.far, o1 + VW * 2, 0);
       ctx.drawImage(backdrop.near, o2, 0); ctx.drawImage(backdrop.near, o2 + VW * 2, 0);
-      ctx.drawImage(backdrop.earth, VW * 0.7 - cx * 0.015 * pm, 24 - cy * 0.02 * pm, 120, 120);
+      ctx.drawImage(theme === 'mars' ? backdrop.sun : backdrop.earth, VW * 0.7 - cx * 0.015 * pm, 24 - cy * 0.02 * pm, 120, 120);
       var hy = sim.hpx - 3 * TILE - 190 - cy * 0.6, ho = -((cx * 0.28 * pm) % 1024);
       ctx.drawImage(backdrop.hills, ho, hy); ctx.drawImage(backdrop.hills, ho + 1024, hy); ctx.drawImage(backdrop.hills, ho + 2048, hy);
       ctx.translate(-cx, -cy);
 
+      // Mars ruins (decor) and the carvings, behind the tiles; x is the left column, y the row the thing stands on (its bottom)
+      var dec = sim.level.decor, di;
+      if (dec && theme === 'mars') for (di = 0; di < dec.length; di++) {
+        var dd = dec[di], dimg = tiles[dd.type];
+        if (!dimg || dd.x * TILE > cx + VW + 140 || dd.x * TILE + dimg.lw < cx - 20) continue;
+        ctx.drawImage(dimg, dd.x * TILE, (dd.y + 1) * TILE - dimg.lh, dimg.lw, dimg.lh);
+      }
+      if (sim.carvings) for (di = 0; di < sim.carvings.length; di++) {
+        var cv = sim.carvings[di];
+        if (!tiles.tablet) break;
+        ctx.drawImage(tiles.tablet, cv.c * TILE, (cv.r + 1) * TILE - 40, 32, 40);
+        if (!cv.seen) { ctx.globalAlpha = 0.25 + 0.5 * (R.reduced ? 0.5 : 0.5 + 0.5 * Math.sin(clock * 3)); ctx.drawImage(tiles.crateGlow, cv.c * TILE - 8, (cv.r + 1) * TILE - 52, 48, 48); ctx.globalAlpha = 1; }
+      }
       // tiles (only the ones on screen)
       var c0 = Math.max(0, Math.floor(cx / TILE)), c1 = Math.min(sim.w - 1, Math.floor((cx + VW) / TILE)), r0 = Math.max(0, Math.floor(cy / TILE)), r1 = Math.min(sim.h - 1, Math.floor((cy + VH) / TILE));
       var r, c, kd, img, pulse = R.reduced ? 0.4 : 0.35 + 0.3 * (0.5 + 0.5 * Math.sin(clock * 2.6));
@@ -445,7 +538,11 @@
           if (lt > 0 && ry > -140) { ctx.globalAlpha = R.reduced ? 0.9 : 0.75 + 0.25 * Math.sin(clock * 40); ctx.drawImage(tiles.flame, sim.goalRect.x + 20, ry + 84, 24, 40 + Math.min(30, lt * 20)); ctx.globalAlpha = 1; }
           if (ry > -140) ctx.drawImage(tiles.rocket, sim.goalRect.x, ry, 64, 96);
           if (lt > 0 && lt < 2.4 && ((clock * 30) | 0) % 2 === 0) R.burst(sim.goalRect.x + 32 + (Math.random() - 0.5) * 20, sim.goalRect.y + 92, 'smoke', 2);
-        } else ctx.drawImage(tiles.lander, sim.goalRect.x, sim.goalRect.y, 64, 96);
+        } else {
+          var gk = sim.level.goal, gimg = (gk && tiles[gk === 'ruins' ? 'gate' : gk]) || tiles.lander;
+          ctx.drawImage(gimg, sim.goalRect.x, sim.goalRect.y, 64, 96);
+          if (gk === 'beacon' && (R.reduced || Math.floor(clock * 2) % 2 === 0)) { ctx.fillStyle = '#ff4d4d'; ctx.beginPath(); ctx.arc(sim.goalRect.x + 32, sim.goalRect.y + 12, 3.5, 0, PI2); ctx.fill(); }
+        }
       }
       // the sample case lying on the ground
       if (sim.sample && sim.sample.state === 'ground') { ctx.drawImage(tiles.sample, sim.sample.x - 11, sim.sample.y - 9 + (R.reduced ? 0 : Math.sin(clock * 3) * 0.8), 22, 18); }
@@ -516,6 +613,18 @@
       if (sim.oxygen < sim.phys.OXY_LOW && sim.mode === 'play') {
         ctx.globalAlpha = R.reduced ? 0.35 : 0.2 + 0.2 * (0.5 + 0.5 * Math.sin(clock * 5));
         ctx.drawImage(backdrop.vig, 0, 0); ctx.globalAlpha = 1;
+      }
+      // a Mars dust storm: the air turns brown and thick, and dust streaks blow past
+      if (sim.storm > 0) {
+        var sk = sim.storm, wdir = sim.level.storm && sim.level.storm.wind < 0 ? -1 : 1;
+        ctx.globalAlpha = 0.42 * sk; ctx.fillStyle = '#8a4a26'; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1;
+        ctx.strokeStyle = 'rgba(240,190,140,' + (0.55 * sk).toFixed(3) + ')'; ctx.lineWidth = 1.2; ctx.beginPath();
+        for (var di2 = 0; di2 < 40; di2++) {
+          var spd = 260 + (di2 * 37) % 180, sy2 = (di2 * 53.7) % VH, len = 10 + (di2 * 13) % 22;
+          var sx2 = ((di2 * 97.3 + (R.reduced ? 0 : clock * spd) * wdir) % (VW + 60) + VW + 60) % (VW + 60) - 30;
+          ctx.moveTo(sx2, sy2); ctx.lineTo(sx2 - len * wdir, sy2 + 1.5);
+        }
+        ctx.stroke();
       }
       if (flashT > 0) { flashT -= dt; ctx.globalAlpha = Math.min(0.5, flashT * 2); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
     };

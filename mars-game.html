@@ -149,6 +149,12 @@
     @media (max-width: 700px), (max-height: 520px) { body.playing nav.topnav.tn { display: none !important; } }   /* nav.js styles the bar with a stronger rule: hide it while playing on a small screen */
 
     /* overlays: the pause menu, the fact card, the summary */
+    .card.ending { text-align: center; border-color: #7ff7e0; box-shadow: 0 0 40px rgba(127,247,224,.25); }
+    .card.ending h2 { font-size: 2rem; color: #7ff7e0; letter-spacing: .04em; }
+    .card.ending p { font-size: 1.1rem; line-height: 1.5; margin: 8px 0; }
+    .card.ending .glyphs { font-size: 1.6rem; color: #7ff7e0; opacity: .8; letter-spacing: .5em; margin-bottom: 4px; }
+    .card.ending .btns { justify-content: center; }
+    #h-wind.bad { color: #ffb36b; }
     .ov { position: fixed; inset: 0; z-index: 400; display: flex; align-items: center; justify-content: center; padding: 10px; background: rgba(5,3,15,0.78); overflow: auto; }
     .card { width: 100%; max-width: 560px; max-height: 100%; overflow: auto; background: #170f3a; border: 3px solid #f0c040; border-radius: 20px; padding: 18px 20px 20px; color: #fff; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
     .card h2 { font-family: 'Orbitron', sans-serif; color: #f0c040; font-size: 1.3rem; letter-spacing: 1px; margin-bottom: 12px; }
@@ -284,6 +290,9 @@
         <li><b>Out of shields or fuel?</b> You go back to the last beacon. No problem!</li>
         <li><b>Missions 4-6, land on Mars:</b> hold <kbd>↑</kbd>, <kbd>W</kbd> or <kbd>Space</kbd> for THRUST. It pushes up harder than Mars gravity pulls down, so you slow down.</li>
         <li><b>Side jets:</b> <kbd>←</kbd> <kbd>→</kbd> move you over the pad. Touch down at <b>3 m/s or less</b>: the speed meter is green when you are slow enough.</li>
+        <li><b>Missions 7-10, explore Mars:</b> run with <kbd>←</kbd> <kbd>→</kbd> and jump with <kbd>Space</kbd> or <kbd>↑</kbd>. Mars gravity is stronger than the Moon's, so your jumps are smaller.</li>
+        <li><b>Dust storms:</b> the wind pushes you. When a storm comes, stop on flat ground and wait for it to pass.</li>
+        <li><b>Action:</b> press <kbd>E</kbd> to get in the rover or to look at a carving. Bump fact crates from below to get a question.</li>
         <li><b>Pause:</b> <kbd>P</kbd> or <kbd>Esc</kbd>. On a phone or tablet use the buttons on the screen.</li>
       </ul>
     </section>
@@ -356,6 +365,20 @@
 </div>
 
 <!-- the mission report (after the last level) -->
+<div class="ov" id="ov-ending" hidden>
+  <div class="card wide ending" role="dialog" aria-modal="true" aria-labelledby="e-h">
+    <div class="glyphs" aria-hidden="true">◎ △ ꩜ ⌇ ◎ △ ꩜</div>
+    <h2 id="e-h">To be continued...</h2>
+    <p>You found the gate of an ancient city on Mars. Someone carved those pictures a long, long time ago.</p>
+    <p><b>Who built it? Where did they go? What is behind the gate?</b></p>
+    <p>Your next mission is coming soon. Keep your space suit ready!</p>
+    <div class="btns">
+      <button class="btn" id="e-next" type="button">Mission report ▶</button>
+      <button class="btn alt" id="e-levels" type="button">☰ Levels</button>
+    </div>
+  </div>
+</div>
+
 <div class="ov" id="ov-mission" hidden>
   <div class="card wide" role="dialog" aria-modal="true" aria-labelledby="m-h">
     <h2 id="m-h">Mission complete!</h2>

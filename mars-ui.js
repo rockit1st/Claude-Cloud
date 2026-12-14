@@ -265,9 +265,9 @@
     hud2 = { sim: s, body: '', mass: 0, carry: null, cargo: -1, kind: '#', label: '', sh: -1, sp: '', wd: '' };
     on('h-grav', !fly && s.pads > 0); on('h-jump', !fly && s.pads > 0); on('h-weight', !fly && s.pads > 0); on('h-massnote', !fly && s.pads > 0);
     on('h-mass', false); on('h-case', !fly && !!s.sample); on('h-cargo', !fly && s.cargoTotal > 0);
-    on('h-shields', fly); on('h-speed', fly); $('h-speed').classList.remove('bad'); on('h-wind', land && !!s.level.wind);
+    on('h-shields', fly); on('h-speed', fly); $('h-speed').classList.remove('bad'); on('h-wind', (land && !!s.level.wind) || (!fly && !!s.level.storm));
     show($('hud2'), any);
-    show($('t-c'), !fly && !!(s.sample || s.rover));
+    show($('t-c'), !fly && !!(s.sample || s.rover || s.carvings.length));
     show($('msg'), false); show($('prompt'), false);
     clearTimeout(msgTimer);
   }
@@ -299,6 +299,10 @@
       var sp = s.boosting ? 'Speed: BOOST 🔥' : s.slowing ? 'Speed: slow' : 'Speed: cruise';
       if (hud2.sp !== sp) { hud2.sp = sp; txt($('h-speed'), sp); }
       return;
+    }
+    if (s.level.storm) {
+      var stt = s.stormPhase === 'storm' ? '🌪 Dust storm!' : s.stormPhase === 'warn' ? '🌪 Storm coming' : 'Sky clear';
+      if (hud2.wd !== stt) { hud2.wd = stt; txt($('h-wind'), stt); $('h-wind').classList.toggle('bad', s.stormPhase !== 'calm'); }
     }
     var k = s.mode === 'play' ? s.ctx.kind : '';
     if (hud2.kind !== k) {
@@ -381,6 +385,10 @@
       }
       else if (e.type === 'crate') SFX.rock();
       else if (e.type === 'goal') SFX.win();
+      else if (e.type === 'storm-warn') flash('A dust storm is coming! Find a safe spot and wait, or keep going slowly.', 3000);
+      else if (e.type === 'storm') { flash('Dust storm! The wind pushes you. Do not jump over gaps now: wait for it to pass.', 4000); renderer.shake(0.2); }
+      else if (e.type === 'storm-end') say('The storm is over. Go!');
+      else if (e.type === 'carving') { SFX.check(); renderer.burst(p.x + p.w / 2, p.y, 'rock', 8); flash(e.text, 6500); }
       else if (e.type === 'rover') { SFX.door(); renderer.burst(p.x + p.w / 2, p.y + p.h, 'dust', 10); flash('You are driving the rover! It is fast. The closed cabin saves oxygen.', 4200); }
     }
     sim.events.length = 0;
@@ -437,7 +445,7 @@
     if (firstBtn) safe(function () { firstBtn.focus(); });
   }
   function closeOverlay() {
-    ['pause', 'question', 'summary', 'mission'].forEach(function (n) { show($('ov-' + n), false); });
+    ['pause', 'question', 'summary', 'mission', 'ending'].forEach(function (n) { show($('ov-' + n), false); });
     U.overlay = null;
     acc = 0; last = 0;
     if (U.screen === 'play') focusGame();
@@ -538,7 +546,9 @@
     } catch (e) { claim(); }
   }
   var DONE_LINE = { l1: 'You left the Moon behind!', l2: 'You made it through the junk!', l3: 'Mars is right in front of you!',
-                    l4: 'Soft landing! You are on Mars!', l5: 'Right in the crater. Nice flying!', l6: 'You beat the wind and landed on the cliff!' };
+                    l4: 'Soft landing! You are on Mars!', l5: 'Right in the crater. Nice flying!', l6: 'You beat the wind and landed on the cliff!',
+                    l7: 'You made it to the Mars base!', l8: 'You found the radio tower. The strange signal is coming from far away...', l9: 'The signal is close. There are old stones everywhere...',
+                    l10: 'You found the gate of an ancient city on Mars!' };
   function openSummary() {
     var sim = U.sim, r = sim.result, lv = LEVELS[U.levelIndex], next = LEVELS[U.levelIndex + 1], fly = U.kind !== 'walk';
     var m = U.store.recordResult(lv.id, r, next ? next.id : null);
@@ -547,6 +557,7 @@
     var lines = [['Time', fmtTime(r.time)]];
     if (U.kind === 'land') lines.push(['Landing speed', r.landSpeed.toFixed(1) + ' m/s'], ['Tries', String(r.tries)]);
     lines.push([fly ? 'Stars' : 'Rocks', r.rocks + ' of ' + r.rocksTotal], ['Facts found', r.facts + ' of ' + r.factsTotal]);
+    if (r.carvingsTotal) lines.push(['Carvings read', r.carvings + ' of ' + r.carvingsTotal]);
     lines.push([fly ? 'Fuel left' : 'Oxygen left', r.oxygen + '%'], ['Score', String(r.score)]);
     lines.forEach(function (row) {
       var tr = document.createElement('tr'); tr.appendChild(mk('td', null, row[0])); tr.appendChild(mk('td', null, row[1])); rows.appendChild(tr);
@@ -560,11 +571,20 @@
     awardLevel(lv.id);
     var last = !next;
     if (last && U.store && LEVELS.length >= 10) U.store.markComplete();
-    txt($('s-next'), last ? 'Mission report ▶' : 'Next mission ▶');
+    txt($('s-next'), last ? 'What happens next? ▶' : 'Next mission ▶');
     show($('s-next'), !!next || (last && LEVELS.length >= 10));
     openOverlay('summary', (next || (last && LEVELS.length >= 10)) ? $('s-next') : $('s-again'));
     say('Mission complete. Score ' + r.score + '. ' + nb.join(' '));
   }
+
+  // ── the ending (after level 10): the ruins, and "to be continued" ──
+  function openEnding() {
+    closeOverlay();
+    openOverlay('ending', $('e-next'));
+    say('To be continued. You found an ancient city on Mars. Who built it? Your next mission is coming soon.');
+  }
+  $('e-next').addEventListener('click', function () { openMission(); });
+  $('e-levels').addEventListener('click', function () { closeOverlay(); showMenu(); });
 
   // ── the mission report: every mission done ──
   function openMission() {
@@ -594,6 +614,7 @@
     unlockAudio();
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     var code = e.code;
+    if (U.overlay === 'ending') { if (code === 'Escape') { e.preventDefault(); closeOverlay(); showMenu(); } else if (code === 'Tab') trapTab(e, $('ov-ending')); return; }
     if (U.overlay === 'mission') { if (code === 'Escape') { e.preventDefault(); closeOverlay(); if (U.screen === 'play') showMenu(); } else if (code === 'Tab') trapTab(e, $('ov-mission')); return; }
     if (U.screen === 'play') {
       if (U.overlay === 'question') { questionKey(e); return; }
@@ -650,7 +671,7 @@
   $('p-restart').addEventListener('click', function () { U.paused = false; startLevel(U.levelIndex); });
   $('p-quit').addEventListener('click', function () { U.paused = false; showMenu(); });
   $('q-next').addEventListener('click', endQuestion);
-  $('s-next').addEventListener('click', function () { if (LEVELS[U.levelIndex + 1]) startLevel(U.levelIndex + 1); else openMission(); });
+  $('s-next').addEventListener('click', function () { if (LEVELS[U.levelIndex + 1]) startLevel(U.levelIndex + 1); else openEnding(); });
   $('s-again').addEventListener('click', function () { startLevel(U.levelIndex); });
   $('s-levels').addEventListener('click', function () { showMenu(); });
   $('btn-log').addEventListener('click', showLog);

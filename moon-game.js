@@ -67,6 +67,12 @@
     PLATE_MARS: 3.0, PLATE_EARTH: 8.0,   // level 3: a weight plate needs your mass x gravity (m/s^2) to be at least this. Moon 1.62 no, Mars 3.71 yes for the first, Earth 9.81 yes for both
     ROCKET_WEIGHT: 30, CRATE_WEIGHT: 6, THRUST_STEP: 12, THRUST_SETTINGS: 6,   // level 4's launch console (weight units, thrust units: just numbers to compare)
     LAUNCH_TIME: 3.0,          // seconds of launch animation
+    // Mars Mission dust storms (a level with storm: { every, len, wind }): the wind slows you when you go against it,
+    // and pushes you in the air. It never moves you while you stand still on the ground.
+    STORM_SLOW: 0.3,           // running or driving into the wind: top speed x (1 - this)
+    STORM_AIR: 260,            // the push in the air, pixels/s^2
+    STORM_RAMP: 1.2,           // seconds for a storm to build up or die down
+    STORM_WARN: 3,             // the warning comes this many seconds before a storm
     PTS_CARGO: 60, PTS_SAMPLE: 150,
     // the lunar rover (level 10): get in with the Action button; you stay in it to the end of the level
     ROVER_W: 58, ROVER_H: 30,  // its box (wider than the astronaut: its wheels roll over a crack one square wide)
@@ -145,6 +151,7 @@
       known: opts.known || null,                   // known(id) -> true when the student has already found that fact (a crate then picks one they have not)
       mass: 1, carrying: false, sample: null, delivered: false, doors: [], plates: [], seesaws: [], cargo: [], cargoGot: 0, cargoTotal: 0,
       rover: null, inRover: false,
+      storm: 0, stormPhase: 'calm', carvings: (level.carvings || []).map(function (k) { return { c: k.x, r: k.y, text: k.text, seen: false }; }), carvingsSeen: 0,
       ctx: { kind: '', label: '' }, launchLevel: false, launchT: 0, loaded: 0, pads: 0, grip: 1,
       time: 0, mode: 'play',                       // 'play' | 'question' | 'console' | 'launch' | 'done'
       events: [], oxygen: phys.OXY_MAX, score: 0, lowWarned: false,
@@ -310,6 +317,18 @@
     }
   }
 
+  // Dust storms (Mars Mission): level.storm = { every: seconds from one storm to the next, len: how long one lasts, wind: -1 (blows left) or 1 }.
+  // sim.storm goes 0 -> 1 -> 0 (it builds up and dies down); the return value is the wind now (-1..1, 0 when calm).
+  function updateStorm(sim, dt) {
+    var st = sim.level.storm, ph = sim.phys;
+    if (!st) return 0;
+    var t = (sim.time + (st.offset || 0)) % st.every, on = t >= st.every - st.len, phase = on ? 'storm' : (t >= st.every - st.len - ph.STORM_WARN ? 'warn' : 'calm');
+    if (phase !== sim.stormPhase) { if (phase === 'warn') ev(sim, 'storm-warn'); else if (phase === 'storm') ev(sim, 'storm'); else if (sim.stormPhase === 'storm') ev(sim, 'storm-end'); sim.stormPhase = phase; }
+    var d = dt / ph.STORM_RAMP;
+    sim.storm = on ? Math.min(1, sim.storm + d) : Math.max(0, sim.storm - d);
+    return sim.storm * (st.wind < 0 ? -1 : 1);
+  }
+
   function setBody(sim, body) { sim.body = body; sim.gravity = gravityFor(body) * (sim.phys.GRAVITY / MOON_GRAVITY); }
 
   // The surface height of a seesaw (pixels) at a sideways position: tilt > 0 means the right end is down.
@@ -337,6 +356,7 @@
       if (kind === 'drop' && !p.onGround) { kind = ''; label = ''; }
     } else if (sim.sample && sim.sample.state === 'ground' && Math.abs(cx - sim.sample.x) < 30 && Math.abs(cy - sim.sample.y) < 34) { kind = 'pickup'; label = 'Pick up case'; }
     if (!kind && sim.rover && !sim.inRover && Math.abs(cx - (sim.rover.x + p.w / 2 + (sim.phys.ROVER_W - p.w) / 2)) < 40 && Math.abs((p.y + p.h) - (sim.rover.y + sim.phys.ROVER_H)) < 24) { kind = 'rover'; label = 'Get in the rover'; }
+    if (!kind) for (i = 0; i < sim.carvings.length; i++) { b = sim.carvings[i]; if (Math.abs(cx - (b.c * TILE + TILE / 2)) < 40 && Math.abs((p.y + p.h) - (b.r + 1) * TILE) < 20) { kind = 'carving'; label = 'Look at the carving'; sim.ctx.index = i; } }
     if (!kind) for (i = 0; i < sim.consoles.length; i++) { b = sim.consoles[i]; if (Math.abs(cx - (b.c * TILE + TILE / 2)) < 44 && Math.abs(cy - (b.r * TILE + TILE / 2)) < 40) { kind = 'console'; label = 'Launch console'; } }
     c.kind = kind; c.label = label;
   }
@@ -347,6 +367,7 @@
     else if (k === 'bin') { sim.sample.state = 'bin'; sim.carrying = false; sim.mass = 1; sim.delivered = true; sim.score += sim.phys.PTS_SAMPLE; ev(sim, 'deliver'); }
     else if (k === 'console') { sim.mode = 'console'; ev(sim, 'console'); }
     else if (k === 'rover') boardRover(sim);
+    else if (k === 'carving') { var cv = sim.carvings[sim.ctx.index]; if (!cv.seen) { cv.seen = true; sim.carvingsSeen++; sim.score += sim.phys.PTS_ROCK * 4; } ev(sim, 'carving', { index: sim.ctx.index, text: cv.text }); }
   }
   // Get in the rover: the player's box becomes the rover's box, standing where the rover is parked.
   function boardRover(sim) {
@@ -391,6 +412,7 @@
     if (input.jump && !p.jumpPrev) p.buffer = ph.JUMP_BUFFER; else if (p.buffer > 0) p.buffer -= dt;
     p.jumpPrev = !!input.jump;
     var grounded = p.onGround, grip = 1, mass = sim.mass, inR = sim.inRover;
+    var wind = updateStorm(sim, dt);              // Mars dust storms: 0 on every Moon level
     var RUN = inR ? ph.ROVER_RUN : ph.MAX_RUN, ACC = inR ? ph.ROVER_ACCEL : ph.ACCEL, TURN = inR ? ph.ROVER_TURN : ph.TURN_ACCEL, FRIC = inR ? ph.ROVER_FRICTION : ph.FRICTION;
     if (grounded && p.seesaw === null) { var gk = kindAt(sim, Math.floor((p.x + p.w / 2) / TILE), Math.floor((p.y + p.h + 1) / TILE)); if (gk === T.DUST) grip = ph.DUST_GRIP; }
     sim.grip = grip;
@@ -399,12 +421,15 @@
       // the same push on more mass gives less speed-up (acceleration = push / mass); a slick gives little grip, so little push too
       var acc = grounded ? (turning ? TURN : ACC) * grip / mass : (inR ? ph.ROVER_AIR : (turning ? ph.AIR_TURN : ph.AIR_ACCEL));
       p.vx += dir * acc * dt;
-      if (p.vx > RUN) p.vx = RUN; else if (p.vx < -RUN) p.vx = -RUN;
+      var runCap = wind && (dir > 0) !== (wind > 0) ? RUN * (1 - ph.STORM_SLOW * Math.abs(wind)) : RUN;   // into the wind: slower
+      if (runCap === RUN) { if (p.vx > RUN) p.vx = RUN; else if (p.vx < -RUN) p.vx = -RUN; }
+      else if (p.vx > runCap) p.vx = Math.max(runCap, p.vx - acc * dt * 2); else if (p.vx < -runCap) p.vx = Math.min(-runCap, p.vx + acc * dt * 2);   // slow down to it smoothly
       p.facing = dir;
     } else {
       var fr = (grounded ? FRIC * grip : ph.AIR_FRICTION) * dt;
       if (p.vx > fr) p.vx -= fr; else if (p.vx < -fr) p.vx += fr; else p.vx = 0;
     }
+    if (wind && !grounded) { p.vx += wind * ph.STORM_AIR * dt; if (p.vx > RUN) p.vx = RUN; else if (p.vx < -RUN) p.vx = -RUN; }   // the storm pushes you in the air
     // ── jump (with coyote time and a buffered press) ──
     if (grounded) p.coyote = ph.COYOTE; else if (p.coyote > 0) p.coyote -= dt;
     if (p.buffer > 0 && p.coyote > 0) {
@@ -583,7 +608,8 @@
       levelId: sim.level.id, time: Math.round(sim.time * 10) / 10, rocks: sim.rocksGot, rocksTotal: sim.rocksTotal,
       facts: sim.factsFound, factsTotal: sim.cratesTotal, factsRight: sim.factsRight, oxygen: oxy,
       score: sim.score + ph.PTS_FINISH + oxy * ph.PTS_OXY,
-      cargo: sim.loaded, cargoTotal: sim.cargoTotal, sample: sim.hasBin ? sim.delivered : null
+      cargo: sim.loaded, cargoTotal: sim.cargoTotal, sample: sim.hasBin ? sim.delivered : null,
+      carvings: sim.carvingsSeen, carvingsTotal: sim.carvings.length
     };
     ev(sim, 'goal');
   }
@@ -773,7 +799,7 @@
             if (i === j) continue;
             var b = cells[j];
             if (Math.abs(a.c - b.c) > 12) continue;
-            if ((a.r === b.r && Math.abs(a.c - b.c) === 1) || canHop(a, b, st)) list.push(j);
+            if ((a.r === b.r && Math.abs(a.c - b.c) === 1) || (ph.STEP_CLIMB && a.r - b.r === 1 && Math.abs(a.c - b.c) === 1 && !solid(a.c, a.r - 1)) || canHop(a, b, st)) list.push(j);   // the rover drives up a one-square step by itself
           }
           e.push(list);
         }
@@ -923,7 +949,7 @@
     // rover finish from it (after you get in, falling sends you back to the last flag, in the rover).
     function checkRoverLevel() {
       var rph = {}; Object.keys(phys).forEach(function (kk) { rph[kk] = phys[kk]; });
-      rph.MAX_RUN = phys.ROVER_RUN; rph.JUMP_V = phys.ROVER_JUMP_V; rph.PLAYER_H = phys.ROVER_H; rph.HAZARD_OK = true;
+      rph.MAX_RUN = phys.ROVER_RUN; rph.JUMP_V = phys.ROVER_JUMP_V; rph.PLAYER_H = phys.ROVER_H; rph.HAZARD_OK = true; rph.STEP_CLIMB = true;
       var foot = model(true, 1, bodies), rov = model(true, 1, bodies, rph), RST = {};
       bodies.forEach(function (b) { RST[b] = jumpStats(rph, b, 1); });
       var sc = foot.at[pl.spawn.c + ',' + pl.spawn.r];
