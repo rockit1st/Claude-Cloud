@@ -623,8 +623,9 @@
     if (res.rocks > b.rocks) { b.rocks = res.rocks; isNew.rocks = true; }
     return { best: b, isNew: isNew };
   }
-  function createStore(uid, storage) {
-    var key = 'moongame-' + String(uid || 'guest'), mem = null;
+  // prefix (optional): the start of the storage key; Mars Mission passes 'marsgame-' so its bests are kept apart.
+  function createStore(uid, storage, prefix) {
+    var key = (prefix || 'moongame-') + String(uid || 'guest'), mem = null;
     function ls() { try { return storage !== undefined ? storage : root.localStorage; } catch (e) { return null; } }
     var data = { v: 1, best: {}, unlocked: [], facts: {}, mute: false, done: false };
     try {

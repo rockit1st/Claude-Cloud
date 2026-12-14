@@ -70,6 +70,7 @@
     { icon: '🛠️', text: 'Pick the rocket you are building (Rocket Lab)', amount: 5, note: 'Just one time' },
     { icon: '🏁', text: 'Play in a Ruler Game race and score', amount: 2, note: 'Once for each race' },
     { icon: '🌙', text: 'Finish Moon Mission levels 7-10', amount: 5, note: '5 each, the first time you finish each one' },
+    { icon: '🔴', text: 'Finish Mars Mission levels 1-10', amount: 5, note: '5 each, the first time you finish each one' },
     { icon: '📝', text: 'Sail Car Final Quiz', amount: null, range: '1 to 20', note: '1 for each right answer. Your first try only' },
     { icon: '⭐', text: 'A bonus from your teacher', amount: null, note: '1 to 50, for great work' }
   ];
@@ -93,6 +94,7 @@
     }
     if (/^ruler_race_[A-Za-z0-9]{1,40}$/.test(key)) return 2;
     if (/^moon_level_(7|8|9|10)$/.test(key)) return 5;          // Moon Mission: the first finish of levels 7-10 (moon-ui.js)
+    if (/^mars_level_([1-9]|10)$/.test(key)) return 5;          // Mars Mission: the first finish of levels 1-10 (mars-ui.js)
     return -1;
   }
 
