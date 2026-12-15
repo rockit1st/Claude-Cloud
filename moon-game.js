@@ -73,6 +73,7 @@
     STORM_AIR: 260,            // the push in the air, pixels/s^2
     STORM_RAMP: 1.2,           // seconds for a storm to build up or die down
     STORM_WARN: 3,             // the warning comes this many seconds before a storm
+    JETS_V: 525,               // the Lost City's Jump Jets: the second jump, in the air
     PTS_CARGO: 60, PTS_SAMPLE: 150,
     // the lunar rover (level 10): get in with the Action button; you stay in it to the end of the level
     ROVER_W: 58, ROVER_H: 30,  // its box (wider than the astronaut: its wheels roll over a crack one square wide)
@@ -86,8 +87,15 @@
   var ENEMY_RANGE = 4;           // tiles a dust bot walks each side of where it starts
 
   // ── tiles ──
-  var T = { AIR: 0, SOLID: 1, ONEWAY: 2, HAZARD: 3, CRATE: 4, USED: 5, SPRING: 6, FLAG: 7, DUST: 8, DOOR: 9, PADM: 10, PADA: 11, PADE: 12, PLATEM: 13, PLATEE: 14, BIN: 15, CONSOLE: 16 };
-  var CHAR_TILE = { '#': T.SOLID, '-': T.ONEWAY, '^': T.HAZARD, '?': T.CRATE, 'S': T.SPRING, 'C': T.FLAG, '~': T.DUST, 'D': T.DOOR, '1': T.PADM, '2': T.PADA, '3': T.PADE, 'w': T.PLATEM, 'W': T.PLATEE, 'B': T.BIN, 'L': T.CONSOLE };
+  var T = { AIR: 0, SOLID: 1, ONEWAY: 2, HAZARD: 3, CRATE: 4, USED: 5, SPRING: 6, FLAG: 7, DUST: 8, DOOR: 9, PADM: 10, PADA: 11, PADE: 12, PLATEM: 13, PLATEE: 14, BIN: 15, CONSOLE: 16, CRACK: 17, BROKEN: 18, ICE: 19, BENT: 20 };
+  var CHAR_TILE = { '#': T.SOLID, '-': T.ONEWAY, '^': T.HAZARD, '?': T.CRATE, 'S': T.SPRING, 'C': T.FLAG, '~': T.DUST, 'D': T.DOOR, '1': T.PADM, '2': T.PADA, '3': T.PADE, 'w': T.PLATEM, 'W': T.PLATEE, 'B': T.BIN, 'L': T.CONSOLE, 'K': T.CRACK, '=': T.BROKEN, 'I': T.ICE, 'H': T.BENT };
+  // The Lost City (Mars Mission 2): squares that a tool changes. K cracked rock (the Rock Drill breaks it), = a broken bridge (you fall
+  // through; the Welder joins it into a bridge you can stand on), I ice (the Heat Beam melts it), H a bent metal gate (the Shaper bends it open).
+  // A level lists the tools to find: tools: [{ x, y, tool }]; tool: 'jets' (a second jump in the air) | 'drill' | 'welder' | 'heat' | 'shaper'.
+  var TOOL_FOR = {}; TOOL_FOR[T.CRACK] = 'drill'; TOOL_FOR[T.BROKEN] = 'welder'; TOOL_FOR[T.ICE] = 'heat'; TOOL_FOR[T.BENT] = 'shaper';
+  var TOOL_TURNS = {}; TOOL_TURNS[T.CRACK] = T.AIR; TOOL_TURNS[T.BROKEN] = T.ONEWAY; TOOL_TURNS[T.ICE] = T.AIR; TOOL_TURNS[T.BENT] = T.AIR;
+  var TOOL_NAME = { jets: 'Jump Jets', drill: 'Rock Drill', welder: 'Welder', heat: 'Heat Beam', shaper: 'Shaper' };
+  var TOOL_VERB = { drill: 'Drill the rock', welder: 'Weld the bridge', heat: 'Melt the ice', shaper: 'Bend the gate open' };
   var PAD_BODY = {}; PAD_BODY[T.PADM] = 'moon'; PAD_BODY[T.PADA] = 'mars'; PAD_BODY[T.PADE] = 'earth';
   var OTHER_CHARS = '.PG*obdrkxR';               // spawn, goal, rock, canister, bot, devil, rock roller, sample case, cargo crate, rover (they become things, not tiles)
   var EPS = 0.001;
@@ -151,11 +159,12 @@
       known: opts.known || null,                   // known(id) -> true when the student has already found that fact (a crate then picks one they have not)
       mass: 1, carrying: false, sample: null, delivered: false, doors: [], plates: [], seesaws: [], cargo: [], cargoGot: 0, cargoTotal: 0,
       rover: null, inRover: false,
+      tools: {}, toolItems: (level.tools || []).map(function (t) { return { x: t.x * TILE + TILE / 2, y: t.y * TILE + TILE / 2, tool: t.tool, taken: false }; }), changed: [],
       storm: 0, stormPhase: 'calm', carvings: (level.carvings || []).map(function (k) { return { c: k.x, r: k.y, text: k.text, seen: false }; }), carvingsSeen: 0,
       ctx: { kind: '', label: '' }, launchLevel: false, launchT: 0, loaded: 0, pads: 0, grip: 1,
       time: 0, mode: 'play',                       // 'play' | 'question' | 'console' | 'launch' | 'done'
       events: [], oxygen: phys.OXY_MAX, score: 0, lowWarned: false,
-      oxyDrain: typeof level.oxyDrain === 'number' && level.oxyDrain > 0 ? level.oxyDrain : phys.OXY_DRAIN,
+      oxyDrain: typeof level.oxyDrain === 'number' && level.oxyDrain >= 0 ? level.oxyDrain : phys.OXY_DRAIN,   // 0: no drain (the Lost City: only hits cost energy)
       rocks: [], canisters: [], crates: pl.crates, flags: pl.flags.map(function (f) { return { c: f.c, r: f.r, on: false }; }),
       rocksTotal: pl.rocks.length, rocksGot: 0, factsFound: 0, factsRight: 0, cratesTotal: pl.crates.length,
       enemies: [], movers: [], pending: null, result: null, falls: 0, respawns: 0,
@@ -200,6 +209,8 @@
     sim.setBody = function (b) { setBody(sim, b); };
     sim.launch = function (n, setting) { return launchNow(sim, n, setting); };
     sim.snapshot = function () { return snapshotOf(sim); };
+    sim.saveState = function () { return saveStateOf(sim); };
+    sim.restore = function (st) { restoreState(sim, st); };
     return sim;
   }
 
@@ -208,7 +219,7 @@
     if (r < 0 || r >= sim.h) return T.AIR;         // above the top and below the bottom are open
     return sim.grid[r * sim.w + c];
   }
-  function isSolidKind(k) { return k === T.SOLID || k === T.CRATE || k === T.USED || k === T.DUST || k === T.DOOR; }
+  function isSolidKind(k) { return k === T.SOLID || k === T.CRATE || k === T.USED || k === T.DUST || k === T.DOOR || k === T.CRACK || k === T.ICE || k === T.BENT; }
 
   // Move a box by dx (solid tiles stop it). Returns true if it hit something. Moves in small pieces: no tunnelling.
   function moveX(sim, b, dx) {
@@ -356,6 +367,16 @@
       if (kind === 'drop' && !p.onGround) { kind = ''; label = ''; }
     } else if (sim.sample && sim.sample.state === 'ground' && Math.abs(cx - sim.sample.x) < 30 && Math.abs(cy - sim.sample.y) < 34) { kind = 'pickup'; label = 'Pick up case'; }
     if (!kind && sim.rover && !sim.inRover && Math.abs(cx - (sim.rover.x + p.w / 2 + (sim.phys.ROVER_W - p.w) / 2)) < 40 && Math.abs((p.y + p.h) - (sim.rover.y + sim.phys.ROVER_H)) < 24) { kind = 'rover'; label = 'Get in the rover'; }
+    if (!kind && sim.toolItems.length) {             // the Lost City: a tool square next to you (in front, or the broken bridge at your feet)
+      var fc = p.facing > 0 ? Math.floor((p.x + p.w + 22) / TILE) : Math.floor((p.x - 22) / TILE), r0 = Math.floor(p.y / TILE), r1 = Math.floor((p.y + p.h - 1) / TILE), fr = Math.floor((p.y + p.h + 4) / TILE);
+      var spots = [[fc, r0], [fc, r1], [fc, fr], [Math.floor(cx / TILE), fr]];
+      for (i = 0; i < spots.length && !kind; i++) {
+        var tk2 = kindAt(sim, spots[i][0], spots[i][1]), need = TOOL_FOR[tk2];
+        if (!need || spots[i][0] < 0 || spots[i][0] >= sim.w) continue;
+        if (sim.tools[need]) { kind = 'tool'; label = TOOL_VERB[need]; c.tc = spots[i][0]; c.tr = spots[i][1]; }
+        else { kind = 'need'; label = 'You need the ' + TOOL_NAME[need]; }
+      }
+    }
     if (!kind) for (i = 0; i < sim.carvings.length; i++) { b = sim.carvings[i]; if (Math.abs(cx - (b.c * TILE + TILE / 2)) < 40 && Math.abs((p.y + p.h) - (b.r + 1) * TILE) < 20) { kind = 'carving'; label = 'Look at the carving'; sim.ctx.index = i; } }
     if (!kind) for (i = 0; i < sim.consoles.length; i++) { b = sim.consoles[i]; if (Math.abs(cx - (b.c * TILE + TILE / 2)) < 44 && Math.abs(cy - (b.r * TILE + TILE / 2)) < 40) { kind = 'console'; label = 'Launch console'; } }
     c.kind = kind; c.label = label;
@@ -367,7 +388,21 @@
     else if (k === 'bin') { sim.sample.state = 'bin'; sim.carrying = false; sim.mass = 1; sim.delivered = true; sim.score += sim.phys.PTS_SAMPLE; ev(sim, 'deliver'); }
     else if (k === 'console') { sim.mode = 'console'; ev(sim, 'console'); }
     else if (k === 'rover') boardRover(sim);
+    else if (k === 'tool') useTool(sim, sim.ctx.tc, sim.ctx.tr);
     else if (k === 'carving') { var cv = sim.carvings[sim.ctx.index]; if (!cv.seen) { cv.seen = true; sim.carvingsSeen++; sim.score += sim.phys.PTS_ROCK * 4; } ev(sim, 'carving', { index: sim.ctx.index, text: cv.text }); }
+  }
+  // Use a tool on the square (c, r): it and every square of the same kind joined to it change (a whole crack, bridge, ice wall or gate).
+  function useTool(sim, c, r) {
+    var from = kindAt(sim, c, r), to = TOOL_TURNS[from];
+    if (to === undefined) return;
+    var stack = [[c, r]], n = 0;
+    while (stack.length) {
+      var q = stack.pop(), qc = q[0], qr = q[1];
+      if (qc < 0 || qc >= sim.w || qr < 0 || qr >= sim.h || sim.grid[qr * sim.w + qc] !== from) continue;
+      sim.grid[qr * sim.w + qc] = to; sim.changed.push(qc + ',' + qr); n++;
+      stack.push([qc + 1, qr], [qc - 1, qr], [qc, qr + 1], [qc, qr - 1]);
+    }
+    ev(sim, 'tool-use', { tool: TOOL_FOR[from], n: n, x: c * TILE + TILE / 2, y: r * TILE + TILE / 2 });
   }
   // Get in the rover: the player's box becomes the rover's box, standing where the rover is parked.
   function boardRover(sim) {
@@ -409,7 +444,8 @@
 
     // ── input -> speed ──
     var dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-    if (input.jump && !p.jumpPrev) p.buffer = ph.JUMP_BUFFER; else if (p.buffer > 0) p.buffer -= dt;
+    var pressed = !!input.jump && !p.jumpPrev;
+    if (pressed) p.buffer = ph.JUMP_BUFFER; else if (p.buffer > 0) p.buffer -= dt;
     p.jumpPrev = !!input.jump;
     var grounded = p.onGround, grip = 1, mass = sim.mass, inR = sim.inRover;
     var wind = updateStorm(sim, dt);              // Mars dust storms: 0 on every Moon level
@@ -435,7 +471,11 @@
     if (p.buffer > 0 && p.coyote > 0) {
       p.vy = -(inR ? ph.ROVER_JUMP_V : ph.JUMP_V) / Math.sqrt(mass); p.onGround = false; p.coyote = 0; p.buffer = 0; p.jumping = true; p.seesaw = null;   // the same leg push lifts more mass less high
       ev(sim, 'jump');
+    } else if (pressed && sim.tools.jets && !grounded && p.coyote <= 0 && !p.airJumped && !inR) {   // Jump Jets: one more jump in the air
+      p.vy = -ph.JETS_V / Math.sqrt(mass); p.airJumped = true; p.jumping = true; p.buffer = 0; p.seesaw = null;
+      ev(sim, 'jets');
     }
+    if (grounded) p.airJumped = false;
     var g = sim.gravity * ((p.jumping && p.vy < 0 && !input.jump) ? ph.JUMP_CUT : 1);   // letting go cuts a jump short (springs and stomp bounces are not cut)
     p.vy += g * dt;
     if (p.vy >= 0) p.jumping = false;
@@ -496,6 +536,7 @@
       p.vy = -ph.SPRING_V / Math.sqrt(mass); p.onGround = false; p.coyote = 0; p.jumping = false;
       ev(sim, 'spring');
     } else if (tk === T.FLAG) {
+      if (sim.level.chargePads && sim.oxygen < ph.OXY_MAX) { sim.oxygen = ph.OXY_MAX; sim.lowWarned = false; ev(sim, 'charge'); }   // the Lost City: a charging pad fills your energy
       for (var fi = 0; fi < sim.flags.length; fi++) {
         var f = sim.flags[fi];
         if (f.c === cx && f.r === by && !f.on) {
@@ -540,6 +581,10 @@
     for (i = 0; i < sim.cargo.length; i++) {
       it = sim.cargo[i];
       if (!it.taken && Math.abs(it.x - (p.x + p.w / 2)) < 18 + wx && Math.abs(it.y - (p.y + p.h / 2)) < 22) { it.taken = true; sim.cargoGot++; sim.score += 20; ev(sim, 'cargo', { x: it.x, y: it.y }); }
+    }
+    for (i = 0; i < sim.toolItems.length; i++) {
+      it = sim.toolItems[i];
+      if (!it.taken && !sim.tools[it.tool] && Math.abs(it.x - (p.x + p.w / 2)) < 18 + wx && Math.abs(it.y - (p.y + p.h / 2)) < 24) { it.taken = true; sim.tools[it.tool] = true; sim.score += 100; ev(sim, 'tool', { tool: it.tool, name: TOOL_NAME[it.tool], x: it.x, y: it.y }); }
     }
     for (i = 0; i < sim.canisters.length; i++) {
       it = sim.canisters[i];
@@ -613,12 +658,52 @@
     };
     ev(sim, 'goal');
   }
+  // ── saving a big world (the Lost City): what you have done, so the next class can go on from the last charging pad ──
+  function saveStateOf(sim) {
+    var on = -1, i;
+    for (i = 0; i < sim.flags.length; i++) if (sim.flags[i].on) on = i;
+    function idx(list, f) { var out = []; for (var j = 0; j < list.length; j++) if (f(list[j])) out.push(j); return out; }
+    return { v: 1, tools: Object.keys(sim.tools).filter(function (k) { return sim.tools[k]; }), changed: sim.changed.slice(),
+             crates: idx(sim.crates, function (c) { return c.used; }), rocks: idx(sim.rocks, function (r) { return r.taken; }),
+             cans: idx(sim.canisters, function (r) { return r.taken; }), carvings: idx(sim.carvings, function (r) { return r.seen; }),
+             flag: on, score: sim.score, time: Math.round(sim.time * 10) / 10, facts: sim.factsFound, right: sim.factsRight };
+  }
+  function restoreState(sim, st) {
+    if (!st || st.v !== 1) return;
+    function each(list, f) { if (Array.isArray(list)) list.forEach(function (n) { if (typeof n === 'number' && n >= 0) f(n); }); }
+    (st.tools || []).forEach(function (t) { if (TOOL_NAME[t]) sim.tools[t] = true; });
+    sim.toolItems.forEach(function (t) { if (sim.tools[t.tool]) t.taken = true; });
+    each(st.crates, function (n) { var c = sim.crates[n]; if (c) { c.used = true; sim.grid[c.r * sim.w + c.c] = T.USED; } });
+    each(st.rocks, function (n) { var r = sim.rocks[n]; if (r && !r.taken) { r.taken = true; sim.rocksGot++; } });
+    each(st.cans, function (n) { if (sim.canisters[n]) sim.canisters[n].taken = true; });
+    each(st.carvings, function (n) { var k = sim.carvings[n]; if (k && !k.seen) { k.seen = true; sim.carvingsSeen++; } });
+    (st.changed || []).forEach(function (key) {                     // a square a tool changed: change it again
+      var m = /^(\d+),(\d+)$/.exec(String(key)); if (!m) return;
+      var c = +m[1], r = +m[2], k = kindAt(sim, c, r), to = TOOL_TURNS[k];
+      if (to !== undefined && c < sim.w && r < sim.h) { sim.grid[r * sim.w + c] = to; sim.changed.push(c + ',' + r); }
+    });
+    var f = sim.flags[st.flag];
+    if (f) {
+      f.on = true; sim.checkpoint = { x: f.c * TILE + (TILE - sim.p.w) / 2, y: (f.r + 1) * TILE - sim.p.h };
+      sim.p.x = sim.checkpoint.x; sim.p.y = sim.checkpoint.y; sim.p.vx = sim.p.vy = 0;
+    }
+    if (typeof st.score === 'number') sim.score = st.score;
+    if (typeof st.time === 'number') sim.time = st.time;
+    if (typeof st.facts === 'number') sim.factsFound = st.facts;
+    if (typeof st.right === 'number') sim.factsRight = st.right;
+  }
   function snapshotOf(sim) { return { x: sim.p.x, y: sim.p.y, vx: sim.p.vx, vy: sim.p.vy, onGround: sim.p.onGround, oxygen: sim.oxygen, score: sim.score, mode: sim.mode, inRover: sim.inRover }; }
 
   // ── camera: follows with smoothing, clamped to the level ──
   function createCamera() { return { x: 0, y: 0 }; }
   function cameraTarget(sim, cam, out) {
     var p = sim.p, tx = p.x + p.w / 2 + p.facing * 36 - VIEW_W / 2, ty = p.y + p.h / 2 - VIEW_H * 0.58;
+    var b = cam.bounds;                            // the Lost City: the camera stays inside the room you are in (a small room sits in the middle)
+    if (b) {
+      out.x = b.w <= VIEW_W ? b.x + (b.w - VIEW_W) / 2 : Math.max(b.x, Math.min(b.x + b.w - VIEW_W, tx));
+      out.y = b.h <= VIEW_H ? b.y + (b.h - VIEW_H) / 2 : Math.max(b.y, Math.min(b.y + b.h - VIEW_H, ty));
+      return out;
+    }
     out.x = Math.max(0, Math.min(sim.wpx - VIEW_W, tx)); out.y = Math.max(0, Math.min(sim.hpx - VIEW_H, ty));
     return out;
   }
@@ -626,7 +711,9 @@
   function updateCamera(sim, cam, dt, snap) {
     cameraTarget(sim, cam, _ct);
     var k = snap ? 1 : 1 - Math.exp(-dt * 6);
+    if (cam.bounds && !snap) k = 1 - Math.exp(-dt * 10);
     cam.x += (_ct.x - cam.x) * k; cam.y += (_ct.y - cam.y) * k;
+    if (cam.bounds) return;
     cam.x = Math.max(0, Math.min(Math.max(0, sim.wpx - VIEW_W), cam.x)); cam.y = Math.max(0, Math.min(Math.max(0, sim.hpx - VIEW_H), cam.y));
   }
 
@@ -726,7 +813,7 @@
     var bad = [], rows = level.map;
     phys = phys || PHYS;
     if (!Array.isArray(rows) || !rows.length) return ['no map'];
-    var w = rows[0].length, allowed = '#-^?SC~D123wWBL' + OTHER_CHARS;
+    var w = rows[0].length, allowed = '#-^?SC~D123wWBLK=IH' + OTHER_CHARS;
     rows.forEach(function (r, i) { if (r.length !== w) bad.push('row ' + i + ' has ' + r.length + ' characters, expected ' + w); });
     if (bad.length) return bad;
     var cnt = {};
@@ -789,7 +876,20 @@
         if (rx < 0 || gap > rx) return false;
         var top = Math.min(a.r, b.r) - 1, lo = Math.min(a.c, b.c), hi = Math.max(a.c, b.c);
         for (var cc = lo; cc <= hi; cc++) if (solid(cc, top)) return false;
-        return true;
+        return ph.OPEN_PATH ? openPath(a, b) : true;
+      }
+      // with OPEN_PATH (the Lost City, where thick walls and floors are common): a jump or a fall needs one open column between the
+      // two places to go up or down in, and open rows to get to it and away from it (so you can not fall through a solid block)
+      function openPath(a, b) {
+        var rt = Math.min(a.r, b.r), rb = Math.max(a.r, b.r), lo = Math.min(a.c, b.c), hi = Math.max(a.c, b.c), cc, r, c, ok;
+        for (cc = lo; cc <= hi; cc++) {
+          ok = true;
+          for (r = rt; r <= rb && ok; r++) if (solid(cc, r)) ok = false;
+          for (c = Math.min(a.c, cc); c <= Math.max(a.c, cc) && ok; c++) if (solid(c, a.r)) ok = false;
+          for (c = Math.min(b.c, cc); c <= Math.max(b.c, cc) && ok; c++) if (solid(c, b.r)) ok = false;
+          if (ok) return true;
+        }
+        return false;
       }
       bodyList.forEach(function (bd) {
         var st = jumpStats(ph, bd, massFactor), e = [];
@@ -1028,6 +1128,7 @@
     PHYS: PHYS, ENEMY_RANGE: ENEMY_RANGE, T: T, parseLevel: parseLevel, createSim: createSim, moveX: moveX, moveY: moveY, boxHitsSolid: boxHitsSolid,
     createCamera: createCamera, updateCamera: updateCamera, jumpStats: jumpStats,
     mergeBest: mergeBest, createStore: createStore, validateQuestion: validateQuestion, createQuestions: createQuestions, validateLevel: validateLevel,
+    TOOL_NAME: TOOL_NAME, TOOL_FOR: TOOL_FOR, TOOL_TURNS: TOOL_TURNS,
     launchCheck: launchCheck, topicCounts: topicCounts, gateView: gateView, createPet: createPet, updatePet: updatePet, petHop: petHop, petSnap: petSnap, PET_DELAY: PET_DELAY
   };
 
