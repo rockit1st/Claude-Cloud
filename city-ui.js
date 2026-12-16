@@ -89,6 +89,12 @@
       txt(text, 'Finish Mars Mission level 10 to open the gate.');
       show(link, true);
     }
+    else if (view === 'work') {
+      var GM = window.GameMilestones;
+      txt(icon, '🔒'); txt(title, 'The Lost City opens at ' + GM.need('city') + ' Tech Bucks from schoolwork');
+      txt(text, GM.lockText('city', 0, U.work));
+      txt(text2, 'Earn Tech Bucks with your schoolwork: quizzes, labs, launches, races and teacher bonuses. Tech Bucks from the games do not count.'); show(text2, true);
+    }
   }
   function startGate(user) {
     setGate('checking');
@@ -101,9 +107,31 @@
       firebase.firestore().collection('mars_runs').doc(U.uid + '_l10').get().then(function (snap) {
         clearTimeout(t);
         var d = snap && snap.exists ? snap.data() : null;
-        if (d && d.done) openApp(false); else setGate('locked');
+        if (d && d.done) checkWork(); else setGate('locked');
       }, function () { clearTimeout(t); setGate('error'); });
     } catch (e) { clearTimeout(t); setGate('error'); }
+  }
+  // Then the schoolwork milestone (game-milestones.js). A student who already started the city (a save or a zone award)
+  // keeps it open.
+  function startedBefore(st) {
+    var GM = window.GameMilestones;
+    try { if (window.localStorage.getItem('citygame-save-' + U.uid) || window.localStorage.getItem('citygame-done-' + U.uid) === '1') return true; } catch (e) { /* no storage */ }
+    return !!(st && st.entries && st.entries.some(function (e) { return e && GM.isGameKey(e.key) && /^city_zone_/.test(e.key); }));
+  }
+  function checkWork() {
+    var GM = window.GameMilestones;
+    if (!GM) { openApp(false); return; }
+    if (startedBefore(null)) { openApp(false); return; }
+    var stop = null, t = setTimeout(function () { if (!U.opened && U.gate === 'checking') setGate('error'); }, 15000);
+    stop = GM.watch(function (w) {
+      if (U.opened) return;
+      U.work = w.n;
+      if (w.failed && w.n === null) { clearTimeout(t); setGate('error'); return; }
+      if (w.n === null) return;                                    // still counting
+      if (GM.meets('city', 0, w.n) || startedBefore(w.st)) { clearTimeout(t); if (stop) stop(); openApp(false); return; }
+      if (!(w.st && w.st.cached)) { clearTimeout(t); setGate('work'); }  // a real "not yet" (a small number from this browser's memory could be missing awards)
+    });
+    if (U.opened && stop) stop();                                  // it opened on the first answer, before stop was known
   }
 
   // ═══════════════ opening the game ═══════════════

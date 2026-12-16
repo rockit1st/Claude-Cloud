@@ -141,7 +141,7 @@
   </div>
   <a class="moon-card" id="moon-card" href="moon-game.html" style="display:none">
     <span class="moon-ico" aria-hidden="true">🚀</span>
-    <span class="moon-txt"><span id="moon-txt">Moon Mission unlocks at 100 earned Tech Bucks</span><small id="moon-sub"></small></span>
+    <span class="moon-txt"><span id="moon-txt">Moon Mission unlocks at 100 Tech Bucks from schoolwork</span><small id="moon-sub"></small></span>
     <span class="moon-go" id="moon-go">See it ▶</span>
   </a>
   <div class="note" id="teacher-note" style="display:none">Tech Bucks are for students. To give some to a student, open <a href="classes.html" style="color:inherit;font-weight:700">Classes</a>.</div>
@@ -168,6 +168,7 @@
 <script src="teacher-role.js"></script>
 <script src="avatar.js"></script>
 <script src="techbucks.js"></script>
+<script src="game-milestones.js"></script>
 <script>
 (function () {
   var TB = window.TechBucks;
@@ -210,13 +211,23 @@
     $('off-note').style.display = st.ready && TB.isStudent() && !st.ok ? 'block' : 'none';
     var student = st.ready && TB.isStudent();
     $('me-row').style.display = student ? 'flex' : 'none';
-    // the Moon Mission card: the game opens at 100 Tech Bucks EARNED in total (spending some does not lock it again)
-    var moonCard = $('moon-card');
-    if (student) {
+    // the space games card: game levels open at Tech Bucks EARNED FROM SCHOOLWORK (game-milestones.js; game awards and
+    // spending do not change it)
+    var moonCard = $('moon-card'), GM = window.GameMilestones;
+    if (student && GM) {
       moonCard.style.display = 'flex';
-      var earned = st.ok && typeof st.earned === 'number' ? st.earned : null;
-      if (earned != null && earned >= 100) { $('moon-txt').textContent = 'Moon Mission is open!'; $('moon-sub').textContent = 'You have earned ' + earned + ' Tech Bucks in all.'; $('moon-go').textContent = 'Play ▶'; }
-      else { $('moon-txt').textContent = 'Moon Mission unlocks at 100 earned Tech Bucks'; $('moon-sub').textContent = earned != null ? 'You have earned ' + earned + ' of 100.' : ''; $('moon-go').textContent = 'See it ▶'; }
+      var work = GM.fromState(st), steps = GM.list(), nextStep = null;
+      steps.forEach(function (m) { if (!nextStep && (work == null || work < m.need)) nextStep = m; });
+      var first = steps[0];
+      if (work != null && work >= first.need) {
+        $('moon-txt').textContent = nextStep ? 'Space games: next to open is ' + nextStep.text + ' at ' + nextStep.need : 'Space games: every level can open for you!';
+        $('moon-sub').textContent = 'You have earned ' + work + ' Tech Bucks from schoolwork.' + (nextStep ? ' Earn ' + (nextStep.need - work) + ' more.' : ' Finish each level to open the next one.');
+        $('moon-go').textContent = 'Play ▶';
+      } else {
+        $('moon-txt').textContent = 'Moon Mission unlocks at ' + first.need + ' Tech Bucks from schoolwork';
+        $('moon-sub').textContent = work != null ? 'You have earned ' + work + ' of ' + first.need + '. Tech Bucks from the games do not count.' : '';
+        $('moon-go').textContent = 'See it ▶';
+      }
     } else moonCard.style.display = 'none';
     if (student && !meDrawn && window.Avatar && firebase.auth().currentUser) { meDrawn = true; window.Avatar.attach($('me-ava'), firebase.auth().currentUser.uid, 84, true); }
     if (st.ok) {
