@@ -90,7 +90,7 @@
       {
         title: 'Assembly lines',
         challenge: 'Put the assembly line stations in order.',
-        todo: ['Tap the FIRST station.', 'Keep tapping the next one.', 'Get all 5 in order.'],
+        todo: ['Tap the FIRST step.', 'Keep tapping the next step.', 'Get all 5 in order.'],
         html: '<p>On an <strong>assembly line</strong>, each worker or machine is a <strong>station</strong>. Each station does <strong>one job</strong>, again and again.</p>' +
               '<p>Pretend our class makes basketball games on an assembly line. Each table is one station. ' +
               'The game moves from table to table. Which station comes first?</p>',
@@ -118,8 +118,9 @@
           el.appendChild(h('p', { style: 'font-weight:700;margin-top:10px', text: '🚗 Henry Ford and the Model T' }));
           el.appendChild(h('p', { text: 'In 1913, Henry Ford’s car factory started a moving assembly line to make the Model T car. ' +
             'The car moved past the workers. Each worker did one job. Every part was the same, so every part fit.' }));
+          el.appendChild(h('p', { style: 'font-weight:700', text: 'Time to build one Model T:' }));
           const flow = h('div', { class: 'mf-flow', role: 'img', 'aria-label': 'Before the moving line, one Model T took about 12 hours to build. With the moving line, it took about 1 and a half hours.' });
-          [['🛠️', 'Before', 'about 12 hours for one car'], ['🚗', 'Moving line', 'about 1½ hours for one car']].forEach(function (x, i) {
+          [['🛠️', 'Before', 'about 12 hours'], ['🚗', 'Moving line', 'about 1½ hours']].forEach(function (x, i) {
             if (i) flow.appendChild(h('span', { class: 'mf-flow-arrow', 'aria-hidden': 'true', text: '➜' }));
             flow.appendChild(h('div', { class: 'mf-flow-box' }, [h('div', { class: 'mf-flow-ico', text: x[0] }), h('strong', { text: x[1] }), h('span', { text: x[2] })]));
           });
