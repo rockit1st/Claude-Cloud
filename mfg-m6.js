@@ -63,18 +63,18 @@
 
   // a board seen from above with its grain, an arrow along it (✅) and one across it (❌)
   function grainSvg() {
-    const v = s('svg', { viewBox: '0 0 640 170', class: 'mf-scene', role: 'img', 'aria-label': 'A board with grain lines running along it. Sand along the grain lines, not across them.' });
-    s('rect', { x: 0, y: 0, width: 640, height: 170, fill: '#1c1233' }, v);
-    s('rect', { x: 40, y: 30, width: 560, height: 110, rx: 4, fill: '#e0b97a', stroke: '#8a5a2b', 'stroke-width': 2 }, v);
-    [48, 64, 82, 98, 116, 130].forEach(function (y, i) {
+    const v = s('svg', { viewBox: '0 0 640 172', class: 'mf-scene', role: 'img', 'aria-label': 'A board with grain lines running along it. Sand along the grain lines, not across them.' });
+    s('rect', { x: 0, y: 0, width: 640, height: 172, fill: '#1c1233' }, v);
+    s('rect', { x: 40, y: 16, width: 560, height: 124, rx: 4, fill: '#e0b97a', stroke: '#8a5a2b', 'stroke-width': 2 }, v);
+    [34, 50, 98, 112, 124, 134].forEach(function (y, i) {
       s('path', { d: 'M46 ' + y + ' q140 ' + (i % 2 ? 8 : -8) + ' 280 0 t270 0', fill: 'none', stroke: '#b9884a', 'stroke-width': 2 }, v);
     });
-    s('line', { x1: 150, y1: 86, x2: 420, y2: 86, stroke: '#2d8a4e', 'stroke-width': 7, 'stroke-linecap': 'round' }, v);
-    s('path', { d: 'M436 86 l-22 -14 v28 z', fill: '#2d8a4e' }, v);
-    s('path', { d: 'M134 86 l22 -14 v28 z', fill: '#2d8a4e' }, v);
-    s('text', { x: 285, y: 72, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 900, fill: '#14532d' }, v, '✅ With the grain');
-    s('line', { x1: 520, y1: 44, x2: 520, y2: 126, stroke: '#c0392b', 'stroke-width': 7, 'stroke-linecap': 'round', 'stroke-dasharray': '10 8' }, v);
-    s('text', { x: 520, y: 160, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 800, fill: '#ff9a9a' }, v, '❌ Across');
+    s('line', { x1: 150, y1: 84, x2: 420, y2: 84, stroke: '#2d8a4e', 'stroke-width': 7, 'stroke-linecap': 'round' }, v);
+    s('path', { d: 'M436 84 l-22 -14 v28 z', fill: '#2d8a4e' }, v);
+    s('path', { d: 'M134 84 l22 -14 v28 z', fill: '#2d8a4e' }, v);
+    s('text', { x: 285, y: 70, 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 900, fill: '#14532d' }, v, '✅ With the grain');
+    s('line', { x1: 520, y1: 28, x2: 520, y2: 130, stroke: '#c0392b', 'stroke-width': 7, 'stroke-linecap': 'round', 'stroke-dasharray': '10 8' }, v);
+    s('text', { x: 520, y: 165, 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 800, fill: '#ff9a9a' }, v, '❌ Across');
     return v;
   }
 

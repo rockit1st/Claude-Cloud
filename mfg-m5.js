@@ -217,26 +217,28 @@
       { icon: '🧱', word: 'Jig or fixture', meaning: 'A tool that holds your work in the same spot every time.', example: 'Mr. Cap’s stop block on the miter box' }
     ]);
     el.appendChild(h('p', { style: 'font-weight:700;margin-top:10px', text: 'Cut 5 wedges two ways. Which way makes them all the same size?' }));
-    const v = s('svg', { viewBox: '0 0 640 150', class: 'mf-scene', role: 'img', 'aria-label': 'Five wedges.' });
+    const v = s('svg', { viewBox: '0 0 640 140', class: 'mf-scene', role: 'img', 'aria-label': 'Five wedges.' });
+    const cap = h('p', { class: 'mf-found', text: 'The dashed lines show the plan size.' });
+    el.appendChild(cap);
     el.appendChild(v);
-    const PLAN = 92;                                    // the plan's wedge size in the drawing
+    const PLAN = 96;                                    // the plan's wedge size in the drawing
     function draw(sizes, label) {
       v.textContent = '';
-      s('rect', { x: 0, y: 0, width: 640, height: 150, fill: '#1c1233' }, v);
-      s('text', { x: 320, y: 22, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 800, fill: '#ffd27a' }, v, label);
+      s('rect', { x: 0, y: 0, width: 640, height: 140, fill: '#1c1233' }, v);
+      cap.textContent = label;
       sizes.forEach(function (sz, i) {
-        const x = 30 + i * 122, y = 134;
+        const x = 16 + i * 126, y = 128;
         s('path', { d: 'M' + x + ' ' + y + ' h' + sz + ' L' + x + ' ' + (y - sz) + ' z', fill: '#e0b97a', stroke: '#8a5a2b', 'stroke-width': 2 }, v);
-        s('path', { d: 'M' + x + ' ' + y + ' h' + PLAN + ' L' + x + ' ' + (y - PLAN) + ' z', fill: 'none', stroke: '#c8b8ea', 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }, v);
+        s('path', { d: 'M' + x + ' ' + y + ' h' + PLAN + ' L' + x + ' ' + (y - PLAN) + ' z', fill: 'none', stroke: '#ffffff', 'stroke-width': 3, 'stroke-dasharray': '8 6' }, v);
       });
     }
     draw([], 'The dashed lines show the plan size.');
     const say = h('p', { class: 'mf-say', 'aria-live': 'polite', text: 'Tap both buttons.' });
     const row = h('div', { class: 'mf-zone-row' });
     const tried = {};
-    [['hand', '✋ Measure each one by hand', [80, 100, 92, 86, 104], 'By hand: no two wedges match!',
+    [['hand', '✋ Measure each one by hand', [78, 108, 96, 86, 114], 'By hand: no two wedges match!',
       '🤔 Each wedge came out a little different. A tiny mistake on each one adds up. Some will not fit the game.'],
-     ['jig', '🧱 Use the stop block', [92, 92, 92, 92, 92], 'Stop block: every wedge is the same!',
+     ['jig', '🧱 Use the stop block', [96, 96, 96, 96, 96], 'Stop block: every wedge is the same!',
       '✅ The stop block holds the strip in the same spot every time. Every wedge matches the plan, and any wedge fits any game.']].forEach(function (o) {
       const b = h('button', { type: 'button', class: 'mf-chip', text: o[1] });
       b.addEventListener('click', function () {
