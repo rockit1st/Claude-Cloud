@@ -527,7 +527,7 @@ service cloud.firestore {
              || overrideChange('drag', od, md, ov, mo, o) || overrideChange('friction', od, md, ov, mo, o)
              || overrideChange('mass', od, md, ov, mo, o) || overrideChange('balance', od, md, ov, mo, o);
     }
-    // the same, for the Manufacturing Lab's four modules (mfg_progress)
+    // the same, for the Manufacturing Lab's six modules (mfg_progress)
     function teacherOverrideMfg(uid) {
       let d = request.resource.data;
       let o = resource.data;
@@ -542,7 +542,8 @@ service cloud.firestore {
       let od = ov.diff(ovOld);
       let md = mo.diff(o.get('modules', {}));
       return overrideChange('safety', od, md, ov, mo, o) || overrideChange('materials', od, md, ov, mo, o)
-             || overrideChange('processes', od, md, ov, mo, o) || overrideChange('production', od, md, ov, mo, o);
+             || overrideChange('processes', od, md, ov, mo, o) || overrideChange('production', od, md, ov, mo, o)
+             || overrideChange('measuring', od, md, ov, mo, o) || overrideChange('quality', od, md, ov, mo, o);
     }
     // A real hallway run, exactly as the Design Studio logs it: only these
     // fields, under the student's own account, stamped with the server's time.
@@ -591,7 +592,7 @@ service cloud.firestore {
     // ── Manufacturing Lab (manufacturing-lab.html) ──
     // Each student's module progress, saved by the same lab code as sailcar_progress (sailcar-core.js with
     // LAB_CONFIG.collection = 'mfg_progress'), so the same checks apply. A teacher's "Mark complete" uses
-    // the four Manufacturing module ids.
+    // the six Manufacturing module ids.
     match /mfg_progress/{uid} {
       allow read: if isOwner() || (signedIn() && request.auth.uid == uid)
                   || (signedIn() && teachesProgress(uid));
@@ -748,8 +749,8 @@ service cloud.firestore {
     function amountFor(key) {
       return !(key is string) ? -1
            : key.matches('^sailcar_quiz_(forces|thrust|drag|friction|mass|balance)$') ? 10
-           : key.matches('^mfg_quiz_(safety|materials|processes|production)$') ? 10
-           : key.matches('^mfg_perfect_(safety|materials|processes|production)$') ? 5
+           : key.matches('^mfg_quiz_(safety|materials|processes|production|measuring|quality)$') ? 10
+           : key.matches('^mfg_perfect_(safety|materials|processes|production|measuring|quality)$') ? 5
            : key == 'sailcar_firstrun' ? 5
            : (key.matches('^sailcar_run_[0-9]{8}_[0-9]$') && daySlot(key, 2)) ? 2
            : key == 'altitude_first' ? 10
