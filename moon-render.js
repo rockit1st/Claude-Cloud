@@ -400,6 +400,13 @@
       var g = x.createRadialGradient(32, 32, 4, 32, 32, 32); g.addColorStop(0, 'rgba(255,240,170,.9)'); g.addColorStop(0.45, 'rgba(255,210,90,.35)'); g.addColorStop(1, 'rgba(255,210,90,0)');
       x.fillStyle = g; x.fillRect(0, 0, 64, 64);
     });
+    S.booster = sprite(TILE, TILE, res, function (x) {        // the Booster Pack: a back pack with two small rockets
+      x.fillStyle = '#5b6374'; rr(x, 6, 3, 20, 20, 4); x.fill();
+      x.fillStyle = '#ff8a2a'; rr(x, 9, 6, 14, 8, 2); x.fill();
+      x.fillStyle = '#e0e6f0'; rr(x, 4, 9, 6, 15, 2); x.fill(); rr(x, 22, 9, 6, 15, 2); x.fill();
+      x.fillStyle = '#3a8fe8'; x.fillRect(4, 22, 6, 3); x.fillRect(22, 22, 6, 3);
+      x.fillStyle = '#ffd25a'; x.beginPath(); x.moveTo(5, 25); x.lineTo(7, 31); x.lineTo(9, 25); x.moveTo(23, 25); x.lineTo(25, 31); x.lineTo(27, 25); x.fill();
+    });
     S.pedestal = sprite(TILE, 12, res, function (x) { x.fillStyle = rockLight; x.fillRect(4, 0, TILE - 8, 4); x.fillStyle = rockCol; x.fillRect(7, 4, TILE - 14, 8); });
   }
   function toolIcons(res) { var S = {}; citySprites(S, res || 2, '#3f4c60', '#2b3546', '#62748c'); return S.tools; }   // the tool pictures, for the page (the map and the tool list)
@@ -710,6 +717,14 @@
         if (it.taken || it.x < cx - 20 || it.x > cx + VW + 20) continue;
         ctx.drawImage(tiles.canister, it.x - 10, it.y - 13 + bob, 20, 26);
       }
+      // Booster Packs (the Lost City): always there, glowing, so you can come back to fill up
+      if (sim.boosters && tiles.booster) for (i = 0; i < sim.boosters.length; i++) {
+        it = sim.boosters[i];
+        if (it.x < cx - 40 || it.x > cx + VW + 40) continue;
+        ctx.drawImage(tiles.pedestal, it.x - 16, it.y + 4, TILE, 12);
+        ctx.globalAlpha = 0.35 + 0.35 * pulse; ctx.drawImage(tiles.toolGlow, it.x - 28, it.y - 34, 56, 56); ctx.globalAlpha = 1;
+        ctx.drawImage(tiles.booster, it.x - 16, it.y - 22 + bob, TILE, TILE);
+      }
       // enemies
       for (i = 0; i < sim.enemies.length; i++) {
         var e = sim.enemies[i];
@@ -747,6 +762,11 @@
         var fr = frames[fn], bobY = (p.onGround && fn === 'stand' && !R.reduced) ? Math.sin(clock * 2.4) * 0.6 : 0;
         ctx.save(); ctx.translate(p.x + p.w / 2, p.y + p.h + bobY);
         if (p.facing < 0) ctx.scale(-1, 1);
+        if (p.boosting) {                              // the Booster Pack firing: two flames from the back
+          ctx.globalAlpha = R.reduced ? 0.9 : 0.7 + 0.3 * Math.sin(clock * 40);
+          ctx.drawImage(tiles.flame, -15, -12, 13, 26 + (R.reduced ? 0 : Math.sin(clock * 31) * 4)); ctx.drawImage(tiles.flame, -4, -12, 13, 26 + (R.reduced ? 0 : Math.cos(clock * 29) * 4));
+          ctx.globalAlpha = 1;
+        }
         ctx.drawImage(fr, -FW / 2, -FH, FW, FH);
         ctx.restore();
         if (sim.carrying) ctx.drawImage(tiles.sample, p.x + p.w / 2 - 11, p.y - 22 + (R.reduced ? 0 : Math.sin(R.stride * 2) * 0.6), 22, 18);   // the heavy case, held over the head

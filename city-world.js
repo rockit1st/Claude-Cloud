@@ -5,6 +5,7 @@
 //   K cracked rock (the Rock Drill breaks it)   = broken bridge (the Welder joins it)   I ice (the Heat Beam melts it)   H bent metal (the Shaper opens it)
 //   M a guardian robot (its left foot). It walks on its own floor and cannot be passed; change that floor with a tool and it falls.
 //   C is a charging pad here: it fills your energy and saves the game.
+//   U a Booster Pack: touch it to fill it, then hold JUMP in the air to fly up for a few seconds (a charging pad fills it too).
 // tools: where each tool waits, in the order you find them. Finding a zone's tool finishes that zone (zones: n, name, tool);
 // the last zone (end: true) is finished at the way out instead.
 // rooms: x, y, w, h in squares (walls included) and the zone, for the camera, the map and the zone records.
@@ -30,7 +31,7 @@
       '#.....**.......................##...........*..##..............................................##..............................#',
       '#....----.......?..........................####....................*.*............?......................############..........#',
       '#.................................................................#####........................................##..............#',
-      '#..o........*.......*...b.............................C..^^..*..S.........^^...b......^^...b...................##..............#',
+      '#..o.......U*.......*...b...............U.............C..^^..*..S.........^^...b......^^...b...................##..............#',
       '############################################################KK###################################################---....*......#',
       '############################################################KK###################################################......####....#',
       '#..............................#############################..###################################################..............#',
@@ -104,7 +105,8 @@
       { x: 66, y: 61, text: 'The last guardian walks on bent metal. The Shaper can change that.' },
       { x: 99, y: 58, text: 'We are the Builders. We made this city with our five tools. We made everything we needed.' },
       { x: 113, y: 61, text: 'Then the air of Mars grew thin, and the water froze. We could not stay.' },
-      { x: 119, y: 61, text: 'We built a great ship and went to a new home. We left our tools for the next makers. Follow the stars.' }
+      { x: 119, y: 61, text: 'We built a great ship and went to a new home. We left our tools for the next makers. Follow the stars.' },
+      { x: 8, y: 16, text: 'Too high to reach? Hold JUMP for a bigger jump. The workers also left Booster Packs: hold JUMP in the air to fly up for a few seconds.' }
     ],
     rooms: [
       { id: 'a', x: 0, y: 0, w: 32, h: 9, name: 'City Gate', zone: 1 },

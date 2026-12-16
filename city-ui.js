@@ -59,6 +59,7 @@
   }
   var SFX = {
     jump: function () { blip(300, 620, 0.16, 'square', 0.035); }, jets: function () { blip(200, 900, 0.22, 'sawtooth', 0.04); },
+    boost: function () { blip(90, 260, 0.5, 'sawtooth', 0.035); },
     rock: function () { blip(900, 1500, 0.09, 'triangle', 0.05); }, stomp: function () { blip(240, 90, 0.16, 'sawtooth', 0.06); },
     hurt: function () { blip(220, 70, 0.3, 'sawtooth', 0.07); }, fact: function () { blip(520, 780, 0.12, 'triangle', 0.06); setTimeout(function () { blip(780, 1040, 0.16, 'triangle', 0.06); }, 110); },
     charge: function () { blip(400, 1200, 0.3, 'sine', 0.06); }, spring: function () { blip(200, 900, 0.25, 'sine', 0.06); },
@@ -315,6 +316,7 @@
     var p = sim.p;
     renderer.stride += Math.abs(p.vx) * DT / 11;
     if (U.pet) MG.updatePet(U.pet, sim, DT);
+    if (p.boosting && Math.round(sim.time / DT) % 4 === 0) renderer.burst(p.x + p.w / 2, p.y + p.h + 4, 'flame', 1);   // a little smoke trail from the Booster Pack
     if (input.act && wasCtx === 'need' && needSaid !== sim.ctx.label) { needSaid = sim.ctx.label; SFX.nope(); flash(sim.ctx.label + '. Keep exploring to find it!', 2600); }
     if (sim.ctx.kind !== 'need') needSaid = '';
     var snap = false;
@@ -322,6 +324,9 @@
       var e = sim.events[i];
       if (e.type === 'jump') { SFX.jump(); renderer.burst(p.x + p.w / 2, p.y + p.h, 'dust', 4); if (U.pet) MG.petHop(U.pet); }
       else if (e.type === 'jets') { SFX.jets(); renderer.burst(p.x + p.w / 2, p.y + p.h, 'flame', 8); }
+      else if (e.type === 'boost') { SFX.boost(); renderer.burst(p.x + p.w / 2, p.y + p.h, 'flame', 6); }
+      else if (e.type === 'boost-empty') { SFX.nope(); say('The Booster Pack is empty. Touch it or a charging pad to fill it.'); }
+      else if (e.type === 'boost-fill') { if (!e.pad) { SFX.charge(); renderer.burst(e.x, e.y, 'flame', 10); } if (e.first) flash('Booster Pack! Jump, then keep holding JUMP to fly up for a few seconds.', 5000); else if (!e.pad) say('Booster Pack full.'); }
       else if (e.type === 'rock') { SFX.rock(); renderer.burst(e.x, e.y, 'rock', 5); }
       else if (e.type === 'oxygen') { SFX.charge(); renderer.burst(e.x, e.y, 'oxygen', 8); say('Energy cell. Your energy went up.'); }
       else if (e.type === 'stomp') { SFX.stomp(); renderer.burst(e.x + 12, e.y + 10, 'stomp', 8); renderer.shake(0.1); }
@@ -354,6 +359,11 @@
     if (force || hudSeen.ox !== ox) {
       hudSeen.ox = ox; $('h-fill').style.transform = 'scaleX(' + (ox / max).toFixed(3) + ')';
       $('h-bar').setAttribute('aria-valuenow', String(ox)); $('h-bar').classList.toggle('low', ox < low);
+    }
+    var bst = s.boostOwned ? Math.round(s.boost / s.phys.BOOST_TIME * 100) : -1;   // the Booster Pack's fuel, once you have one
+    if (force || hudSeen.b !== bst) {
+      hudSeen.b = bst; show($('h-boost'), bst >= 0);
+      if (bst >= 0) { $('h-bfill').style.transform = 'scaleX(' + (bst / 100).toFixed(3) + ')'; $('h-bbar').setAttribute('aria-valuenow', String(bst)); $('h-bbar').classList.toggle('low', bst < 25); }
     }
     v = 'Rocks ' + s.rocksGot + ' of ' + s.rocksTotal; if (force || hudSeen.r !== v) { hudSeen.r = v; txt($('h-rocks'), v); }
     v = 'Facts ' + s.factsFound + ' of ' + s.cratesTotal; if (force || hudSeen.f !== v) { hudSeen.f = v; txt($('h-facts'), v); }
