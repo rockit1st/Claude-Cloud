@@ -35,8 +35,8 @@
   // ── step 0: one inch, up close ──────────────────────────────────────────
   function marksStep(el, api) {
     wordFirst(api, el, 'layout', 'measuring and marking the wood before you cut it.');
-    const X0 = 40, IN = 560, RY = 74, RH = 96;
-    const v = s('svg', { viewBox: '0 0 640 200', class: 'mf-scene mf-ruler', role: 'img', 'aria-label': 'One inch of a ruler, up close.' });
+    const X0 = 40, IN = 560, RY = 72, RH = 120;
+    const v = s('svg', { viewBox: '0 0 640 204', class: 'mf-scene mf-ruler', role: 'img', 'aria-label': 'One inch of a ruler, up close.' });
     el.appendChild(v);
     const say = h('p', { class: 'mf-say', 'aria-live': 'polite', text: 'Tap a button to light up those marks.' });
     const row = h('div', { class: 'mf-zone-row', role: 'group', 'aria-label': 'Kinds of marks' });
@@ -50,20 +50,20 @@
     ];
     function draw(u) {
       v.textContent = '';
-      s('rect', { x: 0, y: 0, width: 640, height: 200, fill: '#1c1233' }, v);
+      s('rect', { x: 0, y: 0, width: 640, height: 204, fill: '#1c1233' }, v);
       s('rect', { x: X0 - 22, y: RY, width: IN + 44, height: RH, rx: 6, fill: '#f5d27a', stroke: '#b38f00', 'stroke-width': 2 }, v);
       for (let n = 0; n <= 16; n++) {
         const x = X0 + n * IN / 16, k = unit(n), lit = u && n % u === 0;
         s('line', { x1: x, y1: RY, x2: x, y2: RY + RH * TICK[k] * 0.86, stroke: lit ? '#d6336c' : '#2a1d0a', 'stroke-width': lit ? 6 : (k === 16 ? 4 : 2.5) }, v);
-        if (k === 16) s('text', { x: x, y: RY + RH - 8, 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 900, fill: '#2a1d0a' }, v, String(n / 16));
+        if (k === 16) s('text', { x: x, y: RY + RH - 8, 'text-anchor': 'middle', 'font-size': 28, 'font-weight': 900, fill: '#2a1d0a' }, v, String(n / 16));
         if (lit && n > 0 && n < 16) {
           const t = u === 1 ? String(n) : frac(n).replace(' in', '');
-          s('text', { x: x, y: u <= 2 && n % 2 ? 40 : 58, 'text-anchor': 'middle', 'font-size': u === 1 ? 18 : 20, 'font-weight': 800, fill: '#ffd27a' }, v, t);
+          s('text', { x: x, y: u === 1 && n % 2 ? 34 : 60, 'text-anchor': 'middle', 'font-size': u === 1 ? 24 : 26, 'font-weight': 800, fill: '#ffd27a' }, v, t);
         }
       }
       if (u === 16) {
-        s('text', { x: X0, y: 52, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 800, fill: '#ffd27a' }, v, '0');
-        s('text', { x: X0 + IN, y: 52, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 800, fill: '#ffd27a' }, v, '1 inch');
+        s('text', { x: X0, y: 60, 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 800, fill: '#ffd27a' }, v, '0');
+        s('text', { x: X0 + IN - 20, y: 60, 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 800, fill: '#ffd27a' }, v, '1 inch');
       }
     }
     BTN.forEach(function (b) {
@@ -88,7 +88,7 @@
 
   // ── step 1: the ruler challenge (4 readings to pick, then 1 pencil mark to make) ──
   function rulerStep(el, api) {
-    const X0 = 26, IN = 196, RY = 60, RH = 84, MAXN = 48;           // a 3-inch ruler; 196 px = 1 inch
+    const X0 = 34, IN = 280, RY = 60, RH = 96, MAXN = 32;           // a 2-inch ruler (big enough to read on a phone); 280 px = 1 inch
     const xOf = function (n) { return X0 + n * IN / 16; };
     // round kinds: a half, a quarter, an eighth, a sixteenth (pick), then a mark to make (an eighth or a sixteenth)
     function target(u) {
@@ -119,7 +119,7 @@
       for (let k = 0; k <= MAXN; k++) {
         const u = unit(k), x = xOf(k);
         s('line', { x1: x, y1: RY, x2: x, y2: RY + RH * TICK[u] * 0.82, stroke: '#2a1d0a', 'stroke-width': u === 16 ? 3.5 : u === 8 ? 2.6 : 1.8 }, v);
-        if (u === 16) s('text', { x: x + (k === 0 ? 8 : k === MAXN ? -8 : 0), y: RY + RH - 6, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 900, fill: '#2a1d0a' }, v, String(k / 16));
+        if (u === 16) s('text', { x: x + (k === 0 ? 8 : k === MAXN ? -8 : 0), y: RY + RH - 6, 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 900, fill: '#2a1d0a' }, v, String(k / 16));
       }
       if (n == null) return;
       const x = xOf(n);
@@ -152,7 +152,7 @@
         markRow.hidden = true; choices.hidden = false;
         q.textContent = 'Where does the arrow point? Pick the reading.';
         draw(r.n, '#d6336c');
-        v.setAttribute('aria-label', 'A ruler from 0 to 3 inches with an arrow pointing at one mark.');
+        v.setAttribute('aria-label', 'A ruler from 0 to 2 inches with an arrow pointing at one mark.');
         say.textContent = 'Tip: this one lands on a ' + KIND[r.u] + ' mark.';
         options(r.n, r.u).forEach(function (n) {
           const b = h('button', { type: 'button', class: 'mf-chip', text: frac(n) });
@@ -172,7 +172,7 @@
         markN = 16;
         q.textContent = 'Make a pencil mark at ' + frac(r.n) + '. Tap the ruler, or use the ◀ ▶ buttons.';
         say.textContent = 'You are marking a cut line. Get it exactly right!';
-        v.setAttribute('aria-label', 'A ruler from 0 to 3 inches. Tap it to move your pencil mark.');
+        v.setAttribute('aria-label', 'A ruler from 0 to 2 inches. Tap it to move your pencil mark.');
         moveMark(markN);
       }
     }
