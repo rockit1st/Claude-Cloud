@@ -1,7 +1,7 @@
 // The top menu bar, shared by every page.
 // Each page keeps its old <nav class="topnav"> markup (so the page still has a menu if this file fails to load)
 // and loads this file right after it: <script src="nav.js"></script>. This file replaces the old links with:
-//   ⚡ TECH CLASS   🏠 Home   📚 Units ▾   🤖 Tech Club   🚀 Moon Mission   🏆 Leaderboard      🪙 N   [🧑‍🚀 Name ▾]
+//   ⚡ TECH CLASS   🏠 Home   📚 Units ▾   🤖 Tech Club   🚀 Moon Mission   🔴 Mars Mission   🏆 Leaderboard      🪙 N   [🧑‍🚀 Name ▾]
 // Units ▾ opens the unit list (UNITS below). The name button opens My Avatar, Tech Bucks, My Classes, Dashboard
 // (owner only) and Sign out. On a narrow screen (phone, small window) everything moves into one "☰ Menu" list.
 //
@@ -27,6 +27,8 @@
     { units: true },
     { href: 'techclub.html', icon: '🤖', name: 'Tech Club', also: ['techclub-build.html', 'techclub-code.html', 'techclub-facilitator.html', 'techclub-microbit.html'] },
     { href: 'moon-game.html', icon: '🚀', name: 'Moon Mission' },
+    { href: 'mars-game.html', icon: '🔴', name: 'Mars Mission' },
+    { href: 'city-game.html', icon: '🏛️', name: 'Lost City' },
     { href: 'scoreboard.html', icon: '🏆', name: 'Leaderboard' }
   ];
   var ME = [

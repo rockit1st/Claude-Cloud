@@ -92,6 +92,7 @@
     #hud { display: flex; align-items: center; flex-wrap: nowrap; gap: 6px 12px; overflow: hidden; padding: 6px 10px; background: #0b0820; border: 1px solid rgba(180,79,255,0.5); border-bottom: 0; border-radius: 12px 12px 0 0; color: #fff; font-weight: 700; font-size: 1rem; width: 100%; max-width: 100%; }
     #hud .h-name { font-family: 'Orbitron', sans-serif; letter-spacing: 1px; font-size: .9rem; color: #f0c040; margin-right: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 auto; }
     #hud > * { flex: 0 0 auto; } #hud > .h-name { flex: 1 1 auto; }
+    #hud { max-width: none; }   /* the game can be wider than the page column: the bar must match it (fit() sets its width) */
     #hud .h-oxy { display: flex; align-items: center; gap: 8px; }
     #hud .h-bar { width: 120px; height: 16px; border-radius: 999px; background: rgba(255,255,255,0.18); border: 2px solid #fff; overflow: hidden; }
     #hud .h-bar i { display: block; height: 100%; width: 100%; transform-origin: left; background: #4fd0ff; }
@@ -140,6 +141,7 @@
     body.playing .banner, body.playing .breadcrumb, body.playing footer, body.playing .theme-toggle { display: none; }
     body.playing .content { padding-top: 70px; padding-bottom: 6px; }
     @media (max-width: 700px), (max-height: 520px) { body.playing .topnav { display: none; } body.playing .content { padding-top: 6px; } }
+    @media (max-width: 700px), (max-height: 520px) { body.playing nav.topnav.tn { display: none !important; } }   /* nav.js styles the bar with a stronger rule: hide it while playing on a small screen */
 
     /* overlays: the pause menu, the fact card, the summary */
     .ov { position: fixed; inset: 0; z-index: 400; display: flex; align-items: center; justify-content: center; padding: 10px; background: rgba(5,3,15,0.78); overflow: auto; }

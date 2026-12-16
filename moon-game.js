@@ -47,6 +47,7 @@
     STOMP_V_HOLD: 500,         // ... with the jump button held
     KNOCK_X: 150, KNOCK_Y: 230,// the bump when an enemy hits you from the side
     INVULN: 1.3,               // seconds you cannot be hurt again
+    GUARD_W: 52, GUARD_H: 56, GUARD_SPEED: 60, GUARD_HURT: 25, PTS_GUARD: 500,   // the Lost City guardians
     PLAYER_W: 20, PLAYER_H: 28,
     OXY_MAX: 100,
     OXY_DRAIN: 1.5,            // oxygen lost every second (a full tank lasts about a minute); a level can set its own (oxyDrain)
@@ -67,6 +68,13 @@
     PLATE_MARS: 3.0, PLATE_EARTH: 8.0,   // level 3: a weight plate needs your mass x gravity (m/s^2) to be at least this. Moon 1.62 no, Mars 3.71 yes for the first, Earth 9.81 yes for both
     ROCKET_WEIGHT: 30, CRATE_WEIGHT: 6, THRUST_STEP: 12, THRUST_SETTINGS: 6,   // level 4's launch console (weight units, thrust units: just numbers to compare)
     LAUNCH_TIME: 3.0,          // seconds of launch animation
+    // Mars Mission dust storms (a level with storm: { every, len, wind }): the wind slows you when you go against it,
+    // and pushes you in the air. It never moves you while you stand still on the ground.
+    STORM_SLOW: 0.3,           // running or driving into the wind: top speed x (1 - this)
+    STORM_AIR: 260,            // the push in the air, pixels/s^2
+    STORM_RAMP: 1.2,           // seconds for a storm to build up or die down
+    STORM_WARN: 3,             // the warning comes this many seconds before a storm
+    JETS_V: 525,               // the Lost City's Jump Jets: the second jump, in the air
     PTS_CARGO: 60, PTS_SAMPLE: 150,
     // the lunar rover (level 10): get in with the Action button; you stay in it to the end of the level
     ROVER_W: 58, ROVER_H: 30,  // its box (wider than the astronaut: its wheels roll over a crack one square wide)
@@ -80,16 +88,23 @@
   var ENEMY_RANGE = 4;           // tiles a dust bot walks each side of where it starts
 
   // ── tiles ──
-  var T = { AIR: 0, SOLID: 1, ONEWAY: 2, HAZARD: 3, CRATE: 4, USED: 5, SPRING: 6, FLAG: 7, DUST: 8, DOOR: 9, PADM: 10, PADA: 11, PADE: 12, PLATEM: 13, PLATEE: 14, BIN: 15, CONSOLE: 16 };
-  var CHAR_TILE = { '#': T.SOLID, '-': T.ONEWAY, '^': T.HAZARD, '?': T.CRATE, 'S': T.SPRING, 'C': T.FLAG, '~': T.DUST, 'D': T.DOOR, '1': T.PADM, '2': T.PADA, '3': T.PADE, 'w': T.PLATEM, 'W': T.PLATEE, 'B': T.BIN, 'L': T.CONSOLE };
+  var T = { AIR: 0, SOLID: 1, ONEWAY: 2, HAZARD: 3, CRATE: 4, USED: 5, SPRING: 6, FLAG: 7, DUST: 8, DOOR: 9, PADM: 10, PADA: 11, PADE: 12, PLATEM: 13, PLATEE: 14, BIN: 15, CONSOLE: 16, CRACK: 17, BROKEN: 18, ICE: 19, BENT: 20 };
+  var CHAR_TILE = { '#': T.SOLID, '-': T.ONEWAY, '^': T.HAZARD, '?': T.CRATE, 'S': T.SPRING, 'C': T.FLAG, '~': T.DUST, 'D': T.DOOR, '1': T.PADM, '2': T.PADA, '3': T.PADE, 'w': T.PLATEM, 'W': T.PLATEE, 'B': T.BIN, 'L': T.CONSOLE, 'K': T.CRACK, '=': T.BROKEN, 'I': T.ICE, 'H': T.BENT };
+  // The Lost City (Mars Mission 2): squares that a tool changes. K cracked rock (the Rock Drill breaks it), = a broken bridge (you fall
+  // through; the Welder joins it into a bridge you can stand on), I ice (the Heat Beam melts it), H a bent metal gate (the Shaper bends it open).
+  // A level lists the tools to find: tools: [{ x, y, tool }]; tool: 'jets' (a second jump in the air) | 'drill' | 'welder' | 'heat' | 'shaper'.
+  var TOOL_FOR = {}; TOOL_FOR[T.CRACK] = 'drill'; TOOL_FOR[T.BROKEN] = 'welder'; TOOL_FOR[T.ICE] = 'heat'; TOOL_FOR[T.BENT] = 'shaper';
+  var TOOL_TURNS = {}; TOOL_TURNS[T.CRACK] = T.AIR; TOOL_TURNS[T.BROKEN] = T.ONEWAY; TOOL_TURNS[T.ICE] = T.AIR; TOOL_TURNS[T.BENT] = T.AIR;
+  var TOOL_NAME = { jets: 'Jump Jets', drill: 'Rock Drill', welder: 'Welder', heat: 'Heat Beam', shaper: 'Shaper' };
+  var TOOL_VERB = { drill: 'Drill the rock', welder: 'Weld the bridge', heat: 'Melt the ice', shaper: 'Bend the metal' };
   var PAD_BODY = {}; PAD_BODY[T.PADM] = 'moon'; PAD_BODY[T.PADA] = 'mars'; PAD_BODY[T.PADE] = 'earth';
-  var OTHER_CHARS = '.PG*obdrkxR';               // spawn, goal, rock, canister, bot, devil, rock roller, sample case, cargo crate, rover (they become things, not tiles)
+  var OTHER_CHARS = '.PG*obdrkxRM';              // spawn, goal, rock, canister, bot, devil, rock roller, sample case, cargo crate, rover, guardian (they become things, not tiles)
   var EPS = 0.001;
   var MAXSTEP = 12;                              // the most a box moves in one go (stops fast things passing through walls)
 
   function parseLevel(level) {
     var rows = level.map, h = rows.length, w = h ? rows[0].length : 0;
-    var p = { w: w, h: h, grid: new Uint8Array(w * h), rocks: [], canisters: [], bots: [], devils: [], rollers: [], cargo: [], cases: [], rovers: [], plates: [], doorCells: [], bins: [], consoles: [], crates: [], flags: [], spawn: null, goal: null, springs: 0 };
+    var p = { w: w, h: h, grid: new Uint8Array(w * h), rocks: [], canisters: [], bots: [], devils: [], rollers: [], cargo: [], cases: [], rovers: [], plates: [], doorCells: [], bins: [], consoles: [], crates: [], flags: [], guardians: [], spawn: null, goal: null, springs: 0 };
     for (var r = 0; r < h; r++) {
       for (var c = 0; c < w; c++) {
         var ch = rows[r].charAt(c), k = CHAR_TILE[ch] || 0;
@@ -102,6 +117,7 @@
         else if (ch === 'k') p.cases.push({ c: c, r: r });
         else if (ch === 'x') p.cargo.push({ c: c, r: r });
         else if (ch === 'R') p.rovers.push({ c: c, r: r });
+        else if (ch === 'M') p.guardians.push({ c: c, r: r });
         else if (ch === 'w' || ch === 'W') p.plates.push({ c: c, r: r, need: ch === 'W' ? 'earth' : 'mars' });
         else if (ch === 'D') p.doorCells.push({ c: c, r: r });
         else if (ch === 'B') p.bins.push({ c: c, r: r });
@@ -145,13 +161,15 @@
       known: opts.known || null,                   // known(id) -> true when the student has already found that fact (a crate then picks one they have not)
       mass: 1, carrying: false, sample: null, delivered: false, doors: [], plates: [], seesaws: [], cargo: [], cargoGot: 0, cargoTotal: 0,
       rover: null, inRover: false,
+      tools: {}, toolItems: (level.tools || []).map(function (t) { return { x: t.x * TILE + TILE / 2, y: t.y * TILE + TILE / 2, tool: t.tool, taken: false }; }), changed: [],
+      storm: 0, stormPhase: 'calm', carvings: (level.carvings || []).map(function (k) { return { c: k.x, r: k.y, text: k.text, seen: false }; }), carvingsSeen: 0,
       ctx: { kind: '', label: '' }, launchLevel: false, launchT: 0, loaded: 0, pads: 0, grip: 1,
       time: 0, mode: 'play',                       // 'play' | 'question' | 'console' | 'launch' | 'done'
       events: [], oxygen: phys.OXY_MAX, score: 0, lowWarned: false,
-      oxyDrain: typeof level.oxyDrain === 'number' && level.oxyDrain > 0 ? level.oxyDrain : phys.OXY_DRAIN,
+      oxyDrain: typeof level.oxyDrain === 'number' && level.oxyDrain >= 0 ? level.oxyDrain : phys.OXY_DRAIN,   // 0: no drain (the Lost City: only hits cost energy)
       rocks: [], canisters: [], crates: pl.crates, flags: pl.flags.map(function (f) { return { c: f.c, r: f.r, on: false }; }),
       rocksTotal: pl.rocks.length, rocksGot: 0, factsFound: 0, factsRight: 0, cratesTotal: pl.crates.length,
-      enemies: [], movers: [], pending: null, result: null, falls: 0, respawns: 0,
+      enemies: [], movers: [], pending: null, result: null, falls: 0, respawns: 0, guardians: [],
       goalRect: null, checkpoint: null, p: null
     };
     pl.rocks.forEach(function (x) { sim.rocks.push({ x: x.c * TILE + TILE / 2, y: x.r * TILE + TILE / 2, taken: false }); });
@@ -182,6 +200,13 @@
     (level.movers || []).forEach(function (m) {
       sim.movers.push({ x: m.x * TILE, y: m.y * TILE, bx: m.x * TILE, by: m.y * TILE, w: m.w * TILE, h: 10, axis: m.axis === 'y' ? 'y' : 'x', range: m.range * TILE, speed: m.speed || 40, off: 0, dx: 0, dy: 0, t: 0 });
     });
+    // Guardians (the Lost City): a big robot that walks to and fro on a floor of one kind (cracked rock, ice, bent metal).
+    // It cannot be jumped on or run past. The trick: change its floor with a tool, so it falls and switches off.
+    // 'M' is its left foot; it is 2 squares wide and 2 tall. It is not reset when you go back to a charging pad.
+    pl.guardians.forEach(function (gd) {
+      var x = gd.c * TILE + (2 * TILE - phys.GUARD_W) / 2;
+      sim.guardians.push({ x: x, y: (gd.r + 1) * TILE - phys.GUARD_H, w: phys.GUARD_W, h: phys.GUARD_H, vy: 0, dir: -1, state: 'on', floor: pl.grid[(gd.r + 1) * W + gd.c], fell: 0, t: gd.c });
+    });
     if (!pl.spawn) throw new Error('level has no start (P)');
     sim.spawnPos = { x: pl.spawn.c * TILE + (TILE - phys.PLAYER_W) / 2, y: (pl.spawn.r + 1) * TILE - phys.PLAYER_H };
     sim.checkpoint = { x: sim.spawnPos.x, y: sim.spawnPos.y };
@@ -193,6 +218,8 @@
     sim.setBody = function (b) { setBody(sim, b); };
     sim.launch = function (n, setting) { return launchNow(sim, n, setting); };
     sim.snapshot = function () { return snapshotOf(sim); };
+    sim.saveState = function () { return saveStateOf(sim); };
+    sim.restore = function (st) { restoreState(sim, st); };
     return sim;
   }
 
@@ -201,7 +228,7 @@
     if (r < 0 || r >= sim.h) return T.AIR;         // above the top and below the bottom are open
     return sim.grid[r * sim.w + c];
   }
-  function isSolidKind(k) { return k === T.SOLID || k === T.CRATE || k === T.USED || k === T.DUST || k === T.DOOR; }
+  function isSolidKind(k) { return k === T.SOLID || k === T.CRATE || k === T.USED || k === T.DUST || k === T.DOOR || k === T.CRACK || k === T.ICE || k === T.BENT; }
 
   // Move a box by dx (solid tiles stop it). Returns true if it hit something. Moves in small pieces: no tunnelling.
   function moveX(sim, b, dx) {
@@ -310,6 +337,53 @@
     }
   }
 
+  // A guardian walks to and fro while its floor is under it; it turns at walls and where its floor ends.
+  // When the floor is gone it falls; when it lands it switches off (harmless, for good). Touching one that is on hurts and pushes you back.
+  function guardFloorAhead(sim, g) {
+    var ahead = g.dir > 0 ? g.x + g.w + 2 : g.x - 2;
+    return kindAt(sim, Math.floor(ahead / TILE), Math.floor((g.y + g.h + 2) / TILE)) === g.floor;
+  }
+  function settleGuardian(sim, g) {               // drop straight down to the ground, with no events (used when a saved game is loaded)
+    for (var i = 0; i < 400 && !moveY(sim, g, 8); i++) { /* fall */ }
+    g.state = 'off'; g.vy = 0;
+  }
+  function updateGuardians(sim, dt) {
+    var ph = sim.phys, p = sim.p;
+    for (var i = 0; i < sim.guardians.length; i++) {
+      var g = sim.guardians[i];
+      g.t += dt;
+      if (g.state === 'off') continue;
+      g.vy = Math.min(g.vy + sim.gravity * dt, ph.MAX_FALL);
+      var startY = g.y, landed = moveY(sim, g, g.vy * dt);
+      if (landed) {
+        if (g.vy > 0) g.vy = 0;
+        if (g.state === 'falling') { g.state = 'off'; sim.score += ph.PTS_GUARD; ev(sim, 'guardian', { x: g.x + g.w / 2, y: g.y + g.h / 2 }); continue; }
+      } else if (g.state === 'on' && g.y > startY + 0.5) { g.state = 'falling'; ev(sim, 'guardian-fall', { x: g.x + g.w / 2, y: g.y }); }
+      if (g.state !== 'on') continue;
+      if (!guardFloorAhead(sim, g)) g.dir = -g.dir;
+      else if (moveX(sim, g, g.dir * ph.GUARD_SPEED * dt)) g.dir = -g.dir;
+      if (overlap(p, g)) {                          // you cannot get past it: it pushes you back out the side you came from
+        var left = p.x + p.w / 2 < g.x + g.w / 2;
+        moveX(sim, p, left ? (g.x - p.w - 0.5) - p.x : (g.x + g.w + 0.5) - p.x);
+        if (overlap(p, g)) g.dir = left ? 1 : -1;  // pinned to a wall: the guardian turns round
+        p.vx = left ? -sim.phys.KNOCK_X : sim.phys.KNOCK_X;
+        hurt(sim, ph.GUARD_HURT, g.x + g.w / 2);
+      }
+    }
+  }
+
+  // Dust storms (Mars Mission): level.storm = { every: seconds from one storm to the next, len: how long one lasts, wind: -1 (blows left) or 1 }.
+  // sim.storm goes 0 -> 1 -> 0 (it builds up and dies down); the return value is the wind now (-1..1, 0 when calm).
+  function updateStorm(sim, dt) {
+    var st = sim.level.storm, ph = sim.phys;
+    if (!st) return 0;
+    var t = (sim.time + (st.offset || 0)) % st.every, on = t >= st.every - st.len, phase = on ? 'storm' : (t >= st.every - st.len - ph.STORM_WARN ? 'warn' : 'calm');
+    if (phase !== sim.stormPhase) { if (phase === 'warn') ev(sim, 'storm-warn'); else if (phase === 'storm') ev(sim, 'storm'); else if (sim.stormPhase === 'storm') ev(sim, 'storm-end'); sim.stormPhase = phase; }
+    var d = dt / ph.STORM_RAMP;
+    sim.storm = on ? Math.min(1, sim.storm + d) : Math.max(0, sim.storm - d);
+    return sim.storm * (st.wind < 0 ? -1 : 1);
+  }
+
   function setBody(sim, body) { sim.body = body; sim.gravity = gravityFor(body) * (sim.phys.GRAVITY / MOON_GRAVITY); }
 
   // The surface height of a seesaw (pixels) at a sideways position: tilt > 0 means the right end is down.
@@ -337,6 +411,17 @@
       if (kind === 'drop' && !p.onGround) { kind = ''; label = ''; }
     } else if (sim.sample && sim.sample.state === 'ground' && Math.abs(cx - sim.sample.x) < 30 && Math.abs(cy - sim.sample.y) < 34) { kind = 'pickup'; label = 'Pick up case'; }
     if (!kind && sim.rover && !sim.inRover && Math.abs(cx - (sim.rover.x + p.w / 2 + (sim.phys.ROVER_W - p.w) / 2)) < 40 && Math.abs((p.y + p.h) - (sim.rover.y + sim.phys.ROVER_H)) < 24) { kind = 'rover'; label = 'Get in the rover'; }
+    if (!kind && sim.toolItems.length) {             // the Lost City: a tool square next to you (in front, under your feet or over your head)
+      var fc = p.facing > 0 ? Math.floor((p.x + p.w + 22) / TILE) : Math.floor((p.x - 22) / TILE), r0 = Math.floor(p.y / TILE), r1 = Math.floor((p.y + p.h - 1) / TILE), fr = Math.floor((p.y + p.h + 4) / TILE);
+      var spots = [[fc, r0], [fc, r1], [fc, fr], [Math.floor(cx / TILE), fr], [Math.floor(cx / TILE), Math.floor((p.y - 6) / TILE)]];   // in front, under your feet, over your head
+      for (i = 0; i < spots.length && !kind; i++) {
+        var tk2 = kindAt(sim, spots[i][0], spots[i][1]), need = TOOL_FOR[tk2];
+        if (!need || spots[i][0] < 0 || spots[i][0] >= sim.w) continue;
+        if (sim.tools[need]) { kind = 'tool'; label = TOOL_VERB[need]; c.tc = spots[i][0]; c.tr = spots[i][1]; }
+        else { kind = 'need'; label = 'You need the ' + TOOL_NAME[need]; }
+      }
+    }
+    if (!kind) for (i = 0; i < sim.carvings.length; i++) { b = sim.carvings[i]; if (Math.abs(cx - (b.c * TILE + TILE / 2)) < 40 && Math.abs((p.y + p.h) - (b.r + 1) * TILE) < 20) { kind = 'carving'; label = 'Look at the carving'; sim.ctx.index = i; } }
     if (!kind) for (i = 0; i < sim.consoles.length; i++) { b = sim.consoles[i]; if (Math.abs(cx - (b.c * TILE + TILE / 2)) < 44 && Math.abs(cy - (b.r * TILE + TILE / 2)) < 40) { kind = 'console'; label = 'Launch console'; } }
     c.kind = kind; c.label = label;
   }
@@ -347,6 +432,21 @@
     else if (k === 'bin') { sim.sample.state = 'bin'; sim.carrying = false; sim.mass = 1; sim.delivered = true; sim.score += sim.phys.PTS_SAMPLE; ev(sim, 'deliver'); }
     else if (k === 'console') { sim.mode = 'console'; ev(sim, 'console'); }
     else if (k === 'rover') boardRover(sim);
+    else if (k === 'tool') useTool(sim, sim.ctx.tc, sim.ctx.tr);
+    else if (k === 'carving') { var cv = sim.carvings[sim.ctx.index]; if (!cv.seen) { cv.seen = true; sim.carvingsSeen++; sim.score += sim.phys.PTS_ROCK * 4; } ev(sim, 'carving', { index: sim.ctx.index, text: cv.text }); }
+  }
+  // Use a tool on the square (c, r): it and every square of the same kind joined to it change (a whole crack, bridge, ice wall or gate).
+  function useTool(sim, c, r) {
+    var from = kindAt(sim, c, r), to = TOOL_TURNS[from];
+    if (to === undefined) return;
+    var stack = [[c, r]], n = 0;
+    while (stack.length) {
+      var q = stack.pop(), qc = q[0], qr = q[1];
+      if (qc < 0 || qc >= sim.w || qr < 0 || qr >= sim.h || sim.grid[qr * sim.w + qc] !== from) continue;
+      sim.grid[qr * sim.w + qc] = to; sim.changed.push(qc + ',' + qr); n++;
+      stack.push([qc + 1, qr], [qc - 1, qr], [qc, qr + 1], [qc, qr - 1]);
+    }
+    ev(sim, 'tool-use', { tool: TOOL_FOR[from], n: n, x: c * TILE + TILE / 2, y: r * TILE + TILE / 2 });
   }
   // Get in the rover: the player's box becomes the rover's box, standing where the rover is parked.
   function boardRover(sim) {
@@ -388,9 +488,11 @@
 
     // ── input -> speed ──
     var dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-    if (input.jump && !p.jumpPrev) p.buffer = ph.JUMP_BUFFER; else if (p.buffer > 0) p.buffer -= dt;
+    var pressed = !!input.jump && !p.jumpPrev;
+    if (pressed) p.buffer = ph.JUMP_BUFFER; else if (p.buffer > 0) p.buffer -= dt;
     p.jumpPrev = !!input.jump;
     var grounded = p.onGround, grip = 1, mass = sim.mass, inR = sim.inRover;
+    var wind = updateStorm(sim, dt);              // Mars dust storms: 0 on every Moon level
     var RUN = inR ? ph.ROVER_RUN : ph.MAX_RUN, ACC = inR ? ph.ROVER_ACCEL : ph.ACCEL, TURN = inR ? ph.ROVER_TURN : ph.TURN_ACCEL, FRIC = inR ? ph.ROVER_FRICTION : ph.FRICTION;
     if (grounded && p.seesaw === null) { var gk = kindAt(sim, Math.floor((p.x + p.w / 2) / TILE), Math.floor((p.y + p.h + 1) / TILE)); if (gk === T.DUST) grip = ph.DUST_GRIP; }
     sim.grip = grip;
@@ -399,18 +501,25 @@
       // the same push on more mass gives less speed-up (acceleration = push / mass); a slick gives little grip, so little push too
       var acc = grounded ? (turning ? TURN : ACC) * grip / mass : (inR ? ph.ROVER_AIR : (turning ? ph.AIR_TURN : ph.AIR_ACCEL));
       p.vx += dir * acc * dt;
-      if (p.vx > RUN) p.vx = RUN; else if (p.vx < -RUN) p.vx = -RUN;
+      var runCap = wind && (dir > 0) !== (wind > 0) ? RUN * (1 - ph.STORM_SLOW * Math.abs(wind)) : RUN;   // into the wind: slower
+      if (runCap === RUN) { if (p.vx > RUN) p.vx = RUN; else if (p.vx < -RUN) p.vx = -RUN; }
+      else if (p.vx > runCap) p.vx = Math.max(runCap, p.vx - acc * dt * 2); else if (p.vx < -runCap) p.vx = Math.min(-runCap, p.vx + acc * dt * 2);   // slow down to it smoothly
       p.facing = dir;
     } else {
       var fr = (grounded ? FRIC * grip : ph.AIR_FRICTION) * dt;
       if (p.vx > fr) p.vx -= fr; else if (p.vx < -fr) p.vx += fr; else p.vx = 0;
     }
+    if (wind && !grounded) { p.vx += wind * ph.STORM_AIR * dt; if (p.vx > RUN) p.vx = RUN; else if (p.vx < -RUN) p.vx = -RUN; }   // the storm pushes you in the air
     // ── jump (with coyote time and a buffered press) ──
     if (grounded) p.coyote = ph.COYOTE; else if (p.coyote > 0) p.coyote -= dt;
     if (p.buffer > 0 && p.coyote > 0) {
       p.vy = -(inR ? ph.ROVER_JUMP_V : ph.JUMP_V) / Math.sqrt(mass); p.onGround = false; p.coyote = 0; p.buffer = 0; p.jumping = true; p.seesaw = null;   // the same leg push lifts more mass less high
       ev(sim, 'jump');
+    } else if (pressed && sim.tools.jets && !grounded && p.coyote <= 0 && !p.airJumped && !inR) {   // Jump Jets: one more jump in the air
+      p.vy = -ph.JETS_V / Math.sqrt(mass); p.airJumped = true; p.jumping = true; p.buffer = 0; p.seesaw = null;
+      ev(sim, 'jets');
     }
+    if (grounded) p.airJumped = false;
     var g = sim.gravity * ((p.jumping && p.vy < 0 && !input.jump) ? ph.JUMP_CUT : 1);   // letting go cuts a jump short (springs and stomp bounces are not cut)
     p.vy += g * dt;
     if (p.vy >= 0) p.jumping = false;
@@ -471,6 +580,7 @@
       p.vy = -ph.SPRING_V / Math.sqrt(mass); p.onGround = false; p.coyote = 0; p.jumping = false;
       ev(sim, 'spring');
     } else if (tk === T.FLAG) {
+      if (sim.level.chargePads && sim.oxygen < ph.OXY_MAX) { sim.oxygen = ph.OXY_MAX; sim.lowWarned = false; ev(sim, 'charge'); }   // the Lost City: a charging pad fills your energy
       for (var fi = 0; fi < sim.flags.length; fi++) {
         var f = sim.flags[fi];
         if (f.c === cx && f.r === by && !f.on) {
@@ -516,6 +626,10 @@
       it = sim.cargo[i];
       if (!it.taken && Math.abs(it.x - (p.x + p.w / 2)) < 18 + wx && Math.abs(it.y - (p.y + p.h / 2)) < 22) { it.taken = true; sim.cargoGot++; sim.score += 20; ev(sim, 'cargo', { x: it.x, y: it.y }); }
     }
+    for (i = 0; i < sim.toolItems.length; i++) {
+      it = sim.toolItems[i];
+      if (!it.taken && !sim.tools[it.tool] && Math.abs(it.x - (p.x + p.w / 2)) < 18 + wx && Math.abs(it.y - (p.y + p.h / 2)) < 24) { it.taken = true; sim.tools[it.tool] = true; sim.score += 100; ev(sim, 'tool', { tool: it.tool, name: TOOL_NAME[it.tool], x: it.x, y: it.y }); }
+    }
     for (i = 0; i < sim.canisters.length; i++) {
       it = sim.canisters[i];
       if (!it.taken && Math.abs(it.x - (p.x + p.w / 2)) < 18 + wx && Math.abs(it.y - (p.y + p.h / 2)) < 22) {
@@ -536,6 +650,8 @@
         sim.score += ph.PTS_STOMP; ev(sim, 'stomp', { x: e.x, y: e.y });
       } else hurt(sim, ph.OXY_HURT, e.x + e.w / 2);
     }
+
+    if (sim.guardians.length) updateGuardians(sim, dt);
 
     // ── oxygen, falling, the goal ──
     sim.oxygen -= sim.oxyDrain * (inR ? ph.ROVER_OXY : 1) * dt;      // the rover's closed cabin saves oxygen
@@ -583,9 +699,46 @@
       levelId: sim.level.id, time: Math.round(sim.time * 10) / 10, rocks: sim.rocksGot, rocksTotal: sim.rocksTotal,
       facts: sim.factsFound, factsTotal: sim.cratesTotal, factsRight: sim.factsRight, oxygen: oxy,
       score: sim.score + ph.PTS_FINISH + oxy * ph.PTS_OXY,
-      cargo: sim.loaded, cargoTotal: sim.cargoTotal, sample: sim.hasBin ? sim.delivered : null
+      cargo: sim.loaded, cargoTotal: sim.cargoTotal, sample: sim.hasBin ? sim.delivered : null,
+      carvings: sim.carvingsSeen, carvingsTotal: sim.carvings.length
     };
     ev(sim, 'goal');
+  }
+  // ── saving a big world (the Lost City): what you have done, so the next class can go on from the last charging pad ──
+  function saveStateOf(sim) {
+    var on = -1, i;
+    for (i = 0; i < sim.flags.length; i++) if (sim.flags[i].on) on = i;
+    function idx(list, f) { var out = []; for (var j = 0; j < list.length; j++) if (f(list[j])) out.push(j); return out; }
+    return { v: 1, tools: Object.keys(sim.tools).filter(function (k) { return sim.tools[k]; }), changed: sim.changed.slice(),
+             crates: idx(sim.crates, function (c) { return c.used; }), rocks: idx(sim.rocks, function (r) { return r.taken; }),
+             cans: idx(sim.canisters, function (r) { return r.taken; }), carvings: idx(sim.carvings, function (r) { return r.seen; }),
+             flag: on, score: sim.score, time: Math.round(sim.time * 10) / 10, facts: sim.factsFound, right: sim.factsRight,
+             guards: idx(sim.guardians, function (g) { return g.state !== 'on'; }) };
+  }
+  function restoreState(sim, st) {
+    if (!st || st.v !== 1) return;
+    function each(list, f) { if (Array.isArray(list)) list.forEach(function (n) { if (typeof n === 'number' && n >= 0) f(n); }); }
+    (st.tools || []).forEach(function (t) { if (TOOL_NAME[t]) sim.tools[t] = true; });
+    sim.toolItems.forEach(function (t) { if (sim.tools[t.tool]) t.taken = true; });
+    each(st.crates, function (n) { var c = sim.crates[n]; if (c) { c.used = true; sim.grid[c.r * sim.w + c.c] = T.USED; } });
+    each(st.rocks, function (n) { var r = sim.rocks[n]; if (r && !r.taken) { r.taken = true; sim.rocksGot++; } });
+    each(st.cans, function (n) { if (sim.canisters[n]) sim.canisters[n].taken = true; });
+    each(st.carvings, function (n) { var k = sim.carvings[n]; if (k && !k.seen) { k.seen = true; sim.carvingsSeen++; } });
+    (st.changed || []).forEach(function (key) {                     // a square a tool changed: change it again
+      var m = /^(\d+),(\d+)$/.exec(String(key)); if (!m) return;
+      var c = +m[1], r = +m[2], k = kindAt(sim, c, r), to = TOOL_TURNS[k];
+      if (to !== undefined && c < sim.w && r < sim.h) { sim.grid[r * sim.w + c] = to; sim.changed.push(c + ',' + r); }
+    });
+    each(st.guards, function (n) { var g = sim.guardians[n]; if (g) settleGuardian(sim, g); });
+    var f = sim.flags[st.flag];
+    if (f) {
+      f.on = true; sim.checkpoint = { x: f.c * TILE + (TILE - sim.p.w) / 2, y: (f.r + 1) * TILE - sim.p.h };
+      sim.p.x = sim.checkpoint.x; sim.p.y = sim.checkpoint.y; sim.p.vx = sim.p.vy = 0;
+    }
+    if (typeof st.score === 'number') sim.score = st.score;
+    if (typeof st.time === 'number') sim.time = st.time;
+    if (typeof st.facts === 'number') sim.factsFound = st.facts;
+    if (typeof st.right === 'number') sim.factsRight = st.right;
   }
   function snapshotOf(sim) { return { x: sim.p.x, y: sim.p.y, vx: sim.p.vx, vy: sim.p.vy, onGround: sim.p.onGround, oxygen: sim.oxygen, score: sim.score, mode: sim.mode, inRover: sim.inRover }; }
 
@@ -593,6 +746,12 @@
   function createCamera() { return { x: 0, y: 0 }; }
   function cameraTarget(sim, cam, out) {
     var p = sim.p, tx = p.x + p.w / 2 + p.facing * 36 - VIEW_W / 2, ty = p.y + p.h / 2 - VIEW_H * 0.58;
+    var b = cam.bounds;                            // the Lost City: the camera stays inside the room you are in (a small room sits in the middle)
+    if (b) {
+      out.x = b.w <= VIEW_W ? b.x + (b.w - VIEW_W) / 2 : Math.max(b.x, Math.min(b.x + b.w - VIEW_W, tx));
+      out.y = b.h <= VIEW_H ? b.y + (b.h - VIEW_H) / 2 : Math.max(b.y, Math.min(b.y + b.h - VIEW_H, ty));
+      return out;
+    }
     out.x = Math.max(0, Math.min(sim.wpx - VIEW_W, tx)); out.y = Math.max(0, Math.min(sim.hpx - VIEW_H, ty));
     return out;
   }
@@ -600,7 +759,9 @@
   function updateCamera(sim, cam, dt, snap) {
     cameraTarget(sim, cam, _ct);
     var k = snap ? 1 : 1 - Math.exp(-dt * 6);
+    if (cam.bounds && !snap) k = 1 - Math.exp(-dt * 10);
     cam.x += (_ct.x - cam.x) * k; cam.y += (_ct.y - cam.y) * k;
+    if (cam.bounds) return;
     cam.x = Math.max(0, Math.min(Math.max(0, sim.wpx - VIEW_W), cam.x)); cam.y = Math.max(0, Math.min(Math.max(0, sim.hpx - VIEW_H), cam.y));
   }
 
@@ -623,8 +784,9 @@
     if (res.rocks > b.rocks) { b.rocks = res.rocks; isNew.rocks = true; }
     return { best: b, isNew: isNew };
   }
-  function createStore(uid, storage) {
-    var key = 'moongame-' + String(uid || 'guest'), mem = null;
+  // prefix (optional): the start of the storage key; Mars Mission passes 'marsgame-' so its bests are kept apart.
+  function createStore(uid, storage, prefix) {
+    var key = (prefix || 'moongame-') + String(uid || 'guest'), mem = null;
     function ls() { try { return storage !== undefined ? storage : root.localStorage; } catch (e) { return null; } }
     var data = { v: 1, best: {}, unlocked: [], facts: {}, mute: false, done: false };
     try {
@@ -699,7 +861,7 @@
     var bad = [], rows = level.map;
     phys = phys || PHYS;
     if (!Array.isArray(rows) || !rows.length) return ['no map'];
-    var w = rows[0].length, allowed = '#-^?SC~D123wWBL' + OTHER_CHARS;
+    var w = rows[0].length, allowed = '#-^?SC~D123wWBLK=IH' + OTHER_CHARS;
     rows.forEach(function (r, i) { if (r.length !== w) bad.push('row ' + i + ' has ' + r.length + ' characters, expected ' + w); });
     if (bad.length) return bad;
     var cnt = {};
@@ -762,7 +924,20 @@
         if (rx < 0 || gap > rx) return false;
         var top = Math.min(a.r, b.r) - 1, lo = Math.min(a.c, b.c), hi = Math.max(a.c, b.c);
         for (var cc = lo; cc <= hi; cc++) if (solid(cc, top)) return false;
-        return true;
+        return ph.OPEN_PATH ? openPath(a, b) : true;
+      }
+      // with OPEN_PATH (the Lost City, where thick walls and floors are common): a jump or a fall needs one open column between the
+      // two places to go up or down in, and open rows to get to it and away from it (so you can not fall through a solid block)
+      function openPath(a, b) {
+        var rt = Math.min(a.r, b.r), rb = Math.max(a.r, b.r), lo = Math.min(a.c, b.c), hi = Math.max(a.c, b.c), cc, r, c, ok;
+        for (cc = lo; cc <= hi; cc++) {
+          ok = true;
+          for (r = rt; r <= rb && ok; r++) if (solid(cc, r)) ok = false;
+          for (c = Math.min(a.c, cc); c <= Math.max(a.c, cc) && ok; c++) if (solid(c, a.r)) ok = false;
+          for (c = Math.min(b.c, cc); c <= Math.max(b.c, cc) && ok; c++) if (solid(c, b.r)) ok = false;
+          if (ok) return true;
+        }
+        return false;
       }
       bodyList.forEach(function (bd) {
         var st = jumpStats(ph, bd, massFactor), e = [];
@@ -772,7 +947,7 @@
             if (i === j) continue;
             var b = cells[j];
             if (Math.abs(a.c - b.c) > 12) continue;
-            if ((a.r === b.r && Math.abs(a.c - b.c) === 1) || canHop(a, b, st)) list.push(j);
+            if ((a.r === b.r && Math.abs(a.c - b.c) === 1) || (ph.STEP_CLIMB && a.r - b.r === 1 && Math.abs(a.c - b.c) === 1 && !solid(a.c, a.r - 1)) || canHop(a, b, st)) list.push(j);   // the rover drives up a one-square step by itself
           }
           e.push(list);
         }
@@ -922,7 +1097,7 @@
     // rover finish from it (after you get in, falling sends you back to the last flag, in the rover).
     function checkRoverLevel() {
       var rph = {}; Object.keys(phys).forEach(function (kk) { rph[kk] = phys[kk]; });
-      rph.MAX_RUN = phys.ROVER_RUN; rph.JUMP_V = phys.ROVER_JUMP_V; rph.PLAYER_H = phys.ROVER_H; rph.HAZARD_OK = true;
+      rph.MAX_RUN = phys.ROVER_RUN; rph.JUMP_V = phys.ROVER_JUMP_V; rph.PLAYER_H = phys.ROVER_H; rph.HAZARD_OK = true; rph.STEP_CLIMB = true;
       var foot = model(true, 1, bodies), rov = model(true, 1, bodies, rph), RST = {};
       bodies.forEach(function (b) { RST[b] = jumpStats(rph, b, 1); });
       var sc = foot.at[pl.spawn.c + ',' + pl.spawn.r];
@@ -1001,6 +1176,7 @@
     PHYS: PHYS, ENEMY_RANGE: ENEMY_RANGE, T: T, parseLevel: parseLevel, createSim: createSim, moveX: moveX, moveY: moveY, boxHitsSolid: boxHitsSolid,
     createCamera: createCamera, updateCamera: updateCamera, jumpStats: jumpStats,
     mergeBest: mergeBest, createStore: createStore, validateQuestion: validateQuestion, createQuestions: createQuestions, validateLevel: validateLevel,
+    TOOL_NAME: TOOL_NAME, TOOL_FOR: TOOL_FOR, TOOL_TURNS: TOOL_TURNS,
     launchCheck: launchCheck, topicCounts: topicCounts, gateView: gateView, createPet: createPet, updatePet: updatePet, petHop: petHop, petSnap: petSnap, PET_DELAY: PET_DELAY
   };
 
