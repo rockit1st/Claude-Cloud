@@ -112,7 +112,8 @@
         job: 'Learn why every part must be the same size, and how Henry Ford used it.',
         html: '<p>On an assembly line, any part has to fit any product. So every part is made <strong>exactly the same size</strong>.</p>' +
               '<p>Example: a AA battery from any store fits any TV remote that takes AA batteries.</p>' +
-              '<p>In our class, Mr. Cap’s stop block (a fixture) makes <strong>every wedge the same size</strong>. Any wedge fits any game!</p>',
+              '<p>Factories use <strong>jigs</strong> and <strong>fixtures</strong> to make parts exactly the same. A jig or fixture holds the material or guides the tool to the same spot every time, so no one has to measure each part again.</p>' +
+              '<p>That makes workers <strong>faster</strong> (more efficient), makes <strong>fewer mistakes</strong>, and lets a factory make <strong>more products</strong> in the same time (better productivity).</p>',
         render: function (el, api) {
           wordFirst(api, el, 'interchangeable parts', 'parts made exactly the same, so any part fits any product.');
           el.appendChild(h('p', { style: 'font-weight:700;margin-top:10px', text: '🚗 Henry Ford and the Model T' }));
