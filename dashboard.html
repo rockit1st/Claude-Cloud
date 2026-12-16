@@ -198,6 +198,8 @@
 
   // Auto-unlock for teacher account
   firebase.auth().onAuthStateChanged(function(user) {
+    var svOn = !!(user && window.TTStudentView && window.TTStudentView.active(user.email));   // "View as student": the student page
+    if (svOn) return;
     if (user && String(user.email || '').toLowerCase() === TEACHER_EMAIL) {
       document.getElementById('gate').style.display = 'none';
       document.getElementById('dashboard-content').style.display = 'block';

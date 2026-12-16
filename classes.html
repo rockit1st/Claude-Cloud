@@ -1161,6 +1161,7 @@
     if (!user || startedFor === user.uid) return;
     startedFor = user.uid;
     me = user;
+    if (window.TTStudentView && window.TTStudentView.active(user.email)) { startStudent(); return; }   // "View as student"
     if (user.email === TEACHER_EMAIL) { startTeacher(true); return; }
     // Somebody else is a teacher only if the owner has added them. If the database
     // says no, or cannot be read (older rules, no connection), show the student page.

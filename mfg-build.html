@@ -133,8 +133,8 @@
     window.__mbStarted = true;
     var email = String(user.email || '').toLowerCase();
     var role = window.TeacherRole && typeof window.TeacherRole.check === 'function'
-      ? Promise.resolve(window.TeacherRole.check(firebase.firestore(), user)).catch(function () { return { isTeacher: email === NAV_OWNER }; })
-      : Promise.resolve({ isTeacher: email === NAV_OWNER });
+      ? Promise.resolve(window.TeacherRole.check(firebase.firestore(), user)).catch(function () { return { isTeacher: email === NAV_OWNER && !TTStudentView.active(email) }; })
+      : Promise.resolve({ isTeacher: email === NAV_OWNER && !TTStudentView.active(email) });
     role.then(function (r) { MfgBuild.start(user, !!(r && r.isTeacher)); });
   });
 </script>

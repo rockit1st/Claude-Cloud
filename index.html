@@ -283,7 +283,8 @@
 
   // Dashboard link: the owner only (the same rule as auth.js). The hiding rule is in the <style> above.
   function navTeacher(user) {
-    var t = String((user && user.email) || '').toLowerCase() === 'ncapellini@hhh.k12.ny.us';
+    var em = String((user && user.email) || '').toLowerCase();
+    var t = em === 'ncapellini@hhh.k12.ny.us' && !(window.TTStudentView && window.TTStudentView.active(em));   // not in "View as student"
     document.documentElement.classList.toggle('tt-teacher', t);
     try { if (t) sessionStorage.setItem('tt-nav-owner', '1'); else sessionStorage.removeItem('tt-nav-owner'); } catch (e) {}
   }

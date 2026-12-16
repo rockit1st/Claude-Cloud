@@ -741,7 +741,7 @@
   // Teacher (the owner or an added teacher) or student? A failed or slow check means student.
   function findRole(user) {
     const email = String(user.email || '').toLowerCase();
-    const owner = window.TeacherRole ? email === TeacherRole.OWNER : false;
+    const owner = window.TeacherRole ? email === TeacherRole.OWNER && !TTStudentView.active(email) : false;
     const fallback = { isOwner: owner, isTeacher: owner, email: email };
     if (!window.TeacherRole) return Promise.resolve(fallback);
     return Promise.race([

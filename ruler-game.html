@@ -1087,7 +1087,7 @@
   // A failed or slow teacher check means student.
   function raceRole(user){
     var email = String(user.email || '').toLowerCase();
-    var owner = window.TeacherRole ? email === TeacherRole.OWNER : false;
+    var owner = window.TeacherRole ? email === TeacherRole.OWNER && !TTStudentView.active(email) : false;
     var fallback = { isOwner: owner, isTeacher: owner, email: email };
     if (!window.TeacherRole) return Promise.resolve(fallback);
     return Promise.race([

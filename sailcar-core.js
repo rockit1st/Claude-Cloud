@@ -2078,7 +2078,8 @@
     if (window.TeacherRole && typeof window.TeacherRole.check === 'function' && typeof firebase !== 'undefined' && firebase.firestore) {
       return Promise.resolve(window.TeacherRole.check(firebase.firestore(), user)).catch(function () { return { isOwner: false, isTeacher: false, email: email }; });
     }
-    return Promise.resolve({ isOwner: email === TEACHER_EMAIL, isTeacher: email === TEACHER_EMAIL, email: email });
+    const own = email === TEACHER_EMAIL && !(window.TTStudentView && window.TTStudentView.active(email));   // not in "View as student"
+    return Promise.resolve({ isOwner: own, isTeacher: own, email: email });
   }
   function start(user) {
     findRole(user).then(function (role) {
