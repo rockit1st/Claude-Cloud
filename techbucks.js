@@ -216,6 +216,7 @@
   function checkRole(user) {
     var email = String((user && user.email) || '').toLowerCase();
     if (!email) return Promise.resolve('other');
+    if (window.TTStudentView && window.TTStudentView.active(email)) return Promise.resolve('student');   // "View as student"
     if (email === OWNER) return Promise.resolve('other');
     var p;
     if (window.TeacherRole && typeof window.TeacherRole.check === 'function') p = Promise.resolve(window.TeacherRole.check(firebase.firestore(), user));

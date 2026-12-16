@@ -12,6 +12,19 @@
 // standard menu (for example "Answer key" on the Sail Car Teacher page) stays in the bar after the standard links.
 (function () {
   'use strict';
+  // "View as student" (see teacher-role.js): the same helper is there; whichever file loads first defines it.
+  if (!window.TTStudentView) {
+    window.TTStudentView = {
+      KEY: 'tt-view-student',
+      active: function (email) {
+        var e = String(email || '').toLowerCase();
+        try { return !!e && localStorage.getItem('tt-view-student') === e; } catch (x) { return false; }
+      },
+      set: function (email, on) {
+        try { if (on) localStorage.setItem('tt-view-student', String(email || '').toLowerCase()); else localStorage.removeItem('tt-view-student'); } catch (x) {}
+      }
+    };
+  }
   var nav = document.currentScript && document.currentScript.previousElementSibling;
   if (!nav || !nav.classList || !nav.classList.contains('topnav')) nav = document.querySelector('nav.topnav');
   if (!nav || nav.getAttribute('data-tn') === '1') return;
@@ -65,6 +78,12 @@
       'nav.tn .tn-item .tn-i{font-size:1.35rem;width:1.6rem;text-align:center;flex:none}',
       'nav.tn .tn-item small{display:block;color:#9080b0;font-weight:500;font-size:.76rem;margin-top:1px}',
       'nav.tn .tn-item.tn-out{color:#ff5c93}',
+      'nav.tn .tn-item.tn-sv[hidden]{display:none}',
+      '#tt-sv-bar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:12px;padding:8px 10px 8px 16px;border-radius:24px;background:#ffd166;color:#2a0050;font:800 .86rem "Exo 2",system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.45);white-space:nowrap;max-width:calc(100vw - 20px);box-sizing:border-box}',
+      '#tt-sv-bar button{border:0;border-radius:16px;padding:6px 12px;background:#2a0050;color:#fff;font:800 .82rem "Exo 2",system-ui,sans-serif;cursor:pointer}',
+      '#tt-sv-bar button:hover{background:#4a0090}',
+      '@media (max-width: 520px){#tt-sv-bar{font-size:.78rem;gap:8px}#tt-sv-bar .tt-sv-long{display:none}}',
+      '@media print{#tt-sv-bar{display:none !important}}',
       'nav.tn .tn-sep{border:0;border-top:1px solid rgba(180,79,255,.25);margin:6px 4px}',
       'nav.tn .tn-bucks{color:#ffd166;font-weight:800;font-size:.84rem;padding:6px 12px;border-radius:20px;background:rgba(255,209,102,.08);border:1px solid rgba(255,209,102,.3);text-decoration:none;white-space:nowrap}',
       'nav.tn .tn-bucks:hover{background:rgba(255,209,102,.16)}',
@@ -157,9 +176,24 @@
     try { if (typeof window.signOut === 'function') { window.signOut(); return; } } catch (e) {}
     try { firebase.auth().signOut().then(function () { location.replace('login.html'); }); } catch (e) { location.href = 'login.html'; }
   }
+  // the teacher-only "View as student" switch (hidden until we know the signed-in person is a teacher)
+  var svItems = [];
+  var svEmail = '';
+  function svButton() {
+    var b = el('button', { type: 'button', class: 'tn-item tn-sv', hidden: true }, [el('span', { class: 'tn-i', 'aria-hidden': 'true', text: '👀' }), el('span', { text: 'View as student' })]);
+    b.addEventListener('click', function () { setStudentView(true); });
+    svItems.push(b);
+    return b;
+  }
+  function setStudentView(on) {
+    if (!svEmail) return;
+    window.TTStudentView.set(svEmail, on);
+    if (on) { try { sessionStorage.removeItem('tt-nav-owner'); } catch (e) {} }   // no Dashboard link flash on the next page
+    location.reload();   // each page decides teacher or student when it loads
+  }
   function meItems() {
     return ME.map(function (x) { return item(x, x === hereMe); })
-      .concat([el('hr', { class: 'tn-sep' }), (function () {
+      .concat([svButton(), el('hr', { class: 'tn-sep' }), (function () {
         var b = el('button', { type: 'button', class: 'tn-item tn-out' }, [el('span', { class: 'tn-i', 'aria-hidden': 'true', text: '🚪' }), el('span', { text: 'Sign out' })]);
         b.addEventListener('click', signOutNow);
         return b;
@@ -278,5 +312,57 @@
   if (!bucksOn) {
     document.addEventListener('DOMContentLoaded', hookBucks);
     window.addEventListener('load', hookBucks);
+  }
+
+  // ── View as student ──
+  // Who gets the switch: the real teachers (the owner, or anyone the owner added). While the student view is on, a
+  // yellow bar at the bottom of every page says so and switches back. The menu item and the bar only appear after
+  // sign-in, so a student never sees either.
+  var svBar = null;
+  function showStudentBar() {
+    if (svBar) return;
+    svBar = el('div', { id: 'tt-sv-bar', role: 'status' }, [
+      el('span', {}, ['👀 Student view', el('span', { class: 'tt-sv-long', text: ': this is what your students see' })])
+    ]);
+    var back = el('button', { type: 'button', text: 'Back to teacher view' });
+    back.addEventListener('click', function () { setStudentView(false); });
+    svBar.appendChild(back);
+    (document.body || document.documentElement).appendChild(svBar);
+  }
+  var OWNER_EMAIL = 'ncapellini@hhh.k12.ny.us';
+  function realTeacher(user) {
+    var email = String((user && user.email) || '').toLowerCase();
+    if (!email) return Promise.resolve(false);
+    if (email === OWNER_EMAIL) return Promise.resolve(true);
+    try {
+      if (window.TeacherRole && window.TeacherRole.realCheck) return Promise.resolve(window.TeacherRole.realCheck(firebase.firestore(), user)).then(function (r) { return !!(r && r.isTeacher); }, function () { return false; });
+      if (firebase.firestore) return firebase.firestore().collection('teachers').doc(email).get().then(function (s) { return !!(s && s.exists); }, function () { return false; });
+    } catch (e) {}
+    return Promise.resolve(false);
+  }
+  var svHooked = false;
+  function hookStudentView() {
+    if (svHooked) return;
+    try { if (!window.firebase || !firebase.apps || !firebase.apps.length || !firebase.auth) return; } catch (e) { return; }
+    svHooked = true;
+    firebase.auth().onAuthStateChanged(function (user) {
+      var email = String((user && user.email) || '').toLowerCase();
+      svEmail = '';
+      svItems.forEach(function (b) { b.hidden = true; });
+      if (!email) return;
+      var on = window.TTStudentView.active(email);
+      if (on) { svEmail = email; showStudentBar(); }   // the switch back is always there, even if the check below is slow
+      realTeacher(user).then(function (isT) {
+        if (!isT) return;
+        svEmail = email;
+        svItems.forEach(function (b) { b.hidden = on; });
+        fit();
+      });
+    });
+  }
+  hookStudentView();
+  if (!svHooked) {
+    document.addEventListener('DOMContentLoaded', hookStudentView);
+    window.addEventListener('load', hookStudentView);
   }
 })();

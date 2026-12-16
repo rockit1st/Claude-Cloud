@@ -517,7 +517,7 @@
   // everyone else is a student. A failed check or a slow answer means student view.
   function findRole(user) {
     const email = String(user.email || '').toLowerCase();
-    const fallback = { isOwner: window.TeacherRole ? email === TeacherRole.OWNER : false, isTeacher: false, email: email };
+    const fallback = { isOwner: window.TeacherRole ? email === TeacherRole.OWNER && !TTStudentView.active(email) : false, isTeacher: false, email: email };
     fallback.isTeacher = fallback.isOwner;
     if (!window.TeacherRole) return Promise.resolve(fallback);
     return Promise.race([

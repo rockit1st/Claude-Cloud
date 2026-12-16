@@ -1652,7 +1652,8 @@
   // check means student (the student page never depends on it).
   function findRole(user) {
     const email = String(user.email || '').toLowerCase();
-    const fallback = { isOwner: email === TEACHER_EMAIL, isTeacher: email === TEACHER_EMAIL, email: email };
+    const own = email === TEACHER_EMAIL && !(window.TTStudentView && window.TTStudentView.active(email));   // not in "View as student"
+    const fallback = { isOwner: own, isTeacher: own, email: email };
     if (!window.TeacherRole) return Promise.resolve(fallback);
     return Promise.race([
       TeacherRole.check(db(), user),
