@@ -2,14 +2,15 @@
 // rules, the questions, the personal-best storage and the level checker. moon-render.js draws it, moon-ui.js runs the page.
 // It loads in a browser (window.MoonGame) and in node (the unit tests use a stub window).
 //
-// THE GATE. The game opens at MOON_GATE Tech Bucks EARNED IN TOTAL (lifetime earned, not the balance: buying things in the
-// avatar shop must never lock a student out again). This is a SOFT gate: it is a check in the student's own browser, like
+// THE GATE. The game opens at MOON_GATE Tech Bucks EARNED FROM SCHOOLWORK (lifetime earned, not the balance: buying things in
+// the avatar shop must never lock a student out again; Tech Bucks the games pay do not count, see game-milestones.js, which
+// also holds the later level milestones). Keep MOON_GATE equal to GameMilestones.NEED.moon[0]. This is a SOFT gate: it is a check in the student's own browser, like
 // the other "nice to have" checks on this site. It is there to reward work, not to keep a determined student out; there is
 // nothing secret behind it and nothing in the database depends on it. Do not rely on it for anything that matters.
 (function (root) {
   'use strict';
 
-  var MOON_GATE = 100;                           // lifetime EARNED Tech Bucks needed to open Moon Mission
+  var MOON_GATE = 100;                           // lifetime SCHOOLWORK Tech Bucks needed to open Moon Mission
 
   // ── sizes ──
   var TILE = 32;                                 // pixels per map square

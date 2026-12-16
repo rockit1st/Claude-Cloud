@@ -101,6 +101,8 @@
     if (U.opened) return;
     U.opened = true; U.preview = !!preview;
     U.store = MG.createStore(U.uid, undefined, 'marsgame-');
+    // later levels open at schoolwork milestones (game-milestones.js); a change re-draws the level list
+    if (!U.preview && GM) GM.watch(function (w) { U.tb = w.st; if (U.screen === 'menu' && !U.overlay) showMenu(); });
     U.muted = U.store.getMute();
     applyMuteUi();
     show($('gate'), false);
@@ -163,6 +165,12 @@
     if (name !== 'play') { window.scrollTo(0, 0); $('main').style.paddingTop = ''; }
   }
   var PART = { fly: 'Fly to Mars', land: 'Land on Mars', walk: 'Explore Mars' };
+  // ── schoolwork milestones (game-milestones.js): a level needs the one before it AND enough schoolwork Tech Bucks ──
+  var GM = window.GameMilestones;
+  function work() { return GM ? GM.fromState(U.tb) : null; }
+  function finishedBefore(i) { return !!U.store.getBest(LEVELS[i].id) || (!!GM && GM.hasKey(U.tb, 'mars_level_' + (i + 1))); }
+  function workOk(i) { return !GM || finishedBefore(i) || GM.meets('mars', i, work()); }
+  function levelOpen(i) { return U.preview || (U.store.isUnlocked(LEVELS, i) && workOk(i)); }
   function showMenu() {
     stopLoop(); closeOverlay(); U.sim = null; U.pet = null;
     setScreen('menu');
@@ -171,13 +179,13 @@
     LEVELS.forEach(function (lv, i) {
       var part = PART[kindOf(lv)];
       if (part !== lastPart) { lastPart = part; box.appendChild(mk('h3', 'section-label', part)); }
-      var open = U.preview || U.store.isUnlocked(LEVELS, i), best = U.store.getBest(lv.id);
+      var open = levelOpen(i), best = U.store.getBest(lv.id), byWork = !open && U.store.isUnlocked(LEVELS, i);
       var b = mk('button', 'lvl'); b.type = 'button';
       if (!open) b.setAttribute('aria-disabled', 'true');
       b.appendChild(mk('span', 'lvl-num', open ? String(i + 1) : '🔒'));
       var main = mk('span', 'lvl-main');
       main.appendChild(mk('span', 'lvl-name', lv.name)); main.appendChild(document.createElement('br'));
-      main.appendChild(mk('span', 'lvl-blurb', open ? lv.blurb : 'Locked. Finish ' + LEVELS[i - 1].name + ' first.'));
+      main.appendChild(mk('span', 'lvl-blurb', open ? lv.blurb : byWork ? 'Locked. ' + GM.lockText('mars', i, work()) : 'Locked. Finish ' + LEVELS[i - 1].name + ' first.'));
       if (open) {
         main.appendChild(document.createElement('br'));
         var total = (lv.crates || []).length;
@@ -185,7 +193,7 @@
       }
       b.appendChild(main);
       if (open) b.appendChild(mk('span', 'lvl-go', best ? 'Play again ▶' : 'Play ▶'));
-      b.addEventListener('click', function () { if (open) { unlockAudio(); startLevel(i); } else say('This mission is locked. Finish the one before it first.'); });
+      b.addEventListener('click', function () { if (open) { unlockAudio(); startLevel(i); } else say(byWork ? 'This mission is locked. ' + GM.lockText('mars', i, work()) : 'This mission is locked. Finish the one before it first.'); });
       box.appendChild(b);
     });
     show($('soon'), LEVELS.length < 10); show($('done-row'), U.store.isComplete() && LEVELS.length >= 10);
@@ -571,7 +579,9 @@
     awardLevel(lv.id);
     var last = !next;
     if (last && U.store && LEVELS.length >= 10) U.store.markComplete();
-    txt($('s-next'), last ? 'What happens next? ▶' : 'Next mission ▶');
+    var nextShut = !!next && !levelOpen(U.levelIndex + 1);
+    if (nextShut) txt($('s-best'), (nb.join(' ') + ' The next mission opens at ' + GM.need('mars', U.levelIndex + 1) + ' Tech Bucks from schoolwork.').trim());
+    txt($('s-next'), last ? 'What happens next? ▶' : nextShut ? 'See what opens next ▶' : 'Next mission ▶');
     show($('s-next'), !!next || (last && LEVELS.length >= 10));
     openOverlay('summary', (next || (last && LEVELS.length >= 10)) ? $('s-next') : $('s-again'));
     say('Mission complete. Score ' + r.score + '. ' + nb.join(' '));
@@ -671,7 +681,7 @@
   $('p-restart').addEventListener('click', function () { U.paused = false; startLevel(U.levelIndex); });
   $('p-quit').addEventListener('click', function () { U.paused = false; showMenu(); });
   $('q-next').addEventListener('click', endQuestion);
-  $('s-next').addEventListener('click', function () { if (LEVELS[U.levelIndex + 1]) startLevel(U.levelIndex + 1); else openEnding(); });
+  $('s-next').addEventListener('click', function () { if (LEVELS[U.levelIndex + 1]) { if (levelOpen(U.levelIndex + 1)) startLevel(U.levelIndex + 1); else showMenu(); } else openEnding(); });
   $('s-again').addEventListener('click', function () { startLevel(U.levelIndex); });
   $('s-levels').addEventListener('click', function () { showMenu(); });
   $('btn-log').addEventListener('click', showLog);
