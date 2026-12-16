@@ -75,6 +75,9 @@
     STORM_RAMP: 1.2,           // seconds for a storm to build up or die down
     STORM_WARN: 3,             // the warning comes this many seconds before a storm
     JETS_V: 525,               // the Lost City's Jump Jets: the second jump, in the air
+    BOOST_TIME: 4,             // the Lost City's Booster Pack: seconds of flying in a full pack
+    BOOST_V: 190,              // how fast it lifts you (pixels/s) while you hold JUMP in the air
+    BOOST_ACCEL: 1400,         // how quickly it gets you up to that speed
     PTS_CARGO: 60, PTS_SAMPLE: 150,
     // the lunar rover (level 10): get in with the Action button; you stay in it to the end of the level
     ROVER_W: 58, ROVER_H: 30,  // its box (wider than the astronaut: its wheels roll over a crack one square wide)
@@ -98,13 +101,13 @@
   var TOOL_NAME = { jets: 'Jump Jets', drill: 'Rock Drill', welder: 'Welder', heat: 'Heat Beam', shaper: 'Shaper' };
   var TOOL_VERB = { drill: 'Drill the rock', welder: 'Weld the bridge', heat: 'Melt the ice', shaper: 'Bend the metal' };
   var PAD_BODY = {}; PAD_BODY[T.PADM] = 'moon'; PAD_BODY[T.PADA] = 'mars'; PAD_BODY[T.PADE] = 'earth';
-  var OTHER_CHARS = '.PG*obdrkxRM';              // spawn, goal, rock, canister, bot, devil, rock roller, sample case, cargo crate, rover, guardian (they become things, not tiles)
+  var OTHER_CHARS = '.PG*obdrkxRMU';             // spawn, goal, rock, canister, bot, devil, rock roller, sample case, cargo crate, rover, guardian, booster pack (they become things, not tiles)
   var EPS = 0.001;
   var MAXSTEP = 12;                              // the most a box moves in one go (stops fast things passing through walls)
 
   function parseLevel(level) {
     var rows = level.map, h = rows.length, w = h ? rows[0].length : 0;
-    var p = { w: w, h: h, grid: new Uint8Array(w * h), rocks: [], canisters: [], bots: [], devils: [], rollers: [], cargo: [], cases: [], rovers: [], plates: [], doorCells: [], bins: [], consoles: [], crates: [], flags: [], guardians: [], spawn: null, goal: null, springs: 0 };
+    var p = { w: w, h: h, grid: new Uint8Array(w * h), rocks: [], canisters: [], bots: [], devils: [], rollers: [], cargo: [], cases: [], rovers: [], boosters: [], plates: [], doorCells: [], bins: [], consoles: [], crates: [], flags: [], guardians: [], spawn: null, goal: null, springs: 0 };
     for (var r = 0; r < h; r++) {
       for (var c = 0; c < w; c++) {
         var ch = rows[r].charAt(c), k = CHAR_TILE[ch] || 0;
@@ -118,6 +121,7 @@
         else if (ch === 'x') p.cargo.push({ c: c, r: r });
         else if (ch === 'R') p.rovers.push({ c: c, r: r });
         else if (ch === 'M') p.guardians.push({ c: c, r: r });
+        else if (ch === 'U') p.boosters.push({ c: c, r: r });
         else if (ch === 'w' || ch === 'W') p.plates.push({ c: c, r: r, need: ch === 'W' ? 'earth' : 'mars' });
         else if (ch === 'D') p.doorCells.push({ c: c, r: r });
         else if (ch === 'B') p.bins.push({ c: c, r: r });
@@ -161,6 +165,9 @@
       known: opts.known || null,                   // known(id) -> true when the student has already found that fact (a crate then picks one they have not)
       mass: 1, carrying: false, sample: null, delivered: false, doors: [], plates: [], seesaws: [], cargo: [], cargoGot: 0, cargoTotal: 0,
       rover: null, inRover: false,
+      // the Lost City's Booster Pack (U on the map): touch one to fill it, then hold JUMP in the air to fly up for a few seconds.
+      // The pack stays where it is (touch it again for a refill), and once you have one a charging pad fills it too.
+      boosters: pl.boosters.map(function (b) { return { x: b.c * TILE + TILE / 2, y: b.r * TILE + TILE / 2 }; }), boost: 0, boostOwned: false,
       tools: {}, toolItems: (level.tools || []).map(function (t) { return { x: t.x * TILE + TILE / 2, y: t.y * TILE + TILE / 2, tool: t.tool, taken: false }; }), changed: [],
       storm: 0, stormPhase: 'calm', carvings: (level.carvings || []).map(function (k) { return { c: k.x, r: k.y, text: k.text, seen: false }; }), carvingsSeen: 0,
       ctx: { kind: '', label: '' }, launchLevel: false, launchT: 0, loaded: 0, pads: 0, grip: 1,
@@ -211,7 +218,7 @@
     sim.spawnPos = { x: pl.spawn.c * TILE + (TILE - phys.PLAYER_W) / 2, y: (pl.spawn.r + 1) * TILE - phys.PLAYER_H };
     sim.checkpoint = { x: sim.spawnPos.x, y: sim.spawnPos.y };
     if (pl.goal) sim.goalRect = { x: pl.goal.c * TILE - 16, y: (pl.goal.r + 1) * TILE - 96, w: 64, h: 96 };
-    sim.p = { x: sim.spawnPos.x, y: sim.spawnPos.y, w: phys.PLAYER_W, h: phys.PLAYER_H, vx: 0, vy: 0, facing: 1, onGround: false, coyote: 0, buffer: 0, jumpPrev: false, actPrev: false, invuln: 0, rider: null, seesaw: null, jumping: false };
+    sim.p = { x: sim.spawnPos.x, y: sim.spawnPos.y, w: phys.PLAYER_W, h: phys.PLAYER_H, vx: 0, vy: 0, facing: 1, onGround: false, coyote: 0, buffer: 0, jumpPrev: false, actPrev: false, invuln: 0, rider: null, seesaw: null, jumping: false, boosting: false };
     sim.step = function (input) { stepSim(sim, input); };
     sim.answer = function (question, choice) { return answerQuestion(sim, question, choice); };
     sim.resume = function () { sim.pending = null; if (sim.mode === 'question' || sim.mode === 'console') sim.mode = 'play'; };
@@ -521,7 +528,15 @@
     }
     if (grounded) p.airJumped = false;
     var g = sim.gravity * ((p.jumping && p.vy < 0 && !input.jump) ? ph.JUMP_CUT : 1);   // letting go cuts a jump short (springs and stomp bounces are not cut)
-    p.vy += g * dt;
+    // the Booster Pack: holding JUMP in the air, once the jump has slowed down, flies you up while there is fuel
+    var boosting = !grounded && !inR && !!input.jump && sim.boost > 0 && (p.boosting || p.vy > -ph.BOOST_V);   // (once going, it keeps going)
+    if (boosting) {
+      if (!p.boosting) ev(sim, 'boost');
+      p.vy = Math.max(-ph.BOOST_V, p.vy - ph.BOOST_ACCEL * dt); p.jumping = false; p.seesaw = null;
+      sim.boost = Math.max(0, sim.boost - dt);
+      if (sim.boost <= 0) ev(sim, 'boost-empty');
+    } else p.vy += g * dt;
+    p.boosting = boosting;
     if (p.vy >= 0) p.jumping = false;
     if (p.vy > ph.MAX_FALL) p.vy = ph.MAX_FALL;
 
@@ -580,7 +595,8 @@
       p.vy = -ph.SPRING_V / Math.sqrt(mass); p.onGround = false; p.coyote = 0; p.jumping = false;
       ev(sim, 'spring');
     } else if (tk === T.FLAG) {
-      if (sim.level.chargePads && sim.oxygen < ph.OXY_MAX) { sim.oxygen = ph.OXY_MAX; sim.lowWarned = false; ev(sim, 'charge'); }   // the Lost City: a charging pad fills your energy
+      if (sim.level.chargePads && sim.oxygen < ph.OXY_MAX) { sim.oxygen = ph.OXY_MAX; sim.lowWarned = false; ev(sim, 'charge'); }
+      if (sim.boostOwned && sim.boost < ph.BOOST_TIME) { sim.boost = ph.BOOST_TIME; ev(sim, 'boost-fill', { pad: true }); }   // a charging pad fills the Booster Pack too   // the Lost City: a charging pad fills your energy
       for (var fi = 0; fi < sim.flags.length; fi++) {
         var f = sim.flags[fi];
         if (f.c === cx && f.r === by && !f.on) {
@@ -629,6 +645,12 @@
     for (i = 0; i < sim.toolItems.length; i++) {
       it = sim.toolItems[i];
       if (!it.taken && !sim.tools[it.tool] && Math.abs(it.x - (p.x + p.w / 2)) < 18 + wx && Math.abs(it.y - (p.y + p.h / 2)) < 24) { it.taken = true; sim.tools[it.tool] = true; sim.score += 100; ev(sim, 'tool', { tool: it.tool, name: TOOL_NAME[it.tool], x: it.x, y: it.y }); }
+    }
+    for (i = 0; i < sim.boosters.length; i++) {          // a Booster Pack: never used up, so you can always come back to fill it
+      it = sim.boosters[i];
+      if (!inR && sim.boost < ph.BOOST_TIME - 0.01 && Math.abs(it.x - (p.x + p.w / 2)) < 18 && Math.abs(it.y - (p.y + p.h / 2)) < 22) {
+        var first = !sim.boostOwned; sim.boostOwned = true; sim.boost = ph.BOOST_TIME; ev(sim, 'boost-fill', { first: first, x: it.x, y: it.y });
+      }
     }
     for (i = 0; i < sim.canisters.length; i++) {
       it = sim.canisters[i];
@@ -713,7 +735,7 @@
              crates: idx(sim.crates, function (c) { return c.used; }), rocks: idx(sim.rocks, function (r) { return r.taken; }),
              cans: idx(sim.canisters, function (r) { return r.taken; }), carvings: idx(sim.carvings, function (r) { return r.seen; }),
              flag: on, score: sim.score, time: Math.round(sim.time * 10) / 10, facts: sim.factsFound, right: sim.factsRight,
-             guards: idx(sim.guardians, function (g) { return g.state !== 'on'; }) };
+             guards: idx(sim.guardians, function (g) { return g.state !== 'on'; }), booster: sim.boostOwned };
   }
   function restoreState(sim, st) {
     if (!st || st.v !== 1) return;
@@ -739,6 +761,7 @@
     if (typeof st.time === 'number') sim.time = st.time;
     if (typeof st.facts === 'number') sim.factsFound = st.facts;
     if (typeof st.right === 'number') sim.factsRight = st.right;
+    if (st.booster === true && sim.boosters.length) { sim.boostOwned = true; sim.boost = sim.phys.BOOST_TIME; }   // you come back at a charging pad, so the pack is full
   }
   function snapshotOf(sim) { return { x: sim.p.x, y: sim.p.y, vx: sim.p.vx, vy: sim.p.vy, onGround: sim.p.onGround, oxygen: sim.oxygen, score: sim.score, mode: sim.mode, inRover: sim.inRover }; }
 

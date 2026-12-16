@@ -101,7 +101,7 @@
     #hud .h-bar.fuel.low i { background: #ff5a5a; }
     #hud .h-stat { white-space: nowrap; }
     .hudbtn { min-height: 40px; min-width: 40px; padding: 4px 12px; border-radius: 10px; border: 2px solid #fff; background: #2a1c5e; color: #fff; font: 700 1rem 'Exo 2', sans-serif; cursor: pointer; }
-    @media (max-width: 760px), (max-height: 520px) { #h-oxy-label { display: none; } #hud { gap: 2px 8px; padding: 3px 8px; font-size: .88rem; } #hud .h-name { font-size: .75rem; } #hud .h-bar { width: 72px; height: 14px; } .hudbtn { min-height: 34px; min-width: 34px; padding: 2px 9px; font-size: .9rem; } }
+    @media (max-width: 760px), (max-height: 520px) { #h-oxy-label, #h-boost-label { display: none; } #hud { gap: 2px 8px; padding: 3px 8px; font-size: .88rem; } #hud .h-name { font-size: .75rem; } #hud .h-bar { width: 72px; height: 14px; } .hudbtn { min-height: 34px; min-width: 34px; padding: 2px 9px; font-size: .9rem; } }
     @media (max-width: 560px) { #hud { flex-wrap: wrap; } #hud .h-name, #hud > .h-name { flex: 1 0 100%; } }
     #hud2 { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; padding: 4px 10px; background: #120d2e; border: 1px solid rgba(180,79,255,0.5); border-bottom: 0; color: #fff; font-weight: 600; font-size: .92rem; width: 100%; }
     #hud2 .mini { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
@@ -326,7 +326,8 @@
     <section class="how" aria-labelledby="how-h">
       <h3 id="how-h">How to play</h3>
       <ul>
-        <li><b>Move:</b> <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd>. <b>Jump:</b> <kbd>Space</kbd> or <kbd>↑</kbd>. You are on Mars, so your jumps are small.</li>
+        <li><b>Move:</b> <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd>. <b>Jump:</b> <kbd>Space</kbd> or <kbd>↑</kbd>. You are on Mars, so your jumps are small. <b>Hold</b> jump to go higher: a quick tap is only a little hop.</li>
+        <li><b>Booster Packs:</b> too high to reach? Find a Booster Pack (an orange back pack with rockets). Then <b>hold</b> jump in the air to fly up for a few seconds. Touch the pack or a charging pad to fill it again.</li>
         <li><b>Tools:</b> find a tool on a stand with a gold glow. Then use it with <kbd>E</kbd> (ACTION) on cracked rock, a broken bridge, ice or a bent gate.</li>
         <li><b>Guardians:</b> big stone robots block some halls. You cannot jump over them. Look at the floor they walk on. Can one of your tools change it?</li>
         <li><b>Stuck?</b> Look for a place you could not get past before. Maybe a new tool opens it now!</li>
@@ -353,6 +354,7 @@
     <div id="hud">
       <span class="h-name" id="h-name"></span>
       <span class="h-oxy"><span id="h-oxy-label">Energy</span><span class="h-bar" id="h-bar" role="meter" aria-labelledby="h-oxy-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="h-fill"></i></span></span>
+      <span class="h-oxy" id="h-boost" hidden><span id="h-boost-label">🚀 Boost</span><span class="h-bar fuel" id="h-bbar" role="meter" aria-labelledby="h-boost-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="h-bfill"></i></span></span>
       <span class="h-tools" id="h-tools" role="img" aria-label="No tools yet"></span>
       <span class="h-stat" id="h-rocks">Rocks 0</span>
       <span class="h-stat" id="h-facts">Facts 0</span>
