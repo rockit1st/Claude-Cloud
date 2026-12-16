@@ -71,6 +71,7 @@
 
   function mount(box, opts) {
     var db = opts.db, me = opts.me, rosterOf = opts.rosterOf || function () { return []; };
+    var E = {}, showChanged = false;   // E[classId]: { grades: {uid: number}, at: Date } | null: the 'I entered these grades' checkpoint
     var cur = '', S = {}, P = {}, loadedSet = {}, deniedSet = {}, progLoaded = {}, saveTimer = null, saving = false, again = false, note = { kind: '', text: '' };
     var drafts = {};      // uid -> text in a grade box that is not a valid grade yet
 
@@ -88,7 +89,11 @@
       var raw = null;
       Promise.all([
         db.collection('sailcar_modgrade').doc(id).get().then(function (d) { raw = d.exists ? d.data() : null; }),
-        db.collection('sailcar_mygrade').where('classId', '==', id).get()
+        db.collection('sailcar_mygrade').where('classId', '==', id).get(),
+        db.collection('sailcar_entered').doc(id).get().then(function (d) {
+          var x = d.exists ? d.data() : null;
+          E[id] = x && x.grades ? { grades: x.grades, at: x.updatedAt && x.updatedAt.toDate ? x.updatedAt.toDate() : null } : null;
+        }, function (err) { E[id] = null; console.warn('Entered grades not loaded (' + ((err && err.code) || err) + ')'); })   // old rules: no checkpoint, the tab still works
       ]).then(function (res) {
         var st = cleanSettings(raw), old = st.grades, own = {};
         res[1].docs.forEach(function (d) { var x = d.data(), v = cleanGrade(x.grade); if (v != null && x.uid) own[x.uid] = v; });
@@ -147,11 +152,22 @@
       });
     }
 
+    // "I entered these grades": keep every student's grade now, to show what changes after
+    function markEntered() {
+      var id = cur, g = {};
+      rows().forEach(function (r) { g[r.uid] = r.grade; });
+      tell('', 'Saving…');
+      db.collection('sailcar_entered').doc(id).set({ classId: id, teacherEmail: me, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), grades: g })
+        .then(function () { E[id] = { grades: g, at: new Date() }; showChanged = false; tell('good', 'Saved. Changes from now on will show here.'); draw(); },
+          function (err) { failed(err, markEntered); });
+    }
     function rows() {
       var s = S[cur];
       return (rosterOf(cur) || []).map(function (k) {
         var g = gradeOf(P[k.uid], s), own = s.grades[k.uid];
-        return { uid: k.uid, name: k.name || 'Student', cells: g.cells, auto: g.grade, own: own, grade: own != null ? own : g.grade };
+        var grade = own != null ? own : g.grade, e = E[cur], was = e && e.grades && typeof e.grades[k.uid] === 'number' ? e.grades[k.uid] : null;
+        return { uid: k.uid, name: k.name || 'Student', cells: g.cells, auto: g.grade, own: own, grade: grade,
+                 was: was, isNew: !!(e && was == null), changed: !!(e && (was == null || was !== grade)) };
       });
     }
     function gradebook() { return rows().map(function (r) { return r.name + '\t' + r.grade; }).join('\n'); }
@@ -205,6 +221,34 @@
       // print shows the rule in one line
       box.appendChild(el('p', 'mg-printrule', 'Modules ' + s.modules.map(function (id) { return IDS.indexOf(id) + 1; }).join(', ') + ': 5/5 = ' + shareText(sh) + ' points each, 4/5 = ' + shareText(sh * s.partial / 100) + '.'));
 
+      // ── changes since the grades were entered in the gradebook ──
+      var all = rows(), ch = all.filter(function (r) { return r.changed; }), e = E[cur];
+      var ent = el('div', 'mg-entered no-print' + (e && ch.length ? ' has' : ''));
+      ent.setAttribute('role', 'status');
+      if (!e) ent.appendChild(el('p', null, 'After you put these grades in your gradebook, press “I entered these grades”. Then any grade that changes later shows up here.'));
+      else {
+        var when = e.at ? e.at.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'last time';
+        ent.appendChild(el('p', 'mg-ent-title', ch.length ? '🔔 ' + ch.length + (ch.length === 1 ? ' grade changed' : ' grades changed') + ' since you entered them (' + when + ').'
+          : '✓ No changes since you entered the grades (' + when + ').'));
+      }
+      var eb = el('div', 'mg-ent-btns');
+      eb.appendChild(btn('mg-ent-btn', '✓ I entered these grades', function () {
+        if (e && !confirm('Save today\'s grades as the ones in your gradebook? The changed list starts over.')) return;
+        markEntered();
+      }));
+      if (e && ch.length) {
+        var sw = el('label', 'mg-pick'), cb2 = el('input'); cb2.type = 'checkbox'; cb2.checked = showChanged; cb2.setAttribute('data-k', 'only-changed');
+        cb2.addEventListener('change', function () { showChanged = cb2.checked; draw(); });
+        sw.appendChild(cb2); sw.appendChild(document.createTextNode(' Show only changed')); eb.appendChild(sw);
+        eb.appendChild(btn('', 'Copy changed for gradebook', function () {
+          var txt = ch.map(function (r) { return r.name + '\t' + r.grade; }).join('\n');
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { tell('good', 'Copied ' + ch.length + ' changed ' + (ch.length === 1 ? 'grade' : 'grades') + '.'); }, function () { tell('bad', 'Could not copy. Use Copy for gradebook.'); });
+          else tell('bad', 'Could not copy. Use Copy for gradebook.');
+        }));
+      }
+      ent.appendChild(eb);
+      box.appendChild(ent);
+
       var tb = el('div', 'toolbar no-print');
       var copyBox = el('div', 'copybox'), ta = el('textarea'); ta.readOnly = true; ta.setAttribute('aria-label', 'Grades to copy');
       tb.appendChild(btn('', 'Copy for gradebook', function () {
@@ -218,6 +262,8 @@
       copyBox.appendChild(el('p', 'muted', 'Press Ctrl+C (or Cmd+C) to copy this, then paste it into your gradebook.')); copyBox.appendChild(ta); box.appendChild(copyBox);
 
       var list = rows();
+      if (showChanged && E[cur]) list = list.filter(function (r) { return r.changed; });
+      if (!list.length && showChanged) { showChanged = false; list = rows(); }
       if (!list.length) { box.appendChild(el('div', 'state', 'No students have joined this class yet.')); return; }
       var t = el('table', 'mg-table'), th = el('thead'), hr = el('tr');
       hr.appendChild(el('th', null, 'Student'));
@@ -234,6 +280,10 @@
         });
         var gt = el('td', 'mg-grade' + (r.own != null ? ' mg-own' : ''), String(r.grade)); gt.setAttribute('data-label', 'Grade');
         if (r.own != null) { gt.appendChild(el('span', 'mg-was', ' (you changed it; worked out: ' + r.auto + ')')); }
+        if (r.changed) {
+          tr.className = 'mg-changed';
+          gt.appendChild(el('span', 'mg-chg', r.isNew ? ' 🔔 new: not in your gradebook yet' : ' 🔔 was ' + r.was + (r.grade > r.was ? ' ▲' : ' ▼')));
+        }
         tr.appendChild(gt);
         var yt = el('td', 'no-print mg-edit'), inp = el('input', 'mg-num'); inp.inputMode = 'decimal'; inp.setAttribute('data-k', 'g-' + r.uid);
         inp.placeholder = 'auto'; inp.value = r.uid in drafts ? drafts[r.uid] : r.own != null ? String(r.own) : '';
