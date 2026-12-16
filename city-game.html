@@ -225,6 +225,7 @@
     .card.newtool h2 { font-size: 1.8rem; margin: 6px 0 4px; }
     .t-icon .bigicon { width: 96px; height: 96px; image-rendering: auto; }
     .t-proc { color: #7ff7e0; font-weight: 700; font-size: 1.1rem; margin-bottom: 6px; }
+    .t-zone { margin-top: 10px; color: #5ee08a; font-weight: 700; font-size: 1.12rem; }
     .t-use { margin-top: 8px; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,0.08); font-weight: 600; }
     body.light-mode .story, body.light-mode .tool .tname { color: #1a0030; }
     body.light-mode .tool .tproc { color: #0d6b5e; }
@@ -311,6 +312,7 @@
       <h2 class="section-label">Your tools</h2>
       <ul class="tools" id="tools-list"></ul>
       <p class="progress" id="progress"></p>
+      <p class="soon" id="soon" hidden>Zones 1 and 2 are open. More of the city is coming soon.</p>
       <div class="menu-row">
         <button class="btn" id="btn-play" type="button">▶ Start</button>
         <button class="btn alt" id="btn-new" type="button" hidden>↺ New game</button>
@@ -397,6 +399,7 @@
     <p class="t-proc" id="t-proc"></p>
     <p id="t-does"></p>
     <p class="t-use" id="t-use"></p>
+    <p class="t-zone" id="t-zone" hidden></p>
     <div class="btns"><button class="btn" id="t-ok" type="button">Got it! ▶</button></div>
   </div>
 </div>
@@ -430,7 +433,7 @@
   <div class="card wide ending" role="dialog" aria-modal="true" aria-labelledby="end-h">
     <div class="glyphs" aria-hidden="true">◎ △ ꩜ ⌇ ◎ △ ꩜</div>
     <h2 id="end-h">You found the way out!</h2>
-    <p>This is the test area. The whole city is coming soon.</p>
+    <p>You made it through the Lost City.</p>
     <table class="stats"><tbody id="end-rows"></tbody></table>
     <div class="btns"><button class="btn" id="end-menu" type="button">☰ Back to the start</button></div>
   </div>

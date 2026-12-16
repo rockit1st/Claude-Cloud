@@ -367,9 +367,9 @@
       if (kind === 'drop' && !p.onGround) { kind = ''; label = ''; }
     } else if (sim.sample && sim.sample.state === 'ground' && Math.abs(cx - sim.sample.x) < 30 && Math.abs(cy - sim.sample.y) < 34) { kind = 'pickup'; label = 'Pick up case'; }
     if (!kind && sim.rover && !sim.inRover && Math.abs(cx - (sim.rover.x + p.w / 2 + (sim.phys.ROVER_W - p.w) / 2)) < 40 && Math.abs((p.y + p.h) - (sim.rover.y + sim.phys.ROVER_H)) < 24) { kind = 'rover'; label = 'Get in the rover'; }
-    if (!kind && sim.toolItems.length) {             // the Lost City: a tool square next to you (in front, or the broken bridge at your feet)
+    if (!kind && sim.toolItems.length) {             // the Lost City: a tool square next to you (in front, under your feet or over your head)
       var fc = p.facing > 0 ? Math.floor((p.x + p.w + 22) / TILE) : Math.floor((p.x - 22) / TILE), r0 = Math.floor(p.y / TILE), r1 = Math.floor((p.y + p.h - 1) / TILE), fr = Math.floor((p.y + p.h + 4) / TILE);
-      var spots = [[fc, r0], [fc, r1], [fc, fr], [Math.floor(cx / TILE), fr]];
+      var spots = [[fc, r0], [fc, r1], [fc, fr], [Math.floor(cx / TILE), fr], [Math.floor(cx / TILE), Math.floor((p.y - 6) / TILE)]];   // in front, under your feet, over your head
       for (i = 0; i < spots.length && !kind; i++) {
         var tk2 = kindAt(sim, spots[i][0], spots[i][1]), need = TOOL_FOR[tk2];
         if (!need || spots[i][0] < 0 || spots[i][0] >= sim.w) continue;

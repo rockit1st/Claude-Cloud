@@ -30,7 +30,7 @@
     user: null, uid: null, preview: false, opened: false, store: null, screen: 'gate',     // gate | menu | log | play
     sim: null, cam: MG.createCamera(), pet: null, paused: false, overlay: null, hasPet: false,
     gate: 'checking', actTap: false, muted: false, questionId: null, answered: false,
-    room: null, visited: {}, saveKey: ''
+    room: null, visited: {}, saveKey: '', zoneStarted: {}
   };
   var keys = { left: false, right: false, up: false, down: false, jump: false, act: false }, touch = { a: 0, b: 0, c: 0, d: 0 };
   var input = { left: false, right: false, jump: false, act: false };
@@ -165,7 +165,7 @@
   }
   function writeSave() {
     if (!U.sim) return;
-    var s = { world: WORLD.id, state: U.sim.saveState(), visited: Object.keys(U.visited), at: Date.now() };
+    var s = { world: WORLD.id, state: U.sim.saveState(), visited: Object.keys(U.visited), zones: Object.keys(U.zoneStarted), at: Date.now() };
     try { window.localStorage.setItem(U.saveKey, JSON.stringify(s)); } catch (e) { /* blocked: play on without saving */ }
   }
   function clearSave() { try { window.localStorage.removeItem(U.saveKey); } catch (e) { /* nothing */ } }
@@ -199,6 +199,7 @@
       box.appendChild(li);
     });
     var nTools = Object.keys(have).length, nRooms = sv ? (sv.visited || []).length : 0;
+    show($('soon'), !!WORLD.partial);
     txt($('progress'), sv ? 'Tools ' + nTools + ' of ' + TOOLS.length + '  ·  Rooms ' + nRooms + ' of ' + WORLD.rooms.length + '  ·  Facts ' + (st.facts || 0) + '  ·  Time ' + fmtTime(st.time || 0)
       : 'A new adventure. Find the five tools!');
     txt($('btn-play'), sv ? '▶ Continue' : '▶ Start');
@@ -246,6 +247,8 @@
     U.cam.bounds = { x: m.x * TILE, y: m.y * TILE, w: m.w * TILE, h: m.h * TILE };
     txt($('h-name'), m.name); $('h-name').setAttribute('title', m.name);
     if (!U.visited[m.id]) { U.visited[m.id] = true; if (!snap) { say('New room: ' + m.name + '.'); writeSave(); } }
+    var z = zoneInfo(m.zone);                      // the first time in a zone: the server starts its clock (for the Tech Bucks)
+    if (z && !U.zoneStarted[z.n] && !(U.sim && U.sim.tools[z.tool])) { U.zoneStarted[z.n] = true; runStart(z.n); writeSave(); if (!snap && z.n > 1) flash('Zone ' + z.n + ': ' + z.name + '!', 3000); }
     drawMap($('minimap'), false);
   }
   function startGame(fresh) {
@@ -254,8 +257,8 @@
     var sv = fresh ? null : readSave();
     var known = function (id) { return !!(U.store && U.store.facts()[id]); };
     U.sim = MG.createSim(WORLD, { known: known });
-    U.visited = {};
-    if (sv) { U.sim.restore(sv.state); (sv.visited || []).forEach(function (id) { U.visited[id] = true; }); }
+    U.visited = {}; U.zoneStarted = {};
+    if (sv) { U.sim.restore(sv.state); (sv.visited || []).forEach(function (id) { U.visited[id] = true; }); (sv.zones || []).forEach(function (n) { U.zoneStarted[n] = true; }); }
     U.pet = U.hasPet ? MG.createPet(U.sim) : null;
     U.paused = false; U.answered = false; U.room = null;
     setScreen('play');
@@ -329,7 +332,7 @@
       else if (e.type === 'respawn') { snap = true; say(e.why === 'oxygen' ? 'Out of energy. Back at the last charging pad.' : 'Back at the last charging pad.'); }
       else if (e.type === 'crate') SFX.rock();
       else if (e.type === 'carving') { SFX.charge(); renderer.burst(p.x + p.w / 2, p.y, 'rock', 8); flash(e.text, 6500); writeSave(); }
-      else if (e.type === 'tool') { SFX.tool(); renderer.burst(e.x, e.y, 'spark', 16); renderer.flash(0.3); writeSave(); openTool(e.tool); }
+      else if (e.type === 'tool') { SFX.tool(); renderer.burst(e.x, e.y, 'spark', 16); renderer.flash(0.3); writeSave(); var zd = zoneOfTool(e.tool); if (zd) awardZone(zd.n); openTool(e.tool, zd); }
       else if (e.type === 'tool-use') { SFX.use(); renderer.shake(0.25); renderer.burst(e.x, e.y, e.tool === 'heat' ? 'oxygen' : e.tool === 'welder' ? 'spark' : 'dust', 16); writeSave(); say(TOOL_BY[e.tool].name + ': a new way is open!'); }
       else if (e.type === 'goal') SFX.win();
     }
@@ -469,15 +472,54 @@
     say('Map. ' + $('map-sub').textContent);
   }
 
+  // ── zones: each zone ends when you find its tool ──
+  // Tech Bucks: 10 the first time a student finds each zone's tool (keys city_zone_1 .. city_zone_5; amountFor in firestore.rules
+  // and techbucks.js). Anti-cheating, the same as Mars Mission (see awardLevel in mars-ui.js and "The Lost City runs" in
+  // firestore.rules): coming into a zone for the first time writes a server start time to city_runs/{uid}_z{k}; finding the tool
+  // adds "done", which the rules accept only after a minimum time and only once the zone before is done (for zone 1: Mars
+  // Mission level 10). The award is claimed after that write, and the rules pay it only when "done" is there. A teacher preview
+  // writes nothing. Every failure is quiet.
+  function zoneInfo(n) { var z = null; (WORLD.zones || []).forEach(function (x) { if (x.n === n) z = x; }); return z; }
+  function zoneOfTool(t) { var z = null; (WORLD.zones || []).forEach(function (x) { if (x.tool === t) z = x; }); return z; }
+  function runRef(k) {
+    if (U.preview || !U.uid || typeof firebase === 'undefined' || !firebase.firestore) return null;
+    try { return firebase.firestore().collection('city_runs').doc(U.uid + '_z' + k); } catch (e) { return null; }
+  }
+  function runStart(k) {
+    var ref = runRef(k);
+    if (!ref) return;
+    try {
+      ref.set({ uid: U.uid, zone: k, start: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
+        .catch(function (e) { console.warn('Lost City: zone start not saved (' + ((e && e.code) || e) + ')'); });
+    } catch (e) { /* never get in the way */ }
+  }
+  function awardZone(k) {
+    if (U.preview) return;
+    function claim() {
+      if (!window.TechBucks || typeof window.TechBucks.award !== 'function') return;
+      try { window.TechBucks.award('city_zone_' + k, 'Finished Lost City zone ' + k, { retryNow: true }).catch(function () {}); } catch (e) { /* never get in the way */ }
+    }
+    var ref = runRef(k);
+    if (!ref) { claim(); return; }
+    try {
+      ref.update({ done: firebase.firestore.FieldValue.serverTimestamp() }).then(claim, function (e) {
+        console.warn('Lost City: zone finish not saved (' + ((e && e.code) || e) + ')'); claim();
+      });
+    } catch (e) { claim(); }
+  }
+
   // ── a new tool! ──
-  function openTool(id) {
+  function openTool(id, zone) {
     var t = TOOL_BY[id]; if (!t) return;
     var ic = $('t-icon'); ic.textContent = ''; ic.appendChild(toolImg(id, 'bigicon'));
     txt($('t-name'), t.name);
     show($('t-proc'), !!t.process); txt($('t-proc'), t.process ? 'Manufacturing: ' + t.process : '');
     txt($('t-does'), t.does); txt($('t-use'), t.use);
+    var last = zone && !zoneInfo(zone.n + 1);
+    show($('t-zone'), !!zone);
+    if (zone) txt($('t-zone'), '🏆 Zone ' + zone.n + ' done: ' + zone.name + '!' + (last ? ' Zone ' + (zone.n + 1) + ' is coming soon.' : ''));
     openOverlay('tool', $('t-ok'));
-    say('New tool! ' + t.name + '. ' + t.does + ' ' + t.use);
+    say('New tool! ' + t.name + '. ' + t.does + ' ' + t.use + (zone ? ' ' + $('t-zone').textContent : ''));
   }
 
   // ── the fact card ──

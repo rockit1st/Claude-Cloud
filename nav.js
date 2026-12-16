@@ -28,6 +28,7 @@
     { href: 'techclub.html', icon: '🤖', name: 'Tech Club', also: ['techclub-build.html', 'techclub-code.html', 'techclub-facilitator.html', 'techclub-microbit.html'] },
     { href: 'moon-game.html', icon: '🚀', name: 'Moon Mission' },
     { href: 'mars-game.html', icon: '🔴', name: 'Mars Mission' },
+    { href: 'city-game.html', icon: '🏛️', name: 'Lost City' },
     { href: 'scoreboard.html', icon: '🏆', name: 'Leaderboard' }
   ];
   var ME = [
