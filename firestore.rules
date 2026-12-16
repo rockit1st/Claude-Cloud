@@ -1360,6 +1360,18 @@ service cloud.firestore {
       allow create, update: if mayGrade(id) && modGradeShape(id);
       allow delete: if mayGrade(id);
     }
+    // sailcar_entered/{classId}: the grades the teacher last copied into their gradebook (the "I entered these grades"
+    // checkpoint of the Module grade tab), so the tab can show what changed since. Private to the class's teacher and the owner.
+    match /sailcar_entered/{id} {
+      allow read, delete: if mayGrade(id);
+      allow create, update: if mayGrade(id)
+        && request.resource.data.keys().hasOnly(['classId', 'teacherEmail', 'updatedAt', 'grades'])
+        && request.resource.data.keys().hasAll(['classId', 'teacherEmail', 'updatedAt', 'grades'])
+        && request.resource.data.classId == id
+        && request.resource.data.teacherEmail == request.auth.token.email
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.grades is map && request.resource.data.grades.size() <= 80;
+    }
     // One student's typed grade: that student reads it; the class's teacher (or the owner) reads, writes and removes it.
     match /sailcar_mygrade/{id} {
       allow read: if (signedIn() && resource.data.uid == request.auth.uid)
