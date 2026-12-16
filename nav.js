@@ -1,11 +1,11 @@
 // The top menu bar, shared by every page.
 // Each page keeps its old <nav class="topnav"> markup (so the page still has a menu if this file fails to load)
 // and loads this file right after it: <script src="nav.js"></script>. This file replaces the old links with:
-//   ⚡ TECH CLASS   🏠 Home   📚 Units ▾   🤖 Tech Club   🚀 Moon Mission   🔴 Mars Mission   🏆 Leaderboard      🪙 N   [🧑‍🚀 Name ▾]
-// Units ▾ opens the unit list (UNITS below). The name button opens My Avatar, Tech Bucks, My Classes, Dashboard
+//   ⚡ TECH CLASS   🏠 Home   📚 Units ▾   🤖 Tech Club   🎮 Space Games ▾   🏆 Leaderboard      🪙 N   [🧑‍🚀 Name ▾]
+// Units ▾ opens the unit list (UNITS below). Space Games ▾ opens the game list (GAMES below). The name button opens My Avatar, Tech Bucks, My Classes, Dashboard
 // (owner only) and Sign out. On a narrow screen (phone, small window) everything moves into one "☰ Menu" list.
 //
-// To add a new unit: add one line to UNITS. Nothing else changes.
+// To add a new unit: add one line to UNITS. To add a new game: add one line to GAMES. Nothing else changes.
 //
 // It keeps the ids other scripts use: #nav-user-area and #nav-user-name (auth.js shows the area and writes the name
 // when someone is signed in), #signin-link (the home page shows it when nobody is). A page link that is not in the
@@ -35,13 +35,16 @@
     { href: 'sail-car-lab.html', icon: '⛵', name: 'Sail Cars', sub: 'Wind and forces', also: ['sailcar-final.html', 'sailcar-grades.html', 'sailcar-quiz-stats.html', 'sailcar-answer-key.html'] },
     { href: 'manufacturing-lab.html', icon: '🏀', name: 'Manufacturing', sub: 'Basketball game', also: ['mfg-build.html'] }
   ];
+  var GAMES = [
+    { href: 'moon-game.html', icon: '🌙', name: 'Moon Mission', sub: 'Land on the Moon' },
+    { href: 'mars-game.html', icon: '🔴', name: 'Mars Mission', sub: 'Fly to Mars and land' },
+    { href: 'city-game.html', icon: '🏛️', name: 'Lost City', sub: 'Find the alien tools' }
+  ];
   var MAIN = [
     { href: 'index.html', icon: '🏠', name: 'Home' },
-    { units: true },
+    { menu: 'units', icon: '📚', name: 'Units', label: 'UNITS', list: UNITS },
     { href: 'techclub.html', icon: '🤖', name: 'Tech Club', also: ['techclub-build.html', 'techclub-code.html', 'techclub-facilitator.html', 'techclub-microbit.html'] },
-    { href: 'moon-game.html', icon: '🚀', name: 'Moon Mission' },
-    { href: 'mars-game.html', icon: '🔴', name: 'Mars Mission' },
-    { href: 'city-game.html', icon: '🏛️', name: 'Lost City' },
+    { menu: 'games', icon: '🎮', name: 'Space Games', label: 'SPACE GAMES', list: GAMES },
     { href: 'scoreboard.html', icon: '🏆', name: 'Leaderboard' }
   ];
   var ME = [
@@ -54,7 +57,7 @@
   var here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   if (here === '' || here.indexOf('.') < 0) here = 'index.html';
   function isHere(item) { return item.href === here || (item.also || []).indexOf(here) >= 0; }
-  var hereUnit = UNITS.filter(isHere)[0] || null;
+  function hereIn(list) { return list.filter(isHere)[0] || null; }
   var hereMe = ME.filter(isHere)[0] || null;
 
   // ── styles (scoped to nav.tn, so a page's own .topnav / .nav-link styles don't get in the way) ──
@@ -144,7 +147,7 @@
   var signin = nav.querySelector('#signin-link');
 
   var known = {};
-  UNITS.concat(MAIN, ME).forEach(function (x) { if (x.href) known[x.href] = 1; });
+  UNITS.concat(GAMES, MAIN, ME).forEach(function (x) { if (x.href) known[x.href] = 1; });
   var extras = oldLinks.filter(function (a) { return !known[(a.getAttribute('href') || '').toLowerCase()]; })
     .map(function (a) { return { href: a.getAttribute('href'), name: (a.textContent || '').trim() }; });
 
@@ -152,10 +155,11 @@
   var links = el('div', { class: 'tn-links' });
   var openers = [];
   MAIN.forEach(function (x) {
-    if (x.units) {
-      var btn = el('button', { type: 'button', class: 'tn-link' + (hereUnit ? ' on' : ''), 'aria-expanded': 'false', 'aria-haspopup': 'true' },
-        [el('span', { 'aria-hidden': 'true', text: '📚' }), 'Units', el('span', { class: 'tn-caret', 'aria-hidden': 'true', text: '▼' })]);
-      var menu = el('div', { class: 'tn-menu', hidden: true }, UNITS.map(function (u) { return item(u, u === hereUnit); }));
+    if (x.menu) {
+      var cur = hereIn(x.list);
+      var btn = el('button', { type: 'button', class: 'tn-link' + (cur ? ' on' : ''), 'aria-expanded': 'false', 'aria-haspopup': 'true' },
+        [el('span', { 'aria-hidden': 'true', text: x.icon }), x.name, el('span', { class: 'tn-caret', 'aria-hidden': 'true', text: '▼' })]);
+      var menu = el('div', { class: 'tn-menu', hidden: true }, x.list.map(function (u) { return item(u, u === cur); }));
       links.appendChild(el('div', { class: 'tn-dd' }, [btn, menu]));
       openers.push([btn, menu]);
       return;
@@ -229,10 +233,14 @@
   var sheet = el('div', { class: 'tn-sheet', hidden: true });
   var meLbl = el('div', { class: 'tn-lbl', text: 'ME' });
   var meBox = el('div', {}, meItems());
-  sheet.appendChild(el('div', { class: 'tn-lbl', text: 'UNITS' }));
-  UNITS.forEach(function (u) { sheet.appendChild(item({ href: u.href, icon: u.icon, name: u.name }, u === hereUnit)); });
+  MAIN.forEach(function (x) {
+    if (!x.menu) return;
+    var cur = hereIn(x.list);
+    sheet.appendChild(el('div', { class: 'tn-lbl', text: x.label }));
+    x.list.forEach(function (u) { sheet.appendChild(item({ href: u.href, icon: u.icon, name: u.name }, u === cur)); });
+  });
   sheet.appendChild(el('div', { class: 'tn-lbl', text: 'MORE' }));
-  MAIN.forEach(function (x) { if (!x.units) sheet.appendChild(item(x, isHere(x))); });
+  MAIN.forEach(function (x) { if (!x.menu) sheet.appendChild(item(x, isHere(x))); });
   extras.forEach(function (x) { sheet.appendChild(item({ href: x.href, icon: '•', name: x.name }, x.href === here)); });
   sheet.appendChild(meLbl);
   sheet.appendChild(meBox);
