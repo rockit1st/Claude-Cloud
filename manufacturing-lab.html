@@ -382,6 +382,15 @@
     .mf-pick { margin: 10px 0; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(180,79,255,0.3); background: rgba(255,255,255,0.03); }
     .mf-pick-q { display: flex; align-items: center; gap: 8px; margin: 0 !important; font-weight: 700; }
     .mf-pick .mf-zone-row { margin-top: 8px; }
+    .mf-zone-row[hidden] { display: none; }
+    /* Module 5: the ruler (a pencil mark round adds ◀ ▶ buttons and a readout) */
+    .mf-ruler { cursor: pointer; }
+    .mf-ruler-q { font-weight: 700; color: #fff; font-size: 1.05rem; margin: 4px 0 10px !important; }
+    .mf-mark-row { align-items: center; }
+    .mf-readout { font-family: 'Orbitron', sans-serif; font-weight: 700; color: #00f5ff; font-size: 0.95rem; min-width: 9em; text-align: center; }
+    /* Module 6: the measured sizes under each part, and a part that is done */
+    .mf-pick-sub { margin: 4px 0 0 !important; color: #ffd27a; font-weight: 700; }
+    .mf-pick.mf-pick-done { border-color: rgba(64,224,128,0.6); }
     #sl-loading { text-align: center; color: #9080b0; padding: 50px 0; }
     footer { text-align: center; padding: 30px; color: rgba(144,128,176,0.4); font-size: 0.8rem; border-top: 1px solid rgba(180,79,255,0.1); }
     @media (max-width: 600px) { .sl-step { padding: 16px 12px; } .sl-step-body { font-size: 0.95rem; } }
@@ -440,7 +449,7 @@
 <script src="student-classes.js"></script>
 <script>
   // This page reuses the Sail Car Lab's shell (sailcar-core.js) with its own names, so the two labs never share progress.
-  // LOCK: true = students see the 4 modules as "under construction" and cannot open them; you (teachers) still can.
+  // LOCK: true = students see the 6 modules as "under construction" and cannot open them; you (teachers) still can.
   // Change to false to open the unit to students.
   window.MFG_LOCKED = false;
   window.LAB_CONFIG = {
@@ -456,6 +465,8 @@
 <script src="mfg-m2.js"></script>
 <script src="mfg-m3.js"></script>
 <script src="mfg-m4.js"></script>
+<script src="mfg-m5.js"></script>
+<script src="mfg-m6.js"></script>
 <script>
   firebase.auth().onAuthStateChanged(function (user) {
     if (!user || (user.email || '').split('@')[1] !== ALLOWED_DOMAIN || window.__mfStarted) return;
