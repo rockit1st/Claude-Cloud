@@ -150,18 +150,19 @@
       },
       {
         title: 'Finishing',
-        job: 'Learn why a finish goes on the wood.',
-        html: '<p>A <strong>finish</strong> is a coat on the wood, like paint or a clear coat.</p>',
+        job: 'Learn why a finish goes on the wood, and plan yours.',
+        html: '<p>A <strong>finish</strong> is a coat on the wood, like paint or a clear coat. In our class, you pick a <strong>theme</strong> and color your game with <strong>paint markers</strong>.</p>',
         render: function (el, api) {
           wordFirst(api, el, 'finish', 'a coat on the wood that protects it and makes it look good.');
           MfgUI.terms(el, [
             { icon: '🛡️', word: 'Protects', meaning: 'It keeps dirt, water and scratches off the wood.', example: 'a coat on a wood table' },
-            { icon: '✨', word: 'Looks good', meaning: 'It makes the wood look nice and feel smooth.', example: 'a painted backboard' }
+            { icon: '✨', word: 'Looks good', meaning: 'It makes the wood look nice and shows your style.', example: 'a backboard colored with paint markers' }
           ]);
           el.appendChild(h('p', { style: 'font-weight:700;margin-top:10px', text: 'The order:' }));
-          flow(el, 'Sand, then wipe off the dust, then put on a thin coat, then let it dry.', [
-            ['🧽', 'Sand', 'coarse to fine'], ['🧻', 'Wipe', 'the dust off'], ['🖌️', 'Thin coat', 'not too much'], ['⏳', 'Dry', 'don’t touch']]);
-          api.ui.note(el, 'warn', 'Use only the finish Mr. Cap gives you, and follow his directions. Wash your hands after.');
+          flow(el, 'Sand, then wipe off the dust, then plan your theme, then color with paint markers, then let it dry.', [
+            ['🧽', 'Sand', 'coarse to fine'], ['🧻', 'Wipe', 'the dust off'], ['💡', 'Plan', 'pick a theme'], ['🖍️', 'Color', 'paint markers'], ['⏳', 'Dry', 'don’t touch']]);
+          api.ui.note(el, 'tip', '<strong>Pick a theme:</strong> your favorite team, an animal, space, your name… Sketch it on paper first, then color the wood.');
+          api.ui.note(el, 'warn', 'Shake and test a paint marker on scrap paper first. Color in thin layers and let each one dry. Cap the marker when you are done.');
           api.ui.note(el, 'tip', 'Remember Module 3? Painting a coat on wood is a kind of <strong>combining</strong>.');
         }
       },
