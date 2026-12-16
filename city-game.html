@@ -154,6 +154,7 @@
     .card.ending p { font-size: 1.1rem; line-height: 1.5; margin: 8px 0; }
     .card.ending .glyphs { font-size: 1.6rem; color: #7ff7e0; opacity: .8; letter-spacing: .5em; margin-bottom: 4px; }
     .card.ending .btns { justify-content: center; }
+    .card.ending .tbc { font-size: 1.5rem; font-weight: 800; color: #fbbf24; letter-spacing: .06em; margin-top: 14px; }
     #h-wind.bad { color: #ffb36b; }
     .ov { position: fixed; inset: 0; z-index: 400; display: flex; align-items: center; justify-content: center; padding: 10px; background: rgba(5,3,15,0.78); overflow: auto; }
     .card { width: 100%; max-width: 560px; max-height: 100%; overflow: auto; background: #170f3a; border: 3px solid #f0c040; border-radius: 20px; padding: 18px 20px 20px; color: #fff; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
@@ -312,7 +313,7 @@
       <h2 class="section-label">Your tools</h2>
       <ul class="tools" id="tools-list"></ul>
       <p class="progress" id="progress"></p>
-      <p class="soon" id="soon" hidden>Zones 1 and 2 are open. More of the city is coming soon.</p>
+      <p class="soon" id="soon" hidden>More of the city is coming soon.</p>
       <div class="menu-row">
         <button class="btn" id="btn-play" type="button">▶ Start</button>
         <button class="btn alt" id="btn-new" type="button" hidden>↺ New game</button>
@@ -327,6 +328,7 @@
       <ul>
         <li><b>Move:</b> <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd>. <b>Jump:</b> <kbd>Space</kbd> or <kbd>↑</kbd>. You are on Mars, so your jumps are small.</li>
         <li><b>Tools:</b> find a tool on a stand with a gold glow. Then use it with <kbd>E</kbd> (ACTION) on cracked rock, a broken bridge, ice or a bent gate.</li>
+        <li><b>Guardians:</b> big stone robots block some halls. You cannot jump over them. Look at the floor they walk on. Can one of your tools change it?</li>
         <li><b>Stuck?</b> Look for a place you could not get past before. Maybe a new tool opens it now!</li>
         <li><b>Charging pads</b> (a green lightning sign) fill your energy and <b>save the game</b>. If you run out of energy, you come back at the last pad.</li>
         <li><b>Map:</b> press <kbd>M</kbd> or the Map button to see the rooms you found.</li>
@@ -432,9 +434,11 @@
 <div class="ov" id="ov-end" hidden>
   <div class="card wide ending" role="dialog" aria-modal="true" aria-labelledby="end-h">
     <div class="glyphs" aria-hidden="true">◎ △ ꩜ ⌇ ◎ △ ꩜</div>
-    <h2 id="end-h">You found the way out!</h2>
-    <p>You made it through the Lost City.</p>
+    <h2 id="end-h">You found the Builders' Hall!</h2>
+    <p>The Builders made this whole city with five tools. Then Mars got cold and dry. They built a great ship and flew away.</p>
+    <p>On the last wall is a map of the stars. One star has a circle around it. Is that where they went?</p>
     <table class="stats"><tbody id="end-rows"></tbody></table>
+    <p class="tbc">To be continued...</p>
     <div class="btns"><button class="btn" id="end-menu" type="button">☰ Back to the start</button></div>
   </div>
 </div>

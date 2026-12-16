@@ -168,6 +168,7 @@
     var s = { world: WORLD.id, state: U.sim.saveState(), visited: Object.keys(U.visited), zones: Object.keys(U.zoneStarted), at: Date.now() };
     try { window.localStorage.setItem(U.saveKey, JSON.stringify(s)); } catch (e) { /* blocked: play on without saving */ }
   }
+  function finished() { try { return window.localStorage.getItem(U.saveKey.replace('-save-', '-done-')) === '1'; } catch (e) { return false; } }
   function clearSave() { try { window.localStorage.removeItem(U.saveKey); } catch (e) { /* nothing */ } }
 
   // ═══════════════ screens ═══════════════
@@ -201,7 +202,7 @@
     var nTools = Object.keys(have).length, nRooms = sv ? (sv.visited || []).length : 0;
     show($('soon'), !!WORLD.partial);
     txt($('progress'), sv ? 'Tools ' + nTools + ' of ' + TOOLS.length + '  ·  Rooms ' + nRooms + ' of ' + WORLD.rooms.length + '  ·  Facts ' + (st.facts || 0) + '  ·  Time ' + fmtTime(st.time || 0)
-      : 'A new adventure. Find the five tools!');
+      : (finished() ? '🏆 You finished the Lost City! Play again to find every rock and fact.' : 'A new adventure. Find the five tools!'));
     txt($('btn-play'), sv ? '▶ Continue' : '▶ Start');
     show($('btn-new'), !!sv);
     safe(function () { $('btn-play').focus({ preventScroll: true }); });
@@ -332,9 +333,11 @@
       else if (e.type === 'respawn') { snap = true; say(e.why === 'oxygen' ? 'Out of energy. Back at the last charging pad.' : 'Back at the last charging pad.'); }
       else if (e.type === 'crate') SFX.rock();
       else if (e.type === 'carving') { SFX.charge(); renderer.burst(p.x + p.w / 2, p.y, 'rock', 8); flash(e.text, 6500); writeSave(); }
-      else if (e.type === 'tool') { SFX.tool(); renderer.burst(e.x, e.y, 'spark', 16); renderer.flash(0.3); writeSave(); var zd = zoneOfTool(e.tool); if (zd) awardZone(zd.n); openTool(e.tool, zd); }
+      else if (e.type === 'tool') { SFX.tool(); renderer.burst(e.x, e.y, 'spark', 16); renderer.flash(0.3); writeSave(); var zd = zoneOfTool(e.tool); if (zd && zd.end) zd = null; if (zd) awardZone(zd.n); openTool(e.tool, zd); }
+      else if (e.type === 'guardian-fall') { renderer.shake(0.3); say('The guardian is falling!'); }
+      else if (e.type === 'guardian') { SFX.stomp(); renderer.shake(0.5); renderer.burst(e.x, e.y, 'rock', 18); flash('You switched off the guardian! The way is open.', 3500); writeSave(); }
       else if (e.type === 'tool-use') { SFX.use(); renderer.shake(0.25); renderer.burst(e.x, e.y, e.tool === 'heat' ? 'oxygen' : e.tool === 'welder' ? 'spark' : 'dust', 16); writeSave(); say(TOOL_BY[e.tool].name + ': a new way is open!'); }
-      else if (e.type === 'goal') SFX.win();
+      else if (e.type === 'goal') { SFX.win(); (WORLD.zones || []).forEach(function (z) { if (z.end) awardZone(z.n); }); }
     }
     sim.events.length = 0;
     var m = roomAt(sim);
@@ -515,7 +518,7 @@
     txt($('t-name'), t.name);
     show($('t-proc'), !!t.process); txt($('t-proc'), t.process ? 'Manufacturing: ' + t.process : '');
     txt($('t-does'), t.does); txt($('t-use'), t.use);
-    var last = zone && !zoneInfo(zone.n + 1);
+    var last = zone && WORLD.partial && !zoneInfo(zone.n + 1);
     show($('t-zone'), !!zone);
     if (zone) txt($('t-zone'), '🏆 Zone ' + zone.n + ' done: ' + zone.name + '!' + (last ? ' Zone ' + (zone.n + 1) + ' is coming soon.' : ''));
     openOverlay('tool', $('t-ok'));
@@ -563,7 +566,7 @@
   }
   function endQuestion() { if (!U.answered) return; U.questionId = null; closeOverlay(); }
 
-  // ── the way out (stage 1: the end of the test area) ──
+  // ── the way out: the Builders' Hall, the end of the story (for now) ──
   function openEnd() {
     var r = U.sim.result, rows = $('end-rows'); rows.textContent = '';
     [['Time', fmtTime(r.time)], ['Tools', TOOLS.filter(function (t) { return U.sim.tools[t.id]; }).length + ' of ' + TOOLS.length],
@@ -572,8 +575,9 @@
       var tr = document.createElement('tr'); tr.appendChild(mk('td', null, row[0])); tr.appendChild(mk('td', null, row[1])); rows.appendChild(tr);
     });
     clearSave();
+    try { window.localStorage.setItem(U.saveKey.replace('-save-', '-done-'), '1'); } catch (e) { /* nothing */ }
     openOverlay('end', $('end-menu'));
-    say('You found the way out! Score ' + r.score + '.');
+    say($('end-h').textContent + ' ' + Array.prototype.map.call($('ov-end').querySelectorAll('p'), function (x) { return x.textContent; }).join(' ') + ' Score ' + r.score + '.');
   }
 
   // ═══════════════ controls ═══════════════

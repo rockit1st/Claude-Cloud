@@ -724,6 +724,12 @@
           ctx.save(); ctx.translate(e.x + 12, e.y + 12); if (!R.reduced) ctx.rotate(Math.sin(clock * 5) * 0.12); ctx.drawImage(tiles.devil, -12, -12, 24, 24); ctx.restore();
         }
       }
+      // guardians (the Lost City): big stone robots; a switched-off one lies tipped over, its eye dark
+      for (i = 0; i < sim.guardians.length; i++) {
+        var gd = sim.guardians[i];
+        if (gd.x < cx - 80 || gd.x > cx + VW + 80) continue;
+        drawGuardian(gd);
+      }
       // the pet, then the astronaut
       var p = sim.p;
       if (petSprite && R.pet) {
@@ -773,6 +779,30 @@
       }
       if (flashT > 0) { flashT -= dt; ctx.globalAlpha = Math.min(0.5, flashT * 2); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
     };
+    // A guardian: 52 x 56. Legs, a wide body with a carved glyph, a head with one big eye. g.state: 'on' | 'falling' | 'off'.
+    function drawGuardian(g) {
+      var on = g.state !== 'off', t = R.reduced ? 0 : g.t, step = on && g.state === 'on' ? Math.sin(t * 7) * 3 : 0;
+      ctx.save();
+      ctx.translate(g.x + g.w / 2, g.y + g.h);
+      if (!on) { ctx.rotate(-0.22); ctx.translate(0, -2); }
+      if (g.dir > 0) ctx.scale(-1, 1);
+      ctx.fillStyle = on ? '#33405a' : '#262c38';              // legs
+      ctx.fillRect(-18, -14 + Math.max(0, step), 12, 14 - Math.max(0, step));
+      ctx.fillRect(6, -14 + Math.max(0, -step), 12, 14 - Math.max(0, -step));
+      ctx.fillStyle = on ? '#5b6b8c' : '#3a4150';              // body
+      ctx.fillRect(-26, -42, 52, 30);
+      ctx.fillStyle = on ? '#4a5878' : '#30353f';
+      ctx.fillRect(-26, -16, 52, 4); ctx.fillRect(-30, -38, 6, 18); ctx.fillRect(24, -38, 6, 18);   // belt and arms
+      ctx.strokeStyle = on ? '#5eead4' : '#4b5563'; ctx.lineWidth = 2;   // a carved glyph on the chest
+      ctx.beginPath(); ctx.arc(0, -28, 7, 0, Math.PI * 2); ctx.moveTo(0, -35); ctx.lineTo(0, -21); ctx.stroke();
+      ctx.fillStyle = on ? '#6d7fa3' : '#404757';              // head
+      ctx.fillRect(-16, -56, 32, 15);
+      var glow = on ? (g.state === 'falling' ? (Math.floor(t * 12) % 2 ? '#fde047' : '#ef4444') : '#f97316') : '#1f2937';
+      ctx.fillStyle = '#111827'; ctx.fillRect(-12, -53, 16, 9);
+      ctx.fillStyle = glow; ctx.fillRect(-10 + (on ? Math.round(Math.sin(t * 2) * 2) : 0), -51, 8, 5);   // the eye looks around
+      if (on && !R.reduced) { ctx.globalAlpha = 0.25 + 0.15 * Math.sin(t * 4); ctx.fillRect(-14, -55, 20, 13); ctx.globalAlpha = 1; }
+      ctx.restore();
+    }
     // the lunar rover: three big wire wheels, a gold-foil body, a dish antenna; the astronaut sits in it when driving
     function drawRover(x, y, w, h, facing, spin, driver) {
       ctx.save(); ctx.translate(x + w / 2, y + h);

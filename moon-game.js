@@ -47,6 +47,7 @@
     STOMP_V_HOLD: 500,         // ... with the jump button held
     KNOCK_X: 150, KNOCK_Y: 230,// the bump when an enemy hits you from the side
     INVULN: 1.3,               // seconds you cannot be hurt again
+    GUARD_W: 52, GUARD_H: 56, GUARD_SPEED: 60, GUARD_HURT: 25, PTS_GUARD: 500,   // the Lost City guardians
     PLAYER_W: 20, PLAYER_H: 28,
     OXY_MAX: 100,
     OXY_DRAIN: 1.5,            // oxygen lost every second (a full tank lasts about a minute); a level can set its own (oxyDrain)
@@ -95,15 +96,15 @@
   var TOOL_FOR = {}; TOOL_FOR[T.CRACK] = 'drill'; TOOL_FOR[T.BROKEN] = 'welder'; TOOL_FOR[T.ICE] = 'heat'; TOOL_FOR[T.BENT] = 'shaper';
   var TOOL_TURNS = {}; TOOL_TURNS[T.CRACK] = T.AIR; TOOL_TURNS[T.BROKEN] = T.ONEWAY; TOOL_TURNS[T.ICE] = T.AIR; TOOL_TURNS[T.BENT] = T.AIR;
   var TOOL_NAME = { jets: 'Jump Jets', drill: 'Rock Drill', welder: 'Welder', heat: 'Heat Beam', shaper: 'Shaper' };
-  var TOOL_VERB = { drill: 'Drill the rock', welder: 'Weld the bridge', heat: 'Melt the ice', shaper: 'Bend the gate open' };
+  var TOOL_VERB = { drill: 'Drill the rock', welder: 'Weld the bridge', heat: 'Melt the ice', shaper: 'Bend the metal' };
   var PAD_BODY = {}; PAD_BODY[T.PADM] = 'moon'; PAD_BODY[T.PADA] = 'mars'; PAD_BODY[T.PADE] = 'earth';
-  var OTHER_CHARS = '.PG*obdrkxR';               // spawn, goal, rock, canister, bot, devil, rock roller, sample case, cargo crate, rover (they become things, not tiles)
+  var OTHER_CHARS = '.PG*obdrkxRM';              // spawn, goal, rock, canister, bot, devil, rock roller, sample case, cargo crate, rover, guardian (they become things, not tiles)
   var EPS = 0.001;
   var MAXSTEP = 12;                              // the most a box moves in one go (stops fast things passing through walls)
 
   function parseLevel(level) {
     var rows = level.map, h = rows.length, w = h ? rows[0].length : 0;
-    var p = { w: w, h: h, grid: new Uint8Array(w * h), rocks: [], canisters: [], bots: [], devils: [], rollers: [], cargo: [], cases: [], rovers: [], plates: [], doorCells: [], bins: [], consoles: [], crates: [], flags: [], spawn: null, goal: null, springs: 0 };
+    var p = { w: w, h: h, grid: new Uint8Array(w * h), rocks: [], canisters: [], bots: [], devils: [], rollers: [], cargo: [], cases: [], rovers: [], plates: [], doorCells: [], bins: [], consoles: [], crates: [], flags: [], guardians: [], spawn: null, goal: null, springs: 0 };
     for (var r = 0; r < h; r++) {
       for (var c = 0; c < w; c++) {
         var ch = rows[r].charAt(c), k = CHAR_TILE[ch] || 0;
@@ -116,6 +117,7 @@
         else if (ch === 'k') p.cases.push({ c: c, r: r });
         else if (ch === 'x') p.cargo.push({ c: c, r: r });
         else if (ch === 'R') p.rovers.push({ c: c, r: r });
+        else if (ch === 'M') p.guardians.push({ c: c, r: r });
         else if (ch === 'w' || ch === 'W') p.plates.push({ c: c, r: r, need: ch === 'W' ? 'earth' : 'mars' });
         else if (ch === 'D') p.doorCells.push({ c: c, r: r });
         else if (ch === 'B') p.bins.push({ c: c, r: r });
@@ -167,7 +169,7 @@
       oxyDrain: typeof level.oxyDrain === 'number' && level.oxyDrain >= 0 ? level.oxyDrain : phys.OXY_DRAIN,   // 0: no drain (the Lost City: only hits cost energy)
       rocks: [], canisters: [], crates: pl.crates, flags: pl.flags.map(function (f) { return { c: f.c, r: f.r, on: false }; }),
       rocksTotal: pl.rocks.length, rocksGot: 0, factsFound: 0, factsRight: 0, cratesTotal: pl.crates.length,
-      enemies: [], movers: [], pending: null, result: null, falls: 0, respawns: 0,
+      enemies: [], movers: [], pending: null, result: null, falls: 0, respawns: 0, guardians: [],
       goalRect: null, checkpoint: null, p: null
     };
     pl.rocks.forEach(function (x) { sim.rocks.push({ x: x.c * TILE + TILE / 2, y: x.r * TILE + TILE / 2, taken: false }); });
@@ -197,6 +199,13 @@
     });
     (level.movers || []).forEach(function (m) {
       sim.movers.push({ x: m.x * TILE, y: m.y * TILE, bx: m.x * TILE, by: m.y * TILE, w: m.w * TILE, h: 10, axis: m.axis === 'y' ? 'y' : 'x', range: m.range * TILE, speed: m.speed || 40, off: 0, dx: 0, dy: 0, t: 0 });
+    });
+    // Guardians (the Lost City): a big robot that walks to and fro on a floor of one kind (cracked rock, ice, bent metal).
+    // It cannot be jumped on or run past. The trick: change its floor with a tool, so it falls and switches off.
+    // 'M' is its left foot; it is 2 squares wide and 2 tall. It is not reset when you go back to a charging pad.
+    pl.guardians.forEach(function (gd) {
+      var x = gd.c * TILE + (2 * TILE - phys.GUARD_W) / 2;
+      sim.guardians.push({ x: x, y: (gd.r + 1) * TILE - phys.GUARD_H, w: phys.GUARD_W, h: phys.GUARD_H, vy: 0, dir: -1, state: 'on', floor: pl.grid[(gd.r + 1) * W + gd.c], fell: 0, t: gd.c });
     });
     if (!pl.spawn) throw new Error('level has no start (P)');
     sim.spawnPos = { x: pl.spawn.c * TILE + (TILE - phys.PLAYER_W) / 2, y: (pl.spawn.r + 1) * TILE - phys.PLAYER_H };
@@ -324,6 +333,41 @@
         e.t += dt;
         e.y = e.homeY + Math.sin(e.t * 1.7) * ph.DEVIL_AMP;
         e.x = e.homeX - e.w / 2 + Math.sin(e.t * 0.85) * 16;
+      }
+    }
+  }
+
+  // A guardian walks to and fro while its floor is under it; it turns at walls and where its floor ends.
+  // When the floor is gone it falls; when it lands it switches off (harmless, for good). Touching one that is on hurts and pushes you back.
+  function guardFloorAhead(sim, g) {
+    var ahead = g.dir > 0 ? g.x + g.w + 2 : g.x - 2;
+    return kindAt(sim, Math.floor(ahead / TILE), Math.floor((g.y + g.h + 2) / TILE)) === g.floor;
+  }
+  function settleGuardian(sim, g) {               // drop straight down to the ground, with no events (used when a saved game is loaded)
+    for (var i = 0; i < 400 && !moveY(sim, g, 8); i++) { /* fall */ }
+    g.state = 'off'; g.vy = 0;
+  }
+  function updateGuardians(sim, dt) {
+    var ph = sim.phys, p = sim.p;
+    for (var i = 0; i < sim.guardians.length; i++) {
+      var g = sim.guardians[i];
+      g.t += dt;
+      if (g.state === 'off') continue;
+      g.vy = Math.min(g.vy + sim.gravity * dt, ph.MAX_FALL);
+      var startY = g.y, landed = moveY(sim, g, g.vy * dt);
+      if (landed) {
+        if (g.vy > 0) g.vy = 0;
+        if (g.state === 'falling') { g.state = 'off'; sim.score += ph.PTS_GUARD; ev(sim, 'guardian', { x: g.x + g.w / 2, y: g.y + g.h / 2 }); continue; }
+      } else if (g.state === 'on' && g.y > startY + 0.5) { g.state = 'falling'; ev(sim, 'guardian-fall', { x: g.x + g.w / 2, y: g.y }); }
+      if (g.state !== 'on') continue;
+      if (!guardFloorAhead(sim, g)) g.dir = -g.dir;
+      else if (moveX(sim, g, g.dir * ph.GUARD_SPEED * dt)) g.dir = -g.dir;
+      if (overlap(p, g)) {                          // you cannot get past it: it pushes you back out the side you came from
+        var left = p.x + p.w / 2 < g.x + g.w / 2;
+        moveX(sim, p, left ? (g.x - p.w - 0.5) - p.x : (g.x + g.w + 0.5) - p.x);
+        if (overlap(p, g)) g.dir = left ? 1 : -1;  // pinned to a wall: the guardian turns round
+        p.vx = left ? -sim.phys.KNOCK_X : sim.phys.KNOCK_X;
+        hurt(sim, ph.GUARD_HURT, g.x + g.w / 2);
       }
     }
   }
@@ -607,6 +651,8 @@
       } else hurt(sim, ph.OXY_HURT, e.x + e.w / 2);
     }
 
+    if (sim.guardians.length) updateGuardians(sim, dt);
+
     // ── oxygen, falling, the goal ──
     sim.oxygen -= sim.oxyDrain * (inR ? ph.ROVER_OXY : 1) * dt;      // the rover's closed cabin saves oxygen
     if (sim.oxygen > ph.OXY_LOW) sim.lowWarned = false;
@@ -666,7 +712,8 @@
     return { v: 1, tools: Object.keys(sim.tools).filter(function (k) { return sim.tools[k]; }), changed: sim.changed.slice(),
              crates: idx(sim.crates, function (c) { return c.used; }), rocks: idx(sim.rocks, function (r) { return r.taken; }),
              cans: idx(sim.canisters, function (r) { return r.taken; }), carvings: idx(sim.carvings, function (r) { return r.seen; }),
-             flag: on, score: sim.score, time: Math.round(sim.time * 10) / 10, facts: sim.factsFound, right: sim.factsRight };
+             flag: on, score: sim.score, time: Math.round(sim.time * 10) / 10, facts: sim.factsFound, right: sim.factsRight,
+             guards: idx(sim.guardians, function (g) { return g.state !== 'on'; }) };
   }
   function restoreState(sim, st) {
     if (!st || st.v !== 1) return;
@@ -682,6 +729,7 @@
       var c = +m[1], r = +m[2], k = kindAt(sim, c, r), to = TOOL_TURNS[k];
       if (to !== undefined && c < sim.w && r < sim.h) { sim.grid[r * sim.w + c] = to; sim.changed.push(c + ',' + r); }
     });
+    each(st.guards, function (n) { var g = sim.guardians[n]; if (g) settleGuardian(sim, g); });
     var f = sim.flags[st.flag];
     if (f) {
       f.on = true; sim.checkpoint = { x: f.c * TILE + (TILE - sim.p.w) / 2, y: (f.r + 1) * TILE - sim.p.h };
