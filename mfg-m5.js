@@ -3,7 +3,9 @@
 //   reading a ruler to 1/16 inch: whole inch, 1/2, 1/4, 1/8 and 1/16 inch marks (the longer the line, the bigger the part)
 //   measure twice, cut once · a thin pencil mark and a square for a straight cut line · saw on the scrap side of the line
 //   template = a pattern you trace, so every part has the same shape
-//   jig / fixture = a tool that holds your work in the same spot every time (Mr. Cap's stop block on the miter box)
+//   template = the wedge template students trace onto their wood (then cut it in the yellow miter box)
+//   jig / fixture = a tool that holds your work in the same spot every time (the fixture on the drill press table: every base hole
+//   and backboard hole is drilled in exactly the same spot)
 // Inches and fractions only (no metric). The Ruler Reading Game (ruler-game.html) is linked as extra practice.
 (function () {
   'use strict';
@@ -210,36 +212,37 @@
     api.ui.note(el, 'tip', '🎮 Want more practice? Play the <a href="ruler-game.html" style="color:#00f5ff">Ruler Reading Game</a>.');
   }
 
-  // ── step 4: by hand or with the stop block ──────────────────────────────
+  // ── step 4: templates, and drilling by hand or with the drill press fixture ──
   function fixtureStep(el, api) {
     MfgUI.terms(el, [
-      { icon: '📄', word: 'Template', meaning: 'A pattern you trace, so every part has the same shape.', example: 'trace a cardboard backboard onto the wood' },
-      { icon: '🧱', word: 'Jig or fixture', meaning: 'A tool that holds your work in the same spot every time.', example: 'Mr. Cap’s stop block on the miter box' }
+      { icon: '📄', word: 'Template', meaning: 'A pattern you trace, so every part has the same shape.', example: 'trace the wedge template onto your wood, then cut it in the yellow miter box' },
+      { icon: '🧱', word: 'Jig or fixture', meaning: 'A tool that holds your work in the same spot every time.', example: 'the fixture on the drill press table: every hole is drilled in the same spot' }
     ]);
-    el.appendChild(h('p', { style: 'font-weight:700;margin-top:10px', text: 'Cut 5 wedges two ways. Which way makes them all the same size?' }));
-    const v = s('svg', { viewBox: '0 0 640 140', class: 'mf-scene', role: 'img', 'aria-label': 'Five wedges.' });
-    const cap = h('p', { class: 'mf-found', text: 'The dashed lines show the plan size.' });
+    el.appendChild(h('p', { style: 'font-weight:700;margin-top:10px', text: 'Drill the hole in 5 bases two ways. Which way puts every hole in the same spot?' }));
+    const v = s('svg', { viewBox: '0 0 640 140', class: 'mf-scene', role: 'img', 'aria-label': 'Five bases.' });
+    const cap = h('p', { class: 'mf-found', text: 'The dashed circles show where the plan says to drill.' });
     el.appendChild(cap);
     el.appendChild(v);
-    const PLAN = 96;                                    // the plan's wedge size in the drawing
-    function draw(sizes, label) {
+    // each base seen from above: a board with the plan's hole spot (dashed) and where the hole really went (offsets in px)
+    function draw(offs, label) {
       v.textContent = '';
       s('rect', { x: 0, y: 0, width: 640, height: 140, fill: '#1c1233' }, v);
       cap.textContent = label;
-      sizes.forEach(function (sz, i) {
-        const x = 16 + i * 126, y = 128;
-        s('path', { d: 'M' + x + ' ' + y + ' h' + sz + ' L' + x + ' ' + (y - sz) + ' z', fill: '#e0b97a', stroke: '#8a5a2b', 'stroke-width': 2 }, v);
-        s('path', { d: 'M' + x + ' ' + y + ' h' + PLAN + ' L' + x + ' ' + (y - PLAN) + ' z', fill: 'none', stroke: '#ffffff', 'stroke-width': 3, 'stroke-dasharray': '8 6' }, v);
-      });
+      for (let i = 0; i < 5; i++) {
+        const x = 14 + i * 126, y = 20, cx = x + 52, cy = y + 50;
+        s('rect', { x: x, y: y, width: 104, height: 100, rx: 4, fill: '#e0b97a', stroke: '#8a5a2b', 'stroke-width': 2 }, v);
+        s('circle', { cx: cx, cy: cy, r: 13, fill: 'none', stroke: '#ffffff', 'stroke-width': 3, 'stroke-dasharray': '6 5' }, v);
+        if (offs[i]) s('circle', { cx: cx + offs[i][0], cy: cy + offs[i][1], r: 11, fill: '#3a2410' }, v);
+      }
     }
-    draw([], 'The dashed lines show the plan size.');
+    draw([], 'The dashed circles show where the plan says to drill.');
     const say = h('p', { class: 'mf-say', 'aria-live': 'polite', text: 'Tap both buttons.' });
     const row = h('div', { class: 'mf-zone-row' });
     const tried = {};
-    [['hand', '✋ Measure each one by hand', [78, 108, 96, 86, 114], 'By hand: no two wedges match!',
-      '🤔 Each wedge came out a little different. A tiny mistake on each one adds up. Some will not fit the game.'],
-     ['jig', '🧱 Use the stop block', [96, 96, 96, 96, 96], 'Stop block: every wedge is the same!',
-      '✅ The stop block holds the strip in the same spot every time. Every wedge matches the plan, and any wedge fits any game.']].forEach(function (o) {
+    [['hand', '✋ Measure and mark each one by hand', [[-12, 6], [9, -10], [0, 0], [14, 9], [-7, -13]], 'By hand: the holes are all in different spots!',
+      '🤔 Each hole came out a little off. A tiny mistake on each one adds up. Some dowels will lean, and some parts will not line up.'],
+     ['jig', '🧱 Use the drill press fixture', [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]], 'Fixture: every hole is in the same spot!',
+      '✅ The fixture on the drill press table holds each base in the same spot. Every hole lands right where the plan says, with no measuring.']].forEach(function (o) {
       const b = h('button', { type: 'button', class: 'mf-chip', text: o[1] });
       b.addEventListener('click', function () {
         draw(o[2], o[3]);
@@ -333,8 +336,8 @@
       },
       {
         title: 'Templates and fixtures',
-        challenge: 'Cut 5 wedges by hand, then with the stop block.',
-        todo: ['Tap “Measure each one by hand.”', 'Tap “Use the stop block.”', 'Compare the wedges.'],
+        challenge: 'Drill 5 bases by hand, then with the drill press fixture.',
+        todo: ['Tap “Measure and mark each one by hand.”', 'Tap “Use the drill press fixture.”', 'Compare the holes.'],
         html: '<p>Measuring and marking every part takes time, and small mistakes creep in. Factories use tools that make every part match.</p>',
         render: fixtureStep
       }
@@ -372,14 +375,14 @@
         why: 'A thin line shows exactly where to cut. A thick line could be off by 1/16 inch or more.',
         whyNot: ['', 'Speed is not the reason. Being exact is.', 'You want the line to stay until you cut.', 'Pencil lines don’t shine. A thin line is more exact.'],
         hint: 'Which line is easier to cut right on: thin or thick?' },
-      { q: 'Why does Mr. Cap use a stop block (a fixture) on the miter box?', options: ['So the saw cuts much faster', 'So nobody needs safety glasses', 'So the wood looks shiny', 'So every wedge is the same size'], answer: 3, step: 4,
-        why: 'The stop block holds the strip in the same spot every time. Every wedge comes out the same size.',
-        whyNot: ['The saw is the same speed. The stop block makes the parts match.', 'You always wear safety glasses with machines and saws.', 'A stop block does not change how the wood looks.', ''],
-        hint: 'Think about the 5 wedges you cut two ways.' },
+      { q: 'Why is there a fixture on the drill press table?', options: ['So the drill spins much faster', 'So nobody needs safety glasses', 'So the wood looks shiny', 'So every hole is in the same spot'], answer: 3, step: 4,
+        why: 'The fixture holds each base or backboard in the same spot. Every hole is drilled in the exact same place.',
+        whyNot: ['The drill is the same speed. The fixture makes the holes match.', 'You always wear safety glasses with machines.', 'A fixture does not change how the wood looks.', ''],
+        hint: 'Think about the 5 bases you drilled two ways.' },
       { q: 'What is a template?', options: ['A tool that drills big round holes', 'A pattern you trace to copy a shape', 'A list of all the parts you need', 'A kind of glue that dries fast'], answer: 1, step: 4,
         why: 'A template is a pattern you trace, so every part has the same shape.',
         whyNot: ['A drill press with a spade bit makes big holes.', '', 'That is a materials list.', 'A template is a pattern, not a glue.'],
-        hint: 'Think of tracing a cardboard backboard onto the wood.' }
+        hint: 'Think of the wedge you traced onto your wood.' }
     ]
   });
 })();
