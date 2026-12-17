@@ -83,7 +83,12 @@
   function startGate(user) {
     setGate('checking');
     var p = (window.TeacherRole && firebase.firestore) ? window.TeacherRole.check(firebase.firestore(), user) : Promise.resolve({ isTeacher: false });
-    p.then(function (r) { if (r && r.isTeacher) openApp(true); else checkMoon(); }, checkMoon);
+    p.then(function (r) { if (r && r.isTeacher) openApp(true); else checkPass(); }, checkPass);
+  }
+  // a student with a teacher's "All games" pass (game-milestones.js passFor) gets every level, and still earns Tech Bucks
+  function checkPass() {
+    if (!GM || !GM.passFor) { checkMoon(); return; }
+    GM.passFor(U.uid).then(function (on) { if (on) { U.pass = true; openApp(false); } else checkMoon(); });
   }
   function checkMoon() {
     var t = setTimeout(function () { if (!U.opened && U.gate === 'checking') setGate('error'); }, 15000);
@@ -106,7 +111,7 @@
     U.muted = U.store.getMute();
     applyMuteUi();
     show($('gate'), false);
-    show($('preview-note'), U.preview);
+    show($('preview-note'), U.preview); show($('pass-note'), !!U.pass && !U.preview);
     loadAvatar();
     showMenu();
   }
@@ -170,7 +175,7 @@
   function work() { return GM ? GM.fromState(U.tb) : null; }
   function finishedBefore(i) { return !!U.store.getBest(LEVELS[i].id) || (!!GM && GM.hasKey(U.tb, 'mars_level_' + (i + 1))); }
   function workOk(i) { return !GM || finishedBefore(i) || GM.meets('mars', i, work()); }
-  function levelOpen(i) { return U.preview || (U.store.isUnlocked(LEVELS, i) && workOk(i)); }
+  function levelOpen(i) { return U.preview || U.pass || (U.store.isUnlocked(LEVELS, i) && workOk(i)); }
   function showMenu() {
     stopLoop(); closeOverlay(); U.sim = null; U.pet = null;
     setScreen('menu');

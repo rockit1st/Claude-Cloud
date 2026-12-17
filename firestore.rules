@@ -675,6 +675,28 @@ service cloud.firestore {
       allow write: if signedIn() && request.auth.uid == uid;
     }
 
+    // "All games" passes: game_passes/{uid} = {uid, classId, by, at}. A teacher switches one on for a student in one of their
+    // classes (the Classes page roster) and off again by deleting it. While it is there the space games open every level for
+    // that student, and the run rules below drop "the level (or game) before is done". Everything else stays: each level still
+    // needs a server-timed start, a finish at least the minimum time later, and pays its Tech Bucks only once.
+    function hasGamePass(uid) {
+      return exists(/databases/$(database)/documents/game_passes/$(uid));
+    }
+    match /game_passes/{uid} {
+      allow read: if (signedIn() && uid == request.auth.uid)
+                  || isOwner()
+                  || (isTeacher() && ownsClass(resource.data.classId));
+      allow create, update: if isTeacher()
+        && request.resource.data.keys().hasOnly(['uid', 'classId', 'by', 'at'])
+        && request.resource.data.uid == uid
+        && request.resource.data.classId is string
+        && request.resource.data.by == request.auth.token.email
+        && request.resource.data.at == request.time
+        && (isOwner() || ownsClass(request.resource.data.classId))
+        && exists(/databases/$(database)/documents/enrollments/$(request.resource.data.classId + '_' + uid));
+      allow delete: if isOwner() || (isTeacher() && ownsClass(resource.data.classId));
+    }
+
     // Moon Mission runs (anti-cheating for the level 7-10 Tech Bucks): moon_runs/{uid}_l{k}, k = 6..10,
     // {uid, level, start, done?}. "start" is the server time the level began; "done" can be added only
     // once, at least MIN seconds after "start" (a bit under the fastest possible run: map length / top
@@ -701,12 +723,13 @@ service cloud.firestore {
                 : (('done' in resource.data) == ('done' in request.resource.data)
                    && (!('done' in resource.data) || request.resource.data.done == resource.data.done))))
           ||
-          // finish: only "done" is added, now, long enough after the start, and the level before is done
+          // finish: only "done" is added, now, long enough after the start, and the level before is done (or an "All games" pass)
           (resource != null && !('done' in resource.data)
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done'])
             && request.resource.data.done == request.time
             && request.time >= resource.data.start + duration.value(moonMin(request.resource.data.level), 's')
-            && (request.resource.data.level == 6 || moonDone(request.auth.uid, request.resource.data.level - 1)))
+            && (request.resource.data.level == 6 || moonDone(request.auth.uid, request.resource.data.level - 1)
+                || hasGamePass(request.auth.uid)))
         );
       allow delete: if isOwner();
     }
@@ -743,8 +766,9 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done'])
             && request.resource.data.done == request.time
             && request.time >= resource.data.start + duration.value(marsMin(request.resource.data.level), 's')
-            && (request.resource.data.level == 1 ? moonDone(request.auth.uid, 10)
-                                                 : marsDone(request.auth.uid, request.resource.data.level - 1)))
+            && ((request.resource.data.level == 1 ? moonDone(request.auth.uid, 10)
+                                                  : marsDone(request.auth.uid, request.resource.data.level - 1))
+                || hasGamePass(request.auth.uid)))
         );
       allow delete: if isOwner();
     }
@@ -782,8 +806,9 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done'])
             && request.resource.data.done == request.time
             && request.time >= resource.data.start + duration.value(cityMin(request.resource.data.zone), 's')
-            && (request.resource.data.zone == 1 ? marsDone(request.auth.uid, 10)
-                                                : cityDone(request.auth.uid, request.resource.data.zone - 1)))
+            && ((request.resource.data.zone == 1 ? marsDone(request.auth.uid, 10)
+                                                 : cityDone(request.auth.uid, request.resource.data.zone - 1))
+                || hasGamePass(request.auth.uid)))
         );
       allow delete: if isOwner();
     }

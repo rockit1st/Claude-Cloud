@@ -94,7 +94,12 @@
     }
     // the owner and every teacher always get in (a preview). Any failed check counts as "not a teacher".
     var p = (window.TeacherRole && firebase.firestore) ? window.TeacherRole.check(firebase.firestore(), user) : Promise.resolve({ isTeacher: false });
-    p.then(function (r) { if (r && r.isTeacher) openApp(true); else watch(); }, watch);
+    // a student with a teacher's "All games" pass (game-milestones.js passFor) gets every level, and still earns Tech Bucks
+    function passOrWatch() {
+      if (!window.GameMilestones || !window.GameMilestones.passFor) { watch(); return; }
+      window.GameMilestones.passFor(U.uid).then(function (on) { if (on) { U.pass = true; openApp(false); } else watch(); });
+    }
+    p.then(function (r) { if (r && r.isTeacher) openApp(true); else passOrWatch(); }, passOrWatch);
   }
 
   // ═══════════════ opening the game ═══════════════
@@ -106,7 +111,7 @@
     U.muted = U.store.getMute();
     applyMuteUi();
     show($('gate'), false);
-    show($('preview-note'), U.preview);
+    show($('preview-note'), U.preview); show($('pass-note'), !!U.pass && !U.preview);
     renderer = MoonRender.create(canvas, { reduced: reduced });
     loadAvatar();
     showMenu();
@@ -162,7 +167,7 @@
   function work() { return GM ? GM.fromState(U.tb) : null; }
   function finishedBefore(i) { return !!U.store.getBest(LEVELS[i].id) || (!!GM && GM.hasKey(U.tb, 'moon_level_' + (i + 1))); }
   function workOk(i) { return !GM || finishedBefore(i) || GM.meets('moon', i, work()); }
-  function levelOpen(i) { return U.preview || (U.store.isUnlocked(LEVELS, i) && workOk(i)); }
+  function levelOpen(i) { return U.preview || U.pass || (U.store.isUnlocked(LEVELS, i) && workOk(i)); }
   function workChanged() { if (U.screen === 'menu' && !U.overlay) showMenu(); }
   function showMenu() {
     stopLoop(); closeOverlay(); U.sim = null; U.pet = null;
