@@ -218,6 +218,12 @@
       { icon: '📄', word: 'Template', meaning: 'A pattern you trace, so every part has the same shape.', example: 'trace the wedge template onto your wood, then cut it in the yellow miter box' },
       { icon: '🧱', word: 'Jig or fixture', meaning: 'A tool that holds your work in the same spot every time.', example: 'the fixture on the drill press table: every hole is drilled in the same spot' }
     ]);
+    // Mr. Cap's real drill press fixture (his photos)
+    const fig = h('figure', { style: 'margin:12px 0' });
+    fig.appendChild(h('img', { src: 'images/mfg/drill-fixture-2.jpg', alt: 'Photo: the drill press fixture. A board with a fence and a side stop is clamped to the drill press table. A base sits in its corner under the drill bit.', loading: 'lazy',
+      style: 'width:100%;max-height:420px;object-fit:contain;border-radius:12px;background:#000;display:block' }));
+    fig.appendChild(h('figcaption', { class: 'muted', style: 'font-size:0.9rem;margin-top:6px', text: 'Our fixture: a board clamped to the drill press table, with a fence at the back and a stop at the side. Push your piece into the corner, then drill. Every hole lands in the same spot.' }));
+    el.appendChild(fig);
     el.appendChild(h('p', { style: 'font-weight:700;margin-top:10px', text: 'Drill the hole in 5 bases two ways. Which way puts every hole in the same spot?' }));
     const v = s('svg', { viewBox: '0 0 640 140', class: 'mf-scene', role: 'img', 'aria-label': 'Five bases.' });
     const cap = h('p', { class: 'mf-found', text: 'The dashed circles show where the plan says to drill.' });
@@ -242,7 +248,7 @@
     [['hand', '✋ Measure and mark each one by hand', [[-12, 6], [9, -10], [0, 0], [14, 9], [-7, -13]], 'By hand: the holes are all in different spots!',
       '🤔 Each hole came out a little off. A tiny mistake on each one adds up. Some dowels will lean, and some parts will not line up.'],
      ['jig', '🧱 Use the drill press fixture', [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]], 'Fixture: every hole is in the same spot!',
-      '✅ The fixture on the drill press table holds each base in the same spot. Every hole lands right where the plan says, with no measuring.']].forEach(function (o) {
+      '✅ Each base is pushed into the fixture’s corner, so it sits in the same spot every time. Every hole lands right where the plan says, with no measuring.']].forEach(function (o) {
       const b = h('button', { type: 'button', class: 'mf-chip', text: o[1] });
       b.addEventListener('click', function () {
         draw(o[2], o[3]);
