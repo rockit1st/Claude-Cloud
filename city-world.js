@@ -9,6 +9,8 @@
 // tools: where each tool waits, in the order you find them. Finding a zone's tool finishes that zone (zones: n, name, tool);
 // the last zone (end: true) is finished at the way out instead.
 // rooms: x, y, w, h in squares (walls included) and the zone, for the camera, the map and the zone records.
+// The Ice Hall's floor (x 20-24, row 26) is one-way platforms with a 2-square gap at x 23-24: you jump up into the hall and drop back
+// down through the gap (there is no way to drop through a one-way platform, so without the gap the hall was a trap).
 // Checked tool by tool: every place you can be can reach the next tool, no tool can be reached too early, and every rock,
 // canister and crate can be reached at some point.
 (function (root) {
@@ -41,7 +43,7 @@
       '#...I.#####.......?............#############################--###################################################---...........#',
       '#...I..........................#############################..###################################################..............#',
       '#*o.I..C....^^..b..............#############################..###################################################......*.......#',
-      '####################-----###################################--###################################################---..####.....#',
+      '####################---..###################################--###################################################---..####.....#',
       '####################.....###################################KK###################################################..............#',
       '##################.............##..............##..............................##..............................##..............#',
       '##################..--......................................--.................##..............................##---...........#',
