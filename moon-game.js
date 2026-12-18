@@ -951,12 +951,14 @@
         return ph.OPEN_PATH ? openPath(a, b) : true;
       }
       // with OPEN_PATH (the Lost City, where thick walls and floors are common): a jump or a fall needs one open column between the
-      // two places to go up or down in, and open rows to get to it and away from it (so you can not fall through a solid block)
+      // two places to go up or down in, and open rows to get to it and away from it (so you can not fall through a solid block,
+      // or down through a one-way platform)
       function openPath(a, b) {
         var rt = Math.min(a.r, b.r), rb = Math.max(a.r, b.r), lo = Math.min(a.c, b.c), hi = Math.max(a.c, b.c), cc, r, c, ok;
         for (cc = lo; cc <= hi; cc++) {
           ok = true;
           for (r = rt; r <= rb && ok; r++) if (solid(cc, r)) ok = false;
+          for (r = a.r + 1; r <= b.r && ok; r++) if (k(cc, r) === T.ONEWAY) ok = false;   // you can jump up through a one-way platform, never fall down through one
           for (c = Math.min(a.c, cc); c <= Math.max(a.c, cc) && ok; c++) if (solid(c, a.r)) ok = false;
           for (c = Math.min(b.c, cc); c <= Math.max(b.c, cc) && ok; c++) if (solid(c, b.r)) ok = false;
           if (ok) return true;

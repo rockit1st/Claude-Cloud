@@ -99,7 +99,14 @@
   function startGate(user) {
     setGate('checking');
     var p = (window.TeacherRole && firebase.firestore) ? window.TeacherRole.check(firebase.firestore(), user) : Promise.resolve({ isTeacher: false });
-    p.then(function (r) { if (r && r.isTeacher) openApp(true); else checkMars(); }, checkMars);
+    p.then(function (r) { if (r && r.isTeacher) openApp(true); else checkPass(); }, checkPass);
+  }
+  // a student with a teacher's "All games" pass (game-milestones.js passFor) skips Mars Mission and the milestone, and still
+  // earns Tech Bucks (the zones themselves still open in order: each needs the tool from the one before)
+  function checkPass() {
+    var GM = window.GameMilestones;
+    if (!GM || !GM.passFor) { checkMars(); return; }
+    GM.passFor(U.uid).then(function (on) { if (on) { U.pass = true; openApp(false); } else checkMars(); });
   }
   function checkMars() {
     var t = setTimeout(function () { if (!U.opened && U.gate === 'checking') setGate('error'); }, 15000);
@@ -143,7 +150,7 @@
     U.muted = U.store.getMute();
     applyMuteUi();
     show($('gate'), false);
-    show($('preview-note'), U.preview);
+    show($('preview-note'), U.preview); show($('pass-note'), !!U.pass && !U.preview);
     renderer = MR.create(canvas, { reduced: reduced });
     icons = safe(function () { return MR.toolIcons(2); }) || {};
     loadAvatar();

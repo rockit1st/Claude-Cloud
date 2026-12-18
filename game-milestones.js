@@ -57,6 +57,21 @@
     return root.TechBucks.subscribe(function (st) { cb({ n: fromState(st), failed: !!(st && st.failed), st: st }); });
   }
 
+  // A teacher's "All games" pass: game_passes/{uid}, switched on for a student on the Classes page. While it is there, every
+  // level of Moon Mission, Mars Mission and the Lost City is open for that student (no milestones, no "finish the one before"),
+  // and the server still times each level and pays its Tech Bucks once (firestore.rules: hasGamePass). Resolves true or false;
+  // false on any failure or after 8 seconds, so a game never waits on it for long.
+  function passFor(uid) {
+    return new Promise(function (resolve) {
+      var t = setTimeout(function () { resolve(false); }, 8000);
+      function done(v) { clearTimeout(t); resolve(!!v); }
+      try {
+        if (!uid || typeof firebase === 'undefined' || !firebase.firestore) { done(false); return; }
+        firebase.firestore().collection('game_passes').doc(uid).get().then(function (snap) { done(snap && snap.exists); }, function () { done(false); });
+      } catch (e) { done(false); }
+    });
+  }
+
   // The milestones in order, for the Tech Bucks page: [{ need, text }] e.g. { need: 125, text: 'Moon Mission levels 6 to 10' }.
   function list() {
     var out = [];
@@ -75,7 +90,7 @@
   }
 
   var api = { list: list, NEED: NEED, NAME: NAME, isGameKey: isGameKey, schoolwork: schoolwork, fromState: fromState, hasKey: hasKey,
-              need: need, meets: meets, lockText: lockText, watch: watch };
+              need: need, meets: meets, lockText: lockText, watch: watch, passFor: passFor };
   root.GameMilestones = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
