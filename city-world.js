@@ -81,7 +81,20 @@
       '#.......*.....^^^.....b...C.........b.......^^....*............HH.##########......###################...*.....*.....*......G...#',
       '################################################################################################################################'
     ],
-    crates: [['mars-life', 'mfg-prod-prototype'], ['mfg-safe-glasses', 'mfg-safe-4ft'], ['mars-cold', 'mfg-proc-forming'], ['mars-life', 'mfg-proc-primary'], ['mars-perseverance', 'mfg-proc-paint'], ['mfg-proc-conditioning', 'mars-water'], ['mfg-mat-steel', 'mars-canyon'], ['mfg-mat-raw', 'mars-red'], ['mfg-prod-line', 'mfg-prod-continuous'], ['mars-devils', 'mfg-mat-ore'], ['mars-fourth', 'mfg-prod-why-proto'], ['mars-ice', 'mfg-proc-separating'], ['mfg-proc-combining', 'mfg-safe-hurt']],
+    // fact crates, left to right (city-facts.js): each zone teaches the process of its tool
+    crates: [['city-form-bend', 'city-form-hoop'],          // Core Shaft (zone 5, forming)
+             ['city-secondary', 'city-kiln'],               // Guard Post (zone 1)
+             ['city-cond-steel', 'city-cond-rubber'],       // Ice Hall (zone 4, conditioning)
+             ['city-primary', 'city-thread'],               // City Gate (zone 1)
+             ['city-form-roll', 'city-form-same'],          // Core Hall (zone 5, forming)
+             ['city-sep-drill', 'city-sep-away'],           // Deep Cave (zone 2, separating)
+             ['city-comb-weld', 'city-comb-glue'],          // Factory Gate (zone 3, combining)
+             ['city-four', 'city-tools'],                   // Market Street (zone 1)
+             ['city-comb-screws', 'city-comb-paint'],       // Assembly Line (zone 3, combining)
+             ['city-sep-saw', 'city-sep-base'],             // Glow Cave (zone 2, separating)
+             ['city-builders', 'city-form-or-cond'],        // The Builders' Hall (zone 5, forming)
+             ['city-sep-crystal', 'city-sep-safe'],         // Crystal Shaft (zone 2, separating)
+             ['city-comb-bridge', 'city-comb-or-form']],    // Furnace Room (zone 3, combining)
     tools: [
       { x: 104, y: 16, tool: 'jets' },
       { x: 50, y: 34, tool: 'drill' },

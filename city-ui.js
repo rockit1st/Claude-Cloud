@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var MG = window.MoonGame, MR = window.MoonRender, WORLD = window.CITY_WORLD, TOPICS = window.CITY_TOPICS || window.MARS_TOPICS || [];
-  var Q = MG.createQuestions(window.CITY_FACTS || window.MARS_FACTS || []);   // the fact bank: easy to swap (CITY_FACTS, once there is one)
+  var Q = MG.createQuestions(window.CITY_FACTS || window.MARS_FACTS || []);   // the fact bank: city-facts.js (Manufacturing processes)
   var DT = MG.DT, VW = MG.VIEW_W, VH = MG.VIEW_H, TILE = MG.TILE;
   var $ = function (id) { return document.getElementById(id); };
   function show(el, on) { el.hidden = !on; }
