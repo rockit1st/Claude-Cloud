@@ -595,7 +595,7 @@
     var lastT = 0;
     R.draw = function (sim, cam, clock) {
       ensure();
-      var dt = Math.min(0.1, Math.max(0, clock - lastT)); lastT = clock;
+      var dt = Math.min(0.1, Math.max(0, clock - lastT)); lastT = clock; R.clock = clock;
       var k = canvas.width / VW;
       var sx = 0, sy = 0;
       if (shakeT > 0) { shakeT -= dt; sx = (Math.random() - 0.5) * 6; sy = (Math.random() - 0.5) * 6; }
@@ -725,6 +725,13 @@
         ctx.globalAlpha = 0.35 + 0.35 * pulse; ctx.drawImage(tiles.toolGlow, it.x - 28, it.y - 34, 56, 56); ctx.globalAlpha = 1;
         ctx.drawImage(tiles.booster, it.x - 16, it.y - 22 + bob, TILE, TILE);
       }
+      // the Star Vault's stars (the Keeper bonus level): three gold stars; together they make the Star Sword
+      if (sim.stars) for (i = 0; i < sim.stars.length; i++) {
+        it = sim.stars[i];
+        if (it.taken || it.x < cx - 40 || it.x > cx + VW + 40) continue;
+        ctx.globalAlpha = 0.3 + 0.4 * pulse; ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(it.x, it.y + bob, 20, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+        starPath(it.x, it.y + bob, 13, 6, R.reduced ? 0 : clock * 0.8); ctx.fillStyle = '#facc15'; ctx.fill(); ctx.strokeStyle = '#a16207'; ctx.lineWidth = 2; ctx.stroke();
+      }
       // enemies
       for (i = 0; i < sim.enemies.length; i++) {
         var e = sim.enemies[i];
@@ -745,6 +752,7 @@
         if (gd.x < cx - 80 || gd.x > cx + VW + 80) continue;
         drawGuardian(gd);
       }
+      if (sim.boss) drawKeeper(sim.boss, sim);
       // the pet, then the astronaut
       var p = sim.p;
       if (petSprite && R.pet) {
@@ -769,6 +777,7 @@
         }
         ctx.drawImage(fr, -FW / 2, -FH, FW, FH);
         ctx.restore();
+        if (sim.tools && sim.tools.sword) drawSword(p, sim.swing / sim.phys.SWORD_TIME);
         if (sim.carrying) ctx.drawImage(tiles.sample, p.x + p.w / 2 - 11, p.y - 22 + (R.reduced ? 0 : Math.sin(R.stride * 2) * 0.6), 22, 18);   // the heavy case, held over the head
       }
       // particles
@@ -797,8 +806,114 @@
         }
         ctx.stroke();
       }
+      if (sim.boss && sim.boss.state !== 'sleep') drawKeeperBar(sim.boss);
       if (flashT > 0) { flashT -= dt; ctx.globalAlpha = Math.min(0.5, flashT * 2); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
     };
+    function starPath(x, y, ro, ri, a) {
+      ctx.beginPath();
+      for (var k2 = 0; k2 < 10; k2++) { var rr = k2 % 2 ? ri : ro, an = a - Math.PI / 2 + k2 * Math.PI / 5; ctx.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); }
+      ctx.closePath();
+    }
+    // The Star Sword, in the astronaut's hand. sw: 1 just swung .. 0 resting. A swing sweeps it down in front, with a gold arc.
+    function drawSword(p, sw) {
+      var dir = p.facing < 0 ? -1 : 1, hx = p.x + p.w / 2 + dir * 8, hy = p.y + p.h - 14;
+      var ang = sw > 0 ? (-1.9 + (1 - sw) * 2.6) : -0.9;      // up and back, then down in front
+      ctx.save(); ctx.translate(hx, hy); ctx.scale(dir, 1); ctx.rotate(ang);
+      ctx.fillStyle = '#e5e7eb'; ctx.fillRect(4, -2.5, 24, 5);                 // blade
+      ctx.fillStyle = '#fde047'; ctx.fillRect(4, -1, 24, 2);
+      ctx.beginPath(); ctx.moveTo(28, -2.5); ctx.lineTo(34, 0); ctx.lineTo(28, 2.5); ctx.fillStyle = '#e5e7eb'; ctx.fill();
+      ctx.fillStyle = '#a16207'; ctx.fillRect(1, -6, 4, 12); ctx.fillStyle = '#7c2d12'; ctx.fillRect(-5, -2, 7, 4);   // guard and grip
+      starPath(-6, 0, 4, 2, 0); ctx.fillStyle = '#facc15'; ctx.fill();
+      ctx.restore();
+      if (sw > 0.15) {
+        ctx.save(); ctx.globalAlpha = 0.55 * sw; ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(hx, hy, 32, dir > 0 ? -1.4 : Math.PI - 1.0, dir > 0 ? 1.0 : Math.PI + 1.4); ctx.stroke(); ctx.restore();
+      }
+    }
+    // The Keeper (from a student's drawing): a big square head with two tall eyes and a wide smile, a neck, a wide body,
+    // two arms with claws, and ten legs. 112 x 150. Its weak spots glow in the colour of the tool that fixes them.
+    var SPOT_COL = { drill: '#fb923c', welder: '#facc15', heat: '#67e8f9', shaper: '#c084fc' };
+    function drawKeeper(b, sim) {
+      var t = R.reduced ? 0 : b.anim, x = b.x, y = b.y, w = b.w, h = b.h, ph = sim.phys, pulse = R.reduced ? 0.4 : 0.35 + 0.3 * (0.5 + 0.5 * Math.sin(R.clock * 2.6));
+      var asleep = b.state === 'sleep', down = b.state === 'down', core = b.round >= b.cfg.rounds.length;
+      var walk = b.state === 'walk' && !R.reduced, lift = b.state === 'stomp' && b.t < ph.KEEPER_WINDUP ? Math.min(1, b.t / ph.KEEPER_WINDUP) * 10 : 0;
+      ctx.save();
+      if (down) { ctx.translate(x + w / 2, y + h); ctx.rotate(Math.min(1, b.t * 1.5) * 0.18); ctx.translate(-(x + w / 2), -(y + h)); }
+      var metal = asleep || down ? '#3b3f4a' : '#64748b', dark = asleep || down ? '#262a33' : '#334155', trim = asleep || down ? '#4b5563' : '#94a3b8';
+      var bodyY = y + 70 - lift, legTop = y + 112 - lift;
+      // ten legs: five pairs, thin, bent at the knee
+      ctx.strokeStyle = dark; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      for (var L = 0; L < 10; L++) {
+        var lx = x + 8 + L * 10.6, ph2 = walk ? Math.sin(t * 9 + L * 1.3) * 4 : 0, kx = lx + (L < 5 ? -5 : 5);
+        ctx.beginPath(); ctx.moveTo(lx, legTop); ctx.lineTo(kx, legTop + 16 - Math.max(0, ph2)); ctx.lineTo(lx + (L < 5 ? -2 : 2), y + h - Math.max(0, ph2)); ctx.stroke();
+      }
+      ctx.fillStyle = trim; for (L = 0; L < 10; L++) ctx.fillRect(x + 4 + L * 10.6 + (L < 5 ? -5 : 5), legTop + 12, 7, 7);   // knee joints
+      // body
+      ctx.fillStyle = metal; ctx.fillRect(x, bodyY, w, 44);
+      ctx.fillStyle = dark; ctx.fillRect(x, bodyY + 38, w, 6); ctx.fillRect(x + 10, bodyY + 8, w - 20, 3);
+      // its core: dark until the last part, then open and glowing
+      var cg = core && !down ? 0.6 + 0.4 * Math.sin(t * 6) : 0.15;
+      ctx.fillStyle = '#111827'; ctx.beginPath(); ctx.arc(x + w / 2, bodyY + 24, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = cg; ctx.fillStyle = '#f43f5e'; ctx.beginPath(); ctx.arc(x + w / 2, bodyY + 24, 8, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+      // arms with claws, out to the sides
+      var sway = walk ? Math.sin(t * 4.5) * 3 : 0;
+      [-1, 1].forEach(function (sd) {
+        var ax = sd < 0 ? x - 14 : x + w + 2, ay = bodyY + 4 + (sd < 0 ? sway : -sway);
+        ctx.fillStyle = metal; ctx.fillRect(sd < 0 ? x - 8 : x + w, bodyY + 6, 8, 8); ctx.fillRect(ax, ay, 12, 40);
+        ctx.strokeStyle = trim; ctx.lineWidth = 3;                  // the claw: two hooks
+        ctx.beginPath(); ctx.moveTo(ax + 2, ay + 40); ctx.quadraticCurveTo(ax - 4, ay + 50, ax + 4, ay + 56); ctx.moveTo(ax + 10, ay + 40); ctx.quadraticCurveTo(ax + 16, ay + 50, ax + 8, ay + 56); ctx.stroke();
+      });
+      // neck (wider at the bottom) and the big square head
+      ctx.fillStyle = dark; ctx.beginPath(); ctx.moveTo(x + 40, y + 56 - lift); ctx.lineTo(x + 72, y + 56 - lift); ctx.lineTo(x + 80, bodyY); ctx.lineTo(x + 32, bodyY); ctx.closePath(); ctx.fill();
+      var hx0 = x + 22, hy0 = y + 2 - lift;
+      ctx.fillStyle = metal; ctx.fillRect(hx0, hy0, 68, 56); ctx.strokeStyle = trim; ctx.lineWidth = 2; ctx.strokeRect(hx0 + 1, hy0 + 1, 66, 54);
+      var eye = down ? '#1f2937' : asleep ? '#1f2937' : (b.flash > 0 ? '#ffffff' : (b.state === 'stomp' ? '#ef4444' : '#22d3ee'));
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(hx0 + 12, hy0 + 8, 16, 22); ctx.fillRect(hx0 + 40, hy0 + 8, 16, 22);
+      if (!asleep && !down) { ctx.fillStyle = eye; ctx.fillRect(hx0 + 14, hy0 + 10, 12, 18); ctx.fillRect(hx0 + 42, hy0 + 10, 12, 18); }
+      if (down) { ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2; [12, 40].forEach(function (ex) { ctx.beginPath(); ctx.moveTo(hx0 + ex + 2, hy0 + 10); ctx.lineTo(hx0 + ex + 14, hy0 + 28); ctx.moveTo(hx0 + ex + 14, hy0 + 10); ctx.lineTo(hx0 + ex + 2, hy0 + 28); ctx.stroke(); }); }
+      ctx.strokeStyle = asleep || down ? '#6b7280' : '#e2e8f0'; ctx.lineWidth = 3;   // the wide smile
+      ctx.beginPath(); ctx.moveTo(hx0 + 10, hy0 + 38); ctx.quadraticCurveTo(hx0 + 34, hy0 + (down ? 40 : 54), hx0 + 58, hy0 + 38); ctx.stroke();
+      // its weak spots this round
+      for (var si = 0; si < b.spots.length; si++) {
+        var sp = b.spots[si]; if (sp.fixed) continue;
+        var tool = b.cfg.rounds[b.round].tool, col = SPOT_COL[tool], sx = x + sp.dx, sy = y + sp.dy - (sp.dy < 100 ? lift : 0);
+        ctx.globalAlpha = 0.35 + 0.35 * pulse; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(sx, sy, 13, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+        ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath();
+        if (tool === 'drill') { ctx.moveTo(sx - 7, sy - 6); ctx.lineTo(sx - 1, sy); ctx.lineTo(sx - 4, sy + 6); ctx.moveTo(sx - 1, sy); ctx.lineTo(sx + 7, sy - 3); }   // cracks
+        else if (tool === 'welder') { ctx.moveTo(sx - 8, sy); ctx.lineTo(sx - 2, sy); ctx.moveTo(sx + 2, sy + 1); ctx.lineTo(sx + 8, sy + 1); }               // a cut cable
+        else if (tool === 'heat') { ctx.rect(sx - 6, sy - 6, 12, 12); }                                                                             // an ice block
+        else { ctx.moveTo(sx - 8, sy - 2); ctx.lineTo(sx - 2, sy + 4); ctx.lineTo(sx + 2, sy - 3); ctx.lineTo(sx + 8, sy + 2); }                      // a dent
+        ctx.stroke();
+      }
+      ctx.restore();
+      // its stomp waves
+      for (var wi = 0; wi < b.shocks.length; wi++) {
+        var wv = b.shocks[wi];
+        ctx.fillStyle = '#f97316'; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.moveTo(wv.x, wv.y + wv.h); ctx.lineTo(wv.x + wv.w / 2, wv.y); ctx.lineTo(wv.x + wv.w, wv.y + wv.h); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.moveTo(wv.x + 5, wv.y + wv.h); ctx.lineTo(wv.x + wv.w / 2, wv.y + 6); ctx.lineTo(wv.x + wv.w - 5, wv.y + wv.h); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+      }
+      // asleep: Zzz; it hit you: "hehe ez"
+      ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'center';
+      if (asleep) { ctx.fillStyle = '#cbd5e1'; ctx.globalAlpha = 0.6 + 0.4 * pulse; ctx.fillText('Z z z', x + w / 2 + 30, y - 6 - (R.reduced ? 0 : (R.clock * 6) % 8)); ctx.globalAlpha = 1; }
+      if (b.taunt > 0 && !down) {
+        var bx = x + w / 2, by = y - 26;
+        ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.rect(bx - 34, by - 14, 68, 22); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(bx - 6, by + 8); ctx.lineTo(bx, by + 18); ctx.lineTo(bx + 6, by + 8); ctx.fill();
+        ctx.fillStyle = '#0f172a'; ctx.fillText('hehe ez', bx, by + 2);
+      }
+      ctx.textAlign = 'left';
+    }
+    // its health bar, at the top of the screen
+    function drawKeeperBar(b) {
+      var bw = 220, bx = (VW - bw) / 2, by = 52, f = Math.max(0, b.hp / b.maxHp);   // below the message box
+      ctx.fillStyle = 'rgba(15,23,42,0.8)'; ctx.fillRect(bx - 4, by - 14, bw + 8, 28);
+      ctx.font = 'bold 10px system-ui, sans-serif'; ctx.fillStyle = '#fca5a5'; ctx.textAlign = 'left'; ctx.fillText('THE KEEPER', bx, by - 3);
+      ctx.textAlign = 'right'; ctx.fillStyle = '#e2e8f0'; ctx.fillText(Math.ceil(b.hp) + ' / ' + b.maxHp, bx + bw, by - 3); ctx.textAlign = 'left';
+      ctx.fillStyle = '#334155'; ctx.fillRect(bx, by + 1, bw, 8);
+      ctx.fillStyle = f > 0.2 ? '#ef4444' : '#f97316'; ctx.fillRect(bx, by + 1, bw * f, 8);
+      ctx.fillStyle = 'rgba(15,23,42,0.6)'; for (var q = 1; q < 5; q++) ctx.fillRect(bx + bw * q / 5 - 1, by + 1, 2, 8);   // the 5 parts of the fight
+    }
     // A guardian: 52 x 56. Legs, a wide body with a carved glyph, a head with one big eye. g.state: 'on' | 'falling' | 'off'.
     function drawGuardian(g) {
       var on = g.state !== 'off', t = R.reduced ? 0 : g.t, step = on && g.state === 'on' ? Math.sin(t * 7) * 3 : 0;

@@ -202,6 +202,8 @@
     .banner { background: linear-gradient(135deg, #03060c 0%, #0f2030 55%, #061018 100%); border-bottom-color: rgba(127,247,224,0.45); }
     .banner::after { background: linear-gradient(90deg, transparent, #7ff7e0, transparent); box-shadow: 0 0 20px #7ff7e0; }
     .banner-title { color: #7ff7e0; text-shadow: 0 0 20px rgba(127,247,224,0.5); }
+    .start-card.bonus-card { margin-top: 14px; border-color: rgba(250,204,21,0.6); background: linear-gradient(160deg, rgba(250,204,21,0.10), rgba(244,63,94,0.08)); }
+    .ending .credit { font-size: 0.9rem; opacity: 0.8; }
     .start-card { background: linear-gradient(160deg, rgba(127,247,224,0.08), rgba(180,79,255,0.08)); border: 2px solid rgba(127,247,224,0.45); border-radius: 20px; padding: 18px 18px 20px; }
     .story { font-size: 1.12rem; line-height: 1.55; }
     .tools { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
@@ -319,6 +321,12 @@
         <button class="btn" id="btn-play" type="button">▶ Start</button>
         <button class="btn alt" id="btn-new" type="button" hidden>↺ New game</button>
       </div>
+    </div>
+    <div class="start-card bonus-card" id="bonus-card" hidden>
+      <h2 class="section-label">⚔️ Bonus level: The Keeper</h2>
+      <p class="story">The Builders left a giant robot to guard their star map. Find <b>3 stars</b> to make the <b>Star Sword</b>.
+        Then beat the Keeper with your sword and your five tools.</p>
+      <div class="menu-row"><button class="btn" id="btn-bonus" type="button">⚔️ Play the bonus level</button></div>
     </div>
     <div class="menu-row">
       <button class="btn alt" id="btn-log" type="button">📒 My Mission Log</button>
@@ -442,7 +450,21 @@
     <p>On the last wall is a map of the stars. One star has a circle around it. Is that where they went?</p>
     <table class="stats"><tbody id="end-rows"></tbody></table>
     <p class="tbc">To be continued...</p>
-    <div class="btns"><button class="btn" id="end-menu" type="button">☰ Back to the start</button></div>
+    <div class="btns"><button class="btn" id="end-bonus" type="button">⚔️ Bonus level: The Keeper</button> <button class="btn alt" id="end-menu" type="button">☰ Back to the start</button></div>
+  </div>
+</div>
+
+<!-- the bonus level's ending: the Keeper is beaten -->
+<div class="ov" id="ov-bend" hidden>
+  <div class="card wide ending" role="dialog" aria-modal="true" aria-labelledby="bend-h">
+    <div class="glyphs" aria-hidden="true">★ ★ ★</div>
+    <h2 id="bend-h">You beat the Keeper!</h2>
+    <p>The Keeper sits down and its eyes go dark. Behind it, the star map lights up. The circled star is blinking.</p>
+    <p>The Builders left a message: "Follow the stars."</p>
+    <table class="stats"><tbody id="bend-rows"></tbody></table>
+    <p class="tbc">Mission 3 is coming soon...</p>
+    <p class="credit">The Keeper and the Star Sword were designed by a student in this class.</p>
+    <div class="btns"><button class="btn" id="bend-menu" type="button">☰ Back to the start</button></div>
   </div>
 </div>
 
@@ -464,6 +486,7 @@
 <script src="game-milestones.js"></script>
 <script src="city-facts.js"></script>
 <script src="city-world.js"></script>
+<script src="city-keeper.js"></script>
 <script src="moon-game.js"></script>
 <script src="moon-render.js"></script>
 <script src="city-ui.js"></script>

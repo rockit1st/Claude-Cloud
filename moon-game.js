@@ -49,6 +49,14 @@
     KNOCK_X: 150, KNOCK_Y: 230,// the bump when an enemy hits you from the side
     INVULN: 1.3,               // seconds you cannot be hurt again
     GUARD_W: 52, GUARD_H: 56, GUARD_SPEED: 60, GUARD_HURT: 25, PTS_GUARD: 500,   // the Lost City guardians
+    // the Keeper (the Lost City's bonus fight): its size, how close you must be to a weak spot to fix it, what a touch and a
+    // stomp wave cost, how long it stomps (wind-up, then a rest you can use), the wave's size, and the points
+    KEEPER_W: 112, KEEPER_H: 150, KEEPER_REACH: 46, KEEPER_HURT: 15, SHOCK_HURT: 15, KEEPER_WINDUP: 0.6, KEEPER_REST: 1.4,
+    SHOCK_W: 22, SHOCK_H: 16, KEEPER_FLINCH: 0.7, KEEPER_WAKE: 2.2, KEEPER_BETWEEN: 1.6, KEEPER_DOWN: 3.2, PTS_KEEPER_SPOT: 200, PTS_KEEPER: 2000,
+    // its health (a student's design: the boss has 1000, each sword swing does 10, its attacks do 15). Each round is 200 of it:
+    // the round's weak spots take 150, and the sword can chip only 50 more, so the right tool is always needed. The last 200
+    // (its open core) is the sword's alone. TAUNT: how long its "hehe ez" bubble shows after it hits you.
+    KEEPER_HP: 1000, KEEPER_ROUND_HP: 200, SWORD_HIT: 10, SWORD_CHIP: 50, SWORD_REACH: 40, SWORD_TIME: 0.3, TAUNT: 1.6, PTS_STAR: 300,
     PLAYER_W: 20, PLAYER_H: 28,
     OXY_MAX: 100,
     OXY_DRAIN: 1.5,            // oxygen lost every second (a full tank lasts about a minute); a level can set its own (oxyDrain)
@@ -102,13 +110,13 @@
   var TOOL_NAME = { jets: 'Jump Jets', drill: 'Rock Drill', welder: 'Welder', heat: 'Heat Beam', shaper: 'Shaper' };
   var TOOL_VERB = { drill: 'Drill the rock', welder: 'Weld the bridge', heat: 'Melt the ice', shaper: 'Bend the metal' };
   var PAD_BODY = {}; PAD_BODY[T.PADM] = 'moon'; PAD_BODY[T.PADA] = 'mars'; PAD_BODY[T.PADE] = 'earth';
-  var OTHER_CHARS = '.PG*obdrkxRMU';             // spawn, goal, rock, canister, bot, devil, rock roller, sample case, cargo crate, rover, guardian, booster pack (they become things, not tiles)
+  var OTHER_CHARS = '.PG*obdrkxRMUY';            // spawn, goal, rock, canister, bot, devil, rock roller, sample case, cargo crate, rover, guardian, booster pack, star (they become things, not tiles)
   var EPS = 0.001;
   var MAXSTEP = 12;                              // the most a box moves in one go (stops fast things passing through walls)
 
   function parseLevel(level) {
     var rows = level.map, h = rows.length, w = h ? rows[0].length : 0;
-    var p = { w: w, h: h, grid: new Uint8Array(w * h), rocks: [], canisters: [], bots: [], devils: [], rollers: [], cargo: [], cases: [], rovers: [], boosters: [], plates: [], doorCells: [], bins: [], consoles: [], crates: [], flags: [], guardians: [], spawn: null, goal: null, springs: 0 };
+    var p = { w: w, h: h, grid: new Uint8Array(w * h), rocks: [], canisters: [], bots: [], devils: [], rollers: [], cargo: [], cases: [], rovers: [], boosters: [], plates: [], doorCells: [], bins: [], consoles: [], crates: [], flags: [], guardians: [], stars: [], spawn: null, goal: null, springs: 0 };
     for (var r = 0; r < h; r++) {
       for (var c = 0; c < w; c++) {
         var ch = rows[r].charAt(c), k = CHAR_TILE[ch] || 0;
@@ -123,6 +131,7 @@
         else if (ch === 'R') p.rovers.push({ c: c, r: r });
         else if (ch === 'M') p.guardians.push({ c: c, r: r });
         else if (ch === 'U') p.boosters.push({ c: c, r: r });
+        else if (ch === 'Y') p.stars.push({ c: c, r: r });
         else if (ch === 'w' || ch === 'W') p.plates.push({ c: c, r: r, need: ch === 'W' ? 'earth' : 'mars' });
         else if (ch === 'D') p.doorCells.push({ c: c, r: r });
         else if (ch === 'B') p.bins.push({ c: c, r: r });
@@ -177,7 +186,8 @@
       oxyDrain: typeof level.oxyDrain === 'number' && level.oxyDrain >= 0 ? level.oxyDrain : phys.OXY_DRAIN,   // 0: no drain (the Lost City: only hits cost energy)
       rocks: [], canisters: [], crates: pl.crates, flags: pl.flags.map(function (f) { return { c: f.c, r: f.r, on: false }; }),
       rocksTotal: pl.rocks.length, rocksGot: 0, factsFound: 0, factsRight: 0, cratesTotal: pl.crates.length,
-      enemies: [], movers: [], pending: null, result: null, falls: 0, respawns: 0, guardians: [],
+      enemies: [], movers: [], pending: null, result: null, falls: 0, respawns: 0, guardians: [], swing: 0,
+      stars: pl.stars.map(function (x) { return { x: x.c * TILE + TILE / 2, y: x.r * TILE + TILE / 2, taken: false }; }), starsGot: 0,
       goalRect: null, checkpoint: null, p: null
     };
     pl.rocks.forEach(function (x) { sim.rocks.push({ x: x.c * TILE + TILE / 2, y: x.r * TILE + TILE / 2, taken: false }); });
@@ -215,6 +225,7 @@
       var x = gd.c * TILE + (2 * TILE - phys.GUARD_W) / 2;
       sim.guardians.push({ x: x, y: (gd.r + 1) * TILE - phys.GUARD_H, w: phys.GUARD_W, h: phys.GUARD_H, vy: 0, dir: -1, state: 'on', floor: pl.grid[(gd.r + 1) * W + gd.c], fell: 0, t: gd.c });
     });
+    sim.boss = level.boss ? makeKeeper(sim, level.boss, phys) : null;
     if (!pl.spawn) throw new Error('level has no start (P)');
     sim.spawnPos = { x: pl.spawn.c * TILE + (TILE - phys.PLAYER_W) / 2, y: (pl.spawn.r + 1) * TILE - phys.PLAYER_H };
     sim.checkpoint = { x: sim.spawnPos.x, y: sim.spawnPos.y };
@@ -295,6 +306,7 @@
     p.invuln = ph.INVULN; p.buffer = 0; p.coyote = 0;
     if (sim.inRover) { p.x = sim.checkpoint.x + (ph.PLAYER_W - ph.ROVER_W) / 2; p.y = sim.checkpoint.y + ph.PLAYER_H - ph.ROVER_H; }   // the rover comes back with you
     if (why === 'oxygen') sim.oxygen = ph.OXY_RESPAWN;
+    if (sim.boss && sim.boss.state !== 'down' && sim.boss.state !== 'between' && sim.boss.state !== 'sleep') startKeeperRound(sim, sim.boss, true);   // the Keeper: that round starts again
     sim.respawns++;
     ev(sim, 'respawn', { why: why });
   }
@@ -380,6 +392,126 @@
     }
   }
 
+  // ── The Keeper (the Lost City's bonus fight) ──
+  // A big old robot the Builders left to guard their star map. It is broken, so it attacks. Each round needs one tool on its
+  // glowing weak spots (round.tool, round.spots); fix them all and you get a question (round.q), then the next round.
+  // level.boss = { x, minX, maxX (squares: where it starts, and how far it walks), floor (the row its feet stand on, from the top
+  // of that row), rounds: [{ tool, spots: [[dx, dy], ...] (pixels from its top-left), speed, every (seconds between stomps),
+  // shock (wave speed), smash: [[c, r], ...] (squares it breaks when the round starts), q (a fact id) }] }.
+  // state: 'wake' -> 'walk' <-> 'stomp' (wind-up, then the wave, then a rest) / 'flinch' -> 'between' (the question) -> ... -> 'down'.
+  var KEEPER_VERB = { drill: 'Drill off the cracked armor', welder: 'Weld the cable', heat: 'Melt the ice', shaper: 'Bend the hatch straight' };
+  function makeKeeper(sim, cfg, ph) {
+    var b = { cfg: cfg, w: ph.KEEPER_W, h: ph.KEEPER_H, x: cfg.x * TILE, y: cfg.floor * TILE - ph.KEEPER_H, minX: cfg.minX * TILE, maxX: cfg.maxX * TILE - ph.KEEPER_W,
+              dir: -1, round: 0, spots: [], shocks: [], state: 'sleep', t: 0, stompT: 0, anim: 0, fixed: 0, total: 0,
+              hp: ph.KEEPER_HP, maxHp: ph.KEEPER_HP, roundHp: ph.KEEPER_HP, chipped: 0, taunt: 0, flash: 0 };
+    cfg.rounds.forEach(function (r) { b.total += r.spots.length; });
+    startKeeperRound(sim, b, false, true);
+    b.state = 'sleep';                                          // it sleeps until you come into its hall (cfg.wakeX)
+    return b;
+  }
+  function keeperLine(b, ph) { return b.maxHp - ph.KEEPER_ROUND_HP * (b.round + 1); }   // the health this round ends at (0 for the core)
+  function startKeeperRound(sim, b, again, quiet) {
+    var ph = sim.phys;
+    if (again) b.hp = b.roundHp; else b.roundHp = b.hp;        // falling down starts the round over, at the health it started with
+    b.chipped = 0; b.shocks = []; b.x = b.cfg.x * TILE; b.dir = -1; b.t = 0;
+    if (b.round >= b.cfg.rounds.length) {                       // the last part: its core is open, and only the Star Sword hurts it now
+      b.spots = []; b.state = 'walk'; b.stompT = b.cfg.core.every;
+      if (!quiet) ev(sim, 'keeper-core', { again: !!again });
+      return;
+    }
+    var r = b.cfg.rounds[b.round];
+    b.spots = r.spots.map(function (s) { return { dx: s[0], dy: s[1], fixed: false }; });
+    b.stompT = r.every; b.state = 'walk';
+    if (quiet) return;
+    (r.smash || []).forEach(function (q) { var i = q[1] * sim.w + q[0]; if (sim.grid[i] === T.ONEWAY || sim.grid[i] === T.BROKEN) sim.grid[i] = T.BROKEN; });
+    if (r.smash && r.smash.length) ev(sim, 'keeper-smash', { x: b.x + b.w / 2, y: b.y, again: !!again });
+    ev(sim, 'keeper-round', { n: b.round + 1, tool: r.tool, again: !!again });
+  }
+  function keeperSpotNear(sim) {
+    var b = sim.boss, p = sim.p, ph = sim.phys;
+    if (!b || (b.state !== 'walk' && b.state !== 'stomp' && b.state !== 'flinch') || !b.spots.length) return null;
+    var cx = p.x + p.w / 2, cy = p.y + p.h / 2, best = null, bd = ph.KEEPER_REACH;
+    for (var i = 0; i < b.spots.length; i++) {
+      var s = b.spots[i]; if (s.fixed) continue;
+      var d = Math.hypot(b.x + s.dx - cx, b.y + s.dy - cy);
+      if (d <= bd) { bd = d; best = s; }
+    }
+    return best;
+  }
+  function fixKeeperSpot(sim, s) {
+    var b = sim.boss, ph = sim.phys, r = b.cfg.rounds[b.round];
+    if (!s || s.fixed) return;
+    s.fixed = true; b.fixed++; sim.score += ph.PTS_KEEPER_SPOT; b.flash = 0.3;
+    var left0 = b.spots.filter(function (q) { return !q.fixed; }).length, line = keeperLine(b, ph);
+    b.hp = left0 ? Math.max(line, b.hp - Math.round((ph.KEEPER_ROUND_HP - ph.SWORD_CHIP) / r.spots.length)) : line;
+    ev(sim, 'keeper-fix', { tool: r.tool, x: b.x + s.dx, y: b.y + s.dy, left: b.spots.filter(function (q) { return !q.fixed; }).length });
+    if (b.spots.every(function (q) { return q.fixed; })) {       // the round is done: a question, then the next round (or the end)
+      b.state = 'between'; b.t = 0; b.shocks = [];
+      ev(sim, 'keeper-cleared', { n: b.round + 1, last: b.round === b.cfg.rounds.length - 1 });
+      if (r.q) { sim.pending = r.q; sim.mode = 'question'; }
+    } else { b.state = 'flinch'; b.t = 0; }
+  }
+  // The Star Sword (from the Star Vault's 3 stars): a swing hits what is just in front of you. On the Keeper it does SWORD_HIT,
+  // but its armor lets only SWORD_CHIP through in each round: then you hear a clang and need the round's tool. Its open core
+  // (after round 4) takes every hit.
+  function swingSword(sim) {
+    var p = sim.p, ph = sim.phys, b = sim.boss;
+    if (sim.swing > 0) return;
+    sim.swing = ph.SWORD_TIME;
+    var hx = p.facing < 0 ? p.x - ph.SWORD_REACH : p.x + p.w, box = { x: hx, y: p.y - 6, w: ph.SWORD_REACH, h: p.h + 12 };
+    ev(sim, 'sword-swing', { x: p.x + p.w / 2, y: p.y + p.h / 2, dir: p.facing < 0 ? -1 : 1 });
+    if (!b || (b.state !== 'walk' && b.state !== 'stomp' && b.state !== 'flinch') || !overlap(box, b)) return;
+    var core = b.round >= b.cfg.rounds.length;
+    if (!core && b.chipped >= ph.SWORD_CHIP) { ev(sim, 'sword-clang', { x: hx + ph.SWORD_REACH / 2, y: p.y, tool: b.cfg.rounds[b.round].tool }); return; }
+    b.hp = Math.max(core ? 0 : keeperLine(b, ph), b.hp - ph.SWORD_HIT); b.flash = 0.2;
+    if (!core) b.chipped += ph.SWORD_HIT;
+    sim.score += 20;
+    ev(sim, 'sword-hit', { x: hx + ph.SWORD_REACH / 2, y: p.y + p.h / 2, hp: b.hp });
+    if (core && b.hp <= 0) { b.state = 'down'; b.t = 0; b.shocks = []; ev(sim, 'keeper-down', { x: b.x + b.w / 2, y: b.y + b.h / 2 }); }
+  }
+  function updateKeeper(sim, dt) {
+    var b = sim.boss, ph = sim.phys, p = sim.p, r = b.round < b.cfg.rounds.length ? b.cfg.rounds[b.round] : b.cfg.core;
+    b.t += dt; b.anim += dt;
+    if (b.taunt > 0) b.taunt -= dt;
+    if (b.flash > 0) b.flash -= dt;
+    if (b.state === 'sleep') { if (p.x > b.cfg.wakeX * TILE) { b.state = 'wake'; b.t = 0; ev(sim, 'keeper-wake', { x: b.x + b.w / 2, y: b.y }); } return; }
+    if (b.state === 'down') { if (b.t >= ph.KEEPER_DOWN) { sim.score += ph.PTS_KEEPER; finish(sim); } return; }
+    if (b.state === 'between') {
+      if (b.t >= ph.KEEPER_BETWEEN) {
+        b.round++; startKeeperRound(sim, b, false);             // the next round, or after round 4 its open core
+      }
+      return;
+    }
+    if (b.state === 'wake') { if (b.t >= ph.KEEPER_WAKE) { b.state = 'walk'; b.t = 0; } }
+    else if (b.state === 'flinch') { if (b.t >= ph.KEEPER_FLINCH) { b.state = 'walk'; b.t = 0; } }
+    else if (b.state === 'walk') {
+      b.x += b.dir * r.speed * dt;
+      if (b.x <= b.minX) { b.x = b.minX; b.dir = 1; } else if (b.x >= b.maxX) { b.x = b.maxX; b.dir = -1; }
+      b.stompT -= dt;
+      if (b.stompT <= 0) { b.state = 'stomp'; b.t = 0; b.hit = false; ev(sim, 'keeper-windup', { x: b.x + b.w / 2, y: b.y }); }
+    } else if (b.state === 'stomp') {
+      if (!b.hit && b.t >= ph.KEEPER_WINDUP) {                  // the foot comes down: a wave runs along the floor both ways
+        b.hit = true;
+        var fy = b.y + b.h - ph.SHOCK_H;
+        b.shocks.push({ x: b.x - ph.SHOCK_W, y: fy, w: ph.SHOCK_W, h: ph.SHOCK_H, dir: -1 }, { x: b.x + b.w, y: fy, w: ph.SHOCK_W, h: ph.SHOCK_H, dir: 1 });
+        ev(sim, 'keeper-stomp', { x: b.x + b.w / 2, y: b.y + b.h });
+      }
+      if (b.t >= ph.KEEPER_WINDUP + ph.KEEPER_REST) { b.state = 'walk'; b.t = 0; b.stompT = r.every; }
+    }
+    for (var i = b.shocks.length - 1; i >= 0; i--) {              // the waves: jump over them
+      var w = b.shocks[i];
+      w.x += w.dir * r.shock * dt;
+      if (w.x + w.w < 0 || w.x > sim.wpx) { b.shocks.splice(i, 1); continue; }
+      if (overlap(p, w) && p.invuln <= 0) { hurt(sim, ph.SHOCK_HURT, w.x + w.w / 2); b.taunt = ph.TAUNT; ev(sim, 'keeper-taunt'); }
+    }
+    if (b.state !== 'wake' && overlap(p, b)) {                    // touching it hurts and pushes you out to the side you are on
+      var left = p.x + p.w / 2 < b.x + b.w / 2;
+      moveX(sim, p, left ? (b.x - p.w - 0.5) - p.x : (b.x + b.w + 0.5) - p.x);
+      if (overlap(p, b)) moveY(sim, p, b.y - p.h - p.y);         // pinned to a wall: up on top of it instead
+      if (p.invuln <= 0) { hurt(sim, ph.KEEPER_HURT, b.x + b.w / 2); b.taunt = ph.TAUNT; ev(sim, 'keeper-taunt'); }
+    }
+  }
+
   // Dust storms (Mars Mission): level.storm = { every: seconds from one storm to the next, len: how long one lasts, wind: -1 (blows left) or 1 }.
   // sim.storm goes 0 -> 1 -> 0 (it builds up and dies down); the return value is the wind now (-1..1, 0 when calm).
   function updateStorm(sim, dt) {
@@ -419,6 +551,13 @@
       if (kind === 'drop' && !p.onGround) { kind = ''; label = ''; }
     } else if (sim.sample && sim.sample.state === 'ground' && Math.abs(cx - sim.sample.x) < 30 && Math.abs(cy - sim.sample.y) < 34) { kind = 'pickup'; label = 'Pick up case'; }
     if (!kind && sim.rover && !sim.inRover && Math.abs(cx - (sim.rover.x + p.w / 2 + (sim.phys.ROVER_W - p.w) / 2)) < 40 && Math.abs((p.y + p.h) - (sim.rover.y + sim.phys.ROVER_H)) < 24) { kind = 'rover'; label = 'Get in the rover'; }
+    if (!kind && sim.boss) {                         // the Keeper: a weak spot of this round, close enough to fix
+      var ks = keeperSpotNear(sim);
+      if (ks) {
+        var kt = sim.boss.cfg.rounds[sim.boss.round].tool;
+        if (sim.tools[kt]) { kind = 'keeper'; label = KEEPER_VERB[kt]; c.spot = ks; } else { kind = 'need'; label = 'You need the ' + TOOL_NAME[kt]; }
+      }
+    }
     if (!kind && sim.toolItems.length) {             // the Lost City: a tool square next to you (in front, under your feet or over your head)
       var fc = p.facing > 0 ? Math.floor((p.x + p.w + 22) / TILE) : Math.floor((p.x - 22) / TILE), r0 = Math.floor(p.y / TILE), r1 = Math.floor((p.y + p.h - 1) / TILE), fr = Math.floor((p.y + p.h + 4) / TILE);
       var spots = [[fc, r0], [fc, r1], [fc, fr], [Math.floor(cx / TILE), fr], [Math.floor(cx / TILE), Math.floor((p.y - 6) / TILE)]];   // in front, under your feet, over your head
@@ -431,6 +570,7 @@
     }
     if (!kind) for (i = 0; i < sim.carvings.length; i++) { b = sim.carvings[i]; if (Math.abs(cx - (b.c * TILE + TILE / 2)) < 40 && Math.abs((p.y + p.h) - (b.r + 1) * TILE) < 20) { kind = 'carving'; label = 'Look at the carving'; sim.ctx.index = i; } }
     if (!kind) for (i = 0; i < sim.consoles.length; i++) { b = sim.consoles[i]; if (Math.abs(cx - (b.c * TILE + TILE / 2)) < 44 && Math.abs(cy - (b.r * TILE + TILE / 2)) < 40) { kind = 'console'; label = 'Launch console'; } }
+    if (!kind && sim.tools.sword) { kind = 'sword'; label = 'Swing the Star Sword'; }   // nothing else here: the ACT button swings it
     c.kind = kind; c.label = label;
   }
   function doAction(sim) {
@@ -441,6 +581,8 @@
     else if (k === 'console') { sim.mode = 'console'; ev(sim, 'console'); }
     else if (k === 'rover') boardRover(sim);
     else if (k === 'tool') useTool(sim, sim.ctx.tc, sim.ctx.tr);
+    else if (k === 'keeper') fixKeeperSpot(sim, sim.ctx.spot);
+    else if (k === 'sword') swingSword(sim);
     else if (k === 'carving') { var cv = sim.carvings[sim.ctx.index]; if (!cv.seen) { cv.seen = true; sim.carvingsSeen++; sim.score += sim.phys.PTS_ROCK * 4; } ev(sim, 'carving', { index: sim.ctx.index, text: cv.text }); }
   }
   // Use a tool on the square (c, r): it and every square of the same kind joined to it change (a whole crack, bridge, ice wall or gate).
@@ -587,6 +729,7 @@
       }
     }
     if (p.invuln > 0) p.invuln -= dt;
+    if (sim.swing > 0) sim.swing = Math.max(0, sim.swing - dt);
     if (inR) { sim.rover.x = p.x; sim.rover.y = p.y; sim.rover.facing = p.facing; sim.rover.spin += p.vx * dt / 9; }
     if (sim.mode !== 'play') return;               // a crate was bumped: the question is open
 
@@ -647,6 +790,17 @@
       it = sim.toolItems[i];
       if (!it.taken && !sim.tools[it.tool] && Math.abs(it.x - (p.x + p.w / 2)) < 18 + wx && Math.abs(it.y - (p.y + p.h / 2)) < 24) { it.taken = true; sim.tools[it.tool] = true; sim.score += 100; ev(sim, 'tool', { tool: it.tool, name: TOOL_NAME[it.tool], x: it.x, y: it.y }); }
     }
+    for (i = 0; i < sim.stars.length; i++) {             // the Keeper's Star Vault: 3 stars merge into the Star Sword and open the gate
+      it = sim.stars[i];
+      if (!it.taken && Math.abs(it.x - (p.x + p.w / 2)) < 18 && Math.abs(it.y - (p.y + p.h / 2)) < 22) {
+        it.taken = true; sim.starsGot++; sim.score += ph.PTS_STAR; ev(sim, 'star', { x: it.x, y: it.y, n: sim.starsGot, of: sim.stars.length });
+        if (sim.starsGot === sim.stars.length) {
+          sim.tools.sword = true;
+          sim.doors.forEach(function (d) { d.open = true; d.cells.forEach(function (q) { sim.grid[q.r * sim.w + q.c] = T.AIR; }); });
+          ev(sim, 'sword', { x: it.x, y: it.y });
+        }
+      }
+    }
     for (i = 0; i < sim.boosters.length; i++) {          // a Booster Pack: never used up, so you can always come back to fill it
       it = sim.boosters[i];
       if (!inR && sim.boost < ph.BOOST_TIME - 0.01 && Math.abs(it.x - (p.x + p.w / 2)) < 18 && Math.abs(it.y - (p.y + p.h / 2)) < 22) {
@@ -675,6 +829,7 @@
     }
 
     if (sim.guardians.length) updateGuardians(sim, dt);
+    if (sim.boss) { updateKeeper(sim, dt); if (sim.mode !== 'play') return; }
 
     // ── oxygen, falling, the goal ──
     sim.oxygen -= sim.oxyDrain * (inR ? ph.ROVER_OXY : 1) * dt;      // the rover's closed cabin saves oxygen

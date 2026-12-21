@@ -121,6 +121,23 @@
     { id: 'city-builders', topic: 'Forming',
       fact: 'The Builders used all 4 secondary processes to make their city: forming, separating, combining and conditioning.',
       q: 'How many kinds of secondary process are there?', options: ['2', '4', '10'], answer: 1,
-      why: 'Forming, separating, combining and conditioning: 4 kinds.' }
+      why: 'Forming, separating, combining and conditioning: 4 kinds.' },
+    // ───────── The Keeper (city-keeper.js): one after each round ─────────
+    { id: 'keeper-separating', topic: 'Separating',
+      fact: 'You drilled the cracked armor off the Keeper. A little material was lost, like sawdust.',
+      q: 'Which process did you just use?', options: ['Combining', 'Forming', 'Separating'], answer: 2,
+      why: 'Drilling cuts material away. That is separating.' },
+    { id: 'keeper-combining', topic: 'Combining',
+      fact: 'You welded the walkway and the Keeper\'s cut cables back together.',
+      q: 'Which process did you just use?', options: ['Combining', 'Conditioning', 'Separating'], answer: 0,
+      why: 'Welding puts parts together. That is combining.' },
+    { id: 'keeper-conditioning', topic: 'Conditioning',
+      fact: 'You used heat to melt the ice off the Keeper\'s arms.',
+      q: 'Heat that changes the inside of a material is which process?', options: ['Forming', 'Conditioning', 'Combining'], answer: 1,
+      why: 'Conditioning changes the inside of a material, often with heat.' },
+    { id: 'keeper-forming', topic: 'Forming',
+      fact: 'You bent the Keeper\'s dented hatch back into shape. Nothing was added or taken away.',
+      q: 'Which process did you just use?', options: ['Separating', 'Combining', 'Forming'], answer: 2,
+      why: 'Bending changes the shape without cutting. That is forming.' }
   ];
 })(typeof window !== 'undefined' ? window : globalThis);
