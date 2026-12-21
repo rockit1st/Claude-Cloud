@@ -83,7 +83,7 @@
     function retake(uid, name, allow) {
       var r = s.results[uid];
       if (!r) return;
-      if (allow && !window.confirm('Give ' + name + ' another try?\n\nTheir new score will take the place of ' + r.score + '/' + TOTAL + '. Tech Bucks stay from the first try.'
+      if (allow && !window.confirm('Give ' + name + ' one more try?\n\nTheir new score will take the place of their latest one (' + r.score + '/' + TOTAL + '). Tech Bucks stay from the first try.'
           + (s.open ? '' : '\n\nThe Summary Module is closed now, so ' + name + ' may have seen the right answers.'))) return;
       busy = true; tell('', 'Saving…');
       db.collection('sailcar_final').doc(uid).update({ allowRetake: allow, grantedBy: me, grantedAt: ts() }).then(function () {
@@ -99,7 +99,8 @@
       Object.keys(s.results).sort().forEach(function (uid) { if (!seen[uid]) out.push({ uid: uid, name: 'Student (not in this class now)', r: s.results[uid], gone: true }); });
       return out;
     }
-    function gradebook() { return rows().filter(function (x) { return !x.gone; }).map(function (x) { return x.name + '\t' + (x.r ? x.r.score : ''); }).join('\n'); }
+    function best(r) { return Math.max(Number(r.score) || 0, Number(r.firstScore) || 0); }   // 2 tries each: the better one counts
+    function gradebook() { return rows().filter(function (x) { return !x.gone; }).map(function (x) { return x.name + '\t' + (x.r ? best(x.r) : ''); }).join('\n'); }
 
     function draw() {
       var act = document.activeElement, actK = act && box.contains(act) ? act.getAttribute('data-k') || act.id : '';
@@ -119,7 +120,7 @@
       inp.addEventListener('change', function () { switchOne(inp.checked); });
       sw.appendChild(inp); sw.appendChild(el('i')); sw.lastChild.setAttribute('aria-hidden', 'true'); pub.appendChild(sw);
       var txt = el('div'); txt.appendChild(el('b', null, 'Students in ' + className(cur) + ' can take the Summary Module')); txt.lastChild.id = 'fqt-open-lbl';
-      var help = el('span', 'muted', 'One try each. You can give a student another try in the table below. Tech Bucks: 1 for each right answer, first try only. Students see the right answers after you close the Summary Module for their class.'); help.id = 'fqt-open-help'; txt.appendChild(help);
+      var help = el('span', 'muted', 'Two tries each: the better score counts. You can give a student one more try in the table below. Tech Bucks: 1 for each right answer, first try only. Students see the right answers after both tries, once you close the Summary Module for their class.'); help.id = 'fqt-open-help'; txt.appendChild(help);
       txt.appendChild(el('div', 'muted', s.open ? 'Open now.' : 'Closed. Students see “Your teacher will open the Summary Module.”')); txt.lastChild.id = 'fqt-open-state';
       pub.appendChild(txt); box.appendChild(pub);
 
@@ -132,7 +133,7 @@
       var n = el('p', 'sl-team-msg' + (note.kind ? ' ' + note.kind : ''), note.text); n.id = 'fqt-note'; n.setAttribute('role', 'status'); n.setAttribute('aria-live', 'polite'); box.appendChild(n);
 
       var list = rows(), took = list.filter(function (x) { return x.r && !x.gone; }), kids = list.filter(function (x) { return !x.gone; });
-      var avg = took.length ? took.reduce(function (t, x) { return t + (Number(x.r.score) || 0); }, 0) / took.length : null;
+      var avg = took.length ? took.reduce(function (t, x) { return t + best(x.r); }, 0) / took.length : null;
       var sum = el('p', 'formula', avg == null ? 'Nobody in ' + className(cur) + ' has taken it yet.' : 'Class average: ' + (Math.round(avg * 10) / 10) + ' of ' + TOTAL + ' · ' + took.length + ' of ' + kids.length + ' students took it.');
       sum.id = 'fqt-avg'; box.appendChild(sum);
 
@@ -158,12 +159,14 @@
         function cell(cls, text, label) { var td = el('td', cls, text); if (label) td.setAttribute('data-label', label); tr.appendChild(td); return td; }
         cell('', x.name, 'Student');
         var r = x.r;
-        cell('num big', r ? r.score + '/' + TOTAL : '–', 'Score');
+        var sc = cell('num big', r ? best(r) + '/' + TOTAL : '–', 'Score');
+        if (r && (r.tries || 1) > 1) { sc.title = 'Best of: try 1 = ' + r.firstScore + ', latest try = ' + r.score; sc.appendChild(el('div', 'small', '(best)')); }
         cell('', r ? dateText(r.takenAt) : '', 'Date');
         cell('num', r ? String(r.tries || 1) : '', 'Tries');
         var a = cell('act', '', 'Another try');
         if (!r) a.appendChild(el('span', 'none', 'Not taken'));
         else if (x.gone && r.allowRetake !== true) a.appendChild(el('span', 'small', 'Not in this class now'));
+        else if ((r.tries || 1) < 2 && r.allowRetake !== true) a.appendChild(el('span', 'small', 'Has 1 more try'));
         else if (r.allowRetake === true) {
           a.appendChild(el('span', 'small', 'Another try allowed (not used yet)'));
           var u = btn('', 'Undo', function () { retake(x.uid, x.name, false); }, 'undo-' + x.uid); u.disabled = busy; a.appendChild(u);
@@ -171,7 +174,7 @@
         tb.appendChild(tr);
       });
       t.appendChild(tb); box.appendChild(t);
-      box.appendChild(el('p', 'foot', 'The score is worked out by the database from the student’s answers. A student can take it only while their class is open. Another try replaces the score; Tech Bucks come from the first try only.'));
+      box.appendChild(el('p', 'foot', 'The score is worked out by the database from the student’s answers. A student can take it only while their class is open. Each student gets 2 tries and the better score counts; Tech Bucks come from the first try only.'));
       if (actK) { var f = box.querySelector('[data-k="' + actK + '"]') || document.getElementById(actK); if (f) try { f.focus(); } catch (e) {} }
     }
 
