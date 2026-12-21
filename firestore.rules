@@ -249,7 +249,7 @@ service cloud.firestore {
     function signedIn() {
       return request.auth != null
              && request.auth.token.email_verified == true
-             && request.auth.token.firebase.sign_in_provider == 'google.com'
+             && request.auth.token.firebase.sign_in_provider in ['google.com', 'password']   // Google, or the emailed sign-in link (login.html); both need the school email, verified
              && request.auth.token.email.matches('^.+@hhh[.]k12[.]ny[.]us$');
     }
     // The site owner. Written here on purpose: it needs no database lookup, so
