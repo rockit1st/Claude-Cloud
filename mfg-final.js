@@ -148,7 +148,7 @@
       open: 'Open now! Tap to start',
       taken: r ? 'Your score: ' + r.score + ' of ' + TOTAL : '',
       retakeWait: r ? 'Your score: ' + r.score + ' of ' + TOTAL + '. 1 more try when your teacher opens it.' : '',
-      retake: r && r.allowRetake === true ? 'Your teacher gave you another try' : 'Score: ' + r.score + ' of ' + TOTAL + '. You have 1 more try. Tap to start'
+      retake: !r ? '' : r.allowRetake === true ? 'Your teacher gave you another try' : 'Score: ' + r.score + ' of ' + TOTAL + '. You have 1 more try. Tap to start'
     }[st.state] || '';
     // closed / noclass look locked, but a tap checks again (the teacher may have just opened it)
     card.className = 'sl-card sl-final-card' + (lockLook[st.state] ? ' locked' : '') + (st.state === 'taken' || st.state === 'retakeWait' ? ' passed' : '');
