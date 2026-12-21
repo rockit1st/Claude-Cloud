@@ -780,18 +780,20 @@ service cloud.firestore {
     // city_zone_K pays only when city_runs/{uid}_zK has "done". A fresh start keeps an existing "done".
     // cityMin is 0.6 x the time to run in a straight line from where the zone starts to its tool, which no real run can beat
     // (zone 4 is short: its tool is just over the zone's door; zone 5 ends at the way out, at the far end of the Core).
+    // Zone 6 is the bonus level, the Keeper (20 Tech Bucks): "done" is beating it. 20 s is less than the fight's own fixed
+    // waits (it wakes, 4 rounds with a pause after each, 20 sword swings at its core, then it falls) with no walking at all.
     function cityMin(k) {
-      return k == 1 ? 11 : k == 4 ? 3 : k == 5 ? 13 : 7;
+      return k == 1 ? 11 : k == 4 ? 3 : k == 5 ? 13 : k == 6 ? 20 : 7;
     }
     function cityDone(uid, k) {
       return exists(/databases/$(database)/documents/city_runs/$(uid + '_z' + string(k)))
              && 'done' in get(/databases/$(database)/documents/city_runs/$(uid + '_z' + string(k))).data;
     }
     match /city_runs/{id} {
-      allow read: if isOwner() || (signedIn() && id.matches('^' + request.auth.uid + '_z[1-5]$'));
+      allow read: if isOwner() || (signedIn() && id.matches('^' + request.auth.uid + '_z[1-6]$'));
       allow create, update: if signedIn()
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.zone is int && request.resource.data.zone >= 1 && request.resource.data.zone <= 5
+        && request.resource.data.zone is int && request.resource.data.zone >= 1 && request.resource.data.zone <= 6
         && id == request.auth.uid + '_z' + string(request.resource.data.zone)
         && request.resource.data.keys().hasOnly(['uid', 'zone', 'start', 'done'])
         && (
@@ -863,6 +865,7 @@ service cloud.firestore {
            : key.matches('^moon_level_(7|8|9|10)$') ? 5
            : key.matches('^mars_level_([1-9]|10)$') ? 5
            : key.matches('^city_zone_[1-5]$') ? 10
+           : key == 'city_zone_6' ? 20
            : key.matches('^ruler_race_[A-Za-z0-9]{1,40}$') ? 2
            : -1;
     }

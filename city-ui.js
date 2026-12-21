@@ -224,6 +224,8 @@
   function showMenu() {
     stopLoop(); closeOverlay(); U.sim = null; U.pet = null; U.bonus = false; WORLD = window.CITY_WORLD;
     show($('bonus-card'), bonusOpen() && !!window.CITY_KEEPER);
+    var z5 = !bonusOpen() && window.CITY_KEEPER && runRef(5);       // finished on another computer: the server knows
+    if (z5) safe(function () { z5.get().then(function (d) { if (d.exists && d.data().done && U.screen === 'menu') show($('bonus-card'), true); }, function () {}); });
     setScreen('menu');
     var sv = readSave(), st = sv && sv.state, have = {};
     (st && st.tools || []).forEach(function (t) { have[t] = true; });
@@ -316,6 +318,7 @@
   // the bonus level: the Star Vault and the Keeper. You come in with all five tools.
   function startBonus() {
     closeOverlay(); U.bonus = true; WORLD = window.CITY_KEEPER;
+    runStart(6);                                    // the server starts the fight's clock (for the 20 Tech Bucks)
     var known = function (id) { return !!(U.store && U.store.facts()[id]); };
     U.sim = MG.createSim(WORLD, { known: known });
     TOOLS.forEach(function (t) { U.sim.tools[t.id] = true; });
@@ -412,7 +415,7 @@
       else if (e.type === 'sword-hit') { SFX.stomp(); renderer.burst(e.x, e.y, 'spark', 6); }
       else if (e.type === 'sword-clang') { SFX.nope(); renderer.burst(e.x, e.y, 'spark', 3); if (needSaid !== 'clang' + e.tool) { needSaid = 'clang' + e.tool; flash('Clang! The sword cannot break this armor. Use the ' + TOOL_BY[e.tool].name + '!', 3000); } }
       else if (e.type === 'keeper-down') { SFX.win(); renderer.shake(0.8); renderer.burst(e.x, e.y, 'rock', 24); flash('The Keeper is falling!', 3000); }
-      else if (e.type === 'goal' && U.bonus) SFX.win();
+      else if (e.type === 'goal' && U.bonus) { SFX.win(); awardZone(6); }
       else if (e.type === 'goal') { SFX.win(); (WORLD.zones || []).forEach(function (z) { if (z.end) awardZone(z.n); }); }
     }
     sim.events.length = 0;
@@ -436,6 +439,7 @@
       hudSeen.b = bst; show($('h-boost'), bst >= 0);
       if (bst >= 0) { $('h-bfill').style.transform = 'scaleX(' + (bst / 100).toFixed(3) + ')'; $('h-bbar').setAttribute('aria-valuenow', String(bst)); $('h-bbar').classList.toggle('low', bst < 25); }
     }
+    if (force) { show($('h-rocks'), !U.bonus); show($('h-facts'), !U.bonus); }   // the bonus level has no rocks or fact crates
     v = 'Rocks ' + s.rocksGot + ' of ' + s.rocksTotal; if (force || hudSeen.r !== v) { hudSeen.r = v; txt($('h-rocks'), v); }
     v = 'Facts ' + s.factsFound + ' of ' + s.cratesTotal; if (force || hudSeen.f !== v) { hudSeen.f = v; txt($('h-facts'), v); }
     v = TOOLS.map(function (t) { return s.tools[t.id] ? 1 : 0; }).join('');
@@ -581,7 +585,7 @@
     if (U.preview) return;
     function claim() {
       if (!window.TechBucks || typeof window.TechBucks.award !== 'function') return;
-      try { window.TechBucks.award('city_zone_' + k, 'Finished Lost City zone ' + k, { retryNow: true }).catch(function () {}); } catch (e) { /* never get in the way */ }
+      try { window.TechBucks.award('city_zone_' + k, k === 6 ? 'Beat the Keeper (Lost City bonus)' : 'Finished Lost City zone ' + k, { retryNow: true }).catch(function () {}); } catch (e) { /* never get in the way */ }
     }
     var ref = runRef(k);
     if (!ref) { claim(); return; }

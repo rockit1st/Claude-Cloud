@@ -72,6 +72,7 @@
     { icon: '🌙', text: 'Finish Moon Mission levels 7-10', amount: 5, note: '5 each, the first time you finish each one' },
     { icon: '🔴', text: 'Finish Mars Mission levels 1-10', amount: 5, note: '5 each, the first time you finish each one' },
     { icon: '🏛️', text: 'The Lost City: finish each zone', amount: 10, note: '10 each, the first time (5 zones, 50 in all)' },
+    { icon: '⚔️', text: 'The Lost City bonus level: beat the Keeper', amount: 20, note: 'Just one time' },
     { icon: '📝', text: 'Sail Car Final Quiz', amount: null, range: '1 to 20', note: '1 for each right answer. Your first try only' },
     { icon: '📝', text: 'Manufacturing Summary Module', amount: null, range: '1 to 20', note: '1 for each right answer. Your first try only' },
     { icon: '⭐', text: 'A bonus from your teacher', amount: null, note: '1 to 50, for great work' }
@@ -98,6 +99,7 @@
     if (/^moon_level_(7|8|9|10)$/.test(key)) return 5;          // Moon Mission: the first finish of levels 7-10 (moon-ui.js)
     if (/^mars_level_([1-9]|10)$/.test(key)) return 5;          // Mars Mission: the first finish of levels 1-10 (mars-ui.js)
     if (/^city_zone_[1-5]$/.test(key)) return 10;               // The Lost City: finishing zones 1-5 (city-ui.js)
+    if (key === 'city_zone_6') return 20;                       // The Lost City bonus level: beating the Keeper (city-ui.js)
     return -1;
   }
 
