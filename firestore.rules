@@ -1597,9 +1597,11 @@ service cloud.firestore {
                     && mfgFinalAnswers(request.resource.data) && mfgFinalOpenFor(request.resource.data.classId);
       // another try, only after the teacher allowed it (it is used up: allowRetake goes back to false), in the same
       // class while it is open; the first try's score and time never change. Or the teacher allows / takes back a try.
-      allow update: if (signedIn() && request.auth.uid == uid && resource.data.get('allowRetake', false) == true
+      // (every student's second try needs no OK: tries == 1)
+      allow update: if (signedIn() && request.auth.uid == uid
+                        && (resource.data.get('allowRetake', false) == true || resource.data.tries == 1)
                         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answers', 'score', 'takenAt', 'tries', 'allowRetake'])
-                        && request.resource.data.allowRetake == false
+                        && request.resource.data.get('allowRetake', false) == false
                         && request.resource.data.tries == resource.data.tries + 1 && request.resource.data.tries <= 20
                         && mfgFinalAnswers(request.resource.data) && mfgFinalOpenFor(resource.data.classId))
                     || (signedIn() && mayGrade(resource.data.classId)
@@ -1614,7 +1616,7 @@ service cloud.firestore {
     function mfgFinalReviewFor(uid) {
       let p = /databases/$(database)/documents/mfg_final/$(uid);
       let o = /databases/$(database)/documents/mfg_finalopen/$(exists(p) ? get(p).data.classId : 'none');
-      return exists(p) && get(p).data.get('allowRetake', false) != true
+      return exists(p) && get(p).data.get('allowRetake', false) != true && get(p).data.get('tries', 1) >= 2
              && (!exists(o) || get(o).data.get('open', false) != true);
     }
     match /mfg_finalkey/{id} {

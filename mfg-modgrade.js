@@ -59,8 +59,8 @@
   // the Summary Module's part of 100: null (not taken) or 0..1
   function finalPart(fin) {
     if (!fin || typeof fin.score !== 'number') return null;
-    var t = Number(fin.total) || 20;
-    return Math.max(0, Math.min(1, fin.score / t));
+    var t = Number(fin.total) || 20, b = Math.max(fin.score, Number(fin.firstScore) || 0);   // the better of the first and latest try
+    return Math.max(0, Math.min(1, b / t));
   }
   // progress: the mfg_progress doc's data (or null); fin: the student's mfg_final doc (or null).
   //   -> { cells: {id: status}, grade, perfect: count, final: null | 0..1 }
@@ -307,7 +307,7 @@
           td.title = 'Module ' + m.n + ': ' + c[2]; td.setAttribute('data-label', 'M' + m.n); tr.appendChild(td);
         });
         if (s.final) {
-          var fq = FQ[r.uid], ftd = el('td', 'mg-cell ' + (r.fin == null ? 'mg-c0' : r.fin >= 0.8 ? 'mg-c5' : 'mg-c4'), r.fin == null ? '–' : fq.score + '/' + (Number(fq.total) || 20));
+          var fq = FQ[r.uid], ftd = el('td', 'mg-cell ' + (r.fin == null ? 'mg-c0' : r.fin >= 0.8 ? 'mg-c5' : 'mg-c4'), r.fin == null ? '–' : Math.max(fq.score, Number(fq.firstScore) || 0) + '/' + (Number(fq.total) || 20));
           ftd.title = r.fin == null ? 'Summary Module: not taken' : 'Summary Module: ' + Math.round(s.final * r.fin * 10) / 10 + ' of ' + s.final + ' points'; ftd.setAttribute('data-label', 'Summary'); tr.appendChild(ftd);
         }
         var gt = el('td', 'mg-grade' + (r.own != null ? ' mg-own' : ''), String(r.grade)); gt.setAttribute('data-label', 'Grade');

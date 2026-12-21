@@ -100,7 +100,8 @@
         });
       })).then(function (opens) {
         var isOpen = function (id) { return opens.some(function (o) { return o.id === id && o.open; }); };
-        if (result && result.allowRetake === true) return { state: isOpen(result.classId) ? 'retake' : 'retakeWait', result: result, classId: result.classId };
+        // every student gets a second try (tries == 1); more only when the teacher allows it
+        if (result && (result.allowRetake === true || (result.tries || 1) < 2)) return { state: isOpen(result.classId) ? 'retake' : 'retakeWait', result: result, classId: result.classId };
         if (result) return { state: 'taken', result: result, classId: result.classId };
         if (!classes.length) return { state: 'noclass' };
         var first = opens.filter(function (o) { return o.open; })[0];
@@ -146,8 +147,8 @@
       closed: hub.checked ? 'Not open yet. Tap to check again.' : 'Your teacher will open the Summary Module. Tap to check.',
       open: 'Open now! Tap to start',
       taken: r ? 'Your score: ' + r.score + ' of ' + TOTAL : '',
-      retakeWait: r ? 'Your score: ' + r.score + ' of ' + TOTAL : '',
-      retake: 'Your teacher gave you another try'
+      retakeWait: r ? 'Your score: ' + r.score + ' of ' + TOTAL + '. 1 more try when your teacher opens it.' : '',
+      retake: r && r.allowRetake === true ? 'Your teacher gave you another try' : 'Score: ' + r.score + ' of ' + TOTAL + '. You have 1 more try. Tap to start'
     }[st.state] || '';
     // closed / noclass look locked, but a tap checks again (the teacher may have just opened it)
     card.className = 'sl-card sl-final-card' + (lockLook[st.state] ? ' locked' : '') + (st.state === 'taken' || st.state === 'retakeWait' ? ' passed' : '');
@@ -402,11 +403,13 @@
       root.appendChild(top);
     } else {
     top.appendChild(el('p', { class: 'fq-score' }, ['Your score: ', el('b', { id: 'fq-score', text: r.score + ' of ' + TOTAL })]));
+    if (r.tries > 1 && r.firstScore > r.score) top.appendChild(el('p', { class: 'fq-sub', text: 'Your best score counts: ' + r.firstScore + ' of ' + TOTAL + ' (try 1).' }));
     var first = !(r.tries > 1);
     if (r.firstScore >= 1) top.appendChild(el('p', { class: 'fq-bucks', id: 'fq-bucks', text: first ? '🪙 +' + r.firstScore + ' Tech Bucks' : '🪙 Tech Bucks come from your first try only (+' + r.firstScore + ').' }));
     var when = dateText(r.takenAt);
-    top.appendChild(el('p', { class: 'fq-sub', text: (r.tries > 1 ? 'Try ' + r.tries : 'Your one try') + (when ? ' · ' + when : '') + (justNow ? ' · Sent to your teacher ✓' : '') }));
-    if (page.st && page.st.state === 'retakeWait') top.appendChild(el('p', { class: 'fq-note', text: 'Your teacher gave you another try. It starts when your teacher opens the quiz.' }));
+    top.appendChild(el('p', { class: 'fq-sub', text: 'Try ' + (r.tries || 1) + (when ? ' · ' + when : '') + (justNow ? ' · Sent to your teacher ✓' : '') }));
+    if (page.st && page.st.state === 'retakeWait') top.appendChild(el('p', { class: 'fq-note', text: 'You have 1 more try. It starts when your teacher opens the Summary Module. Your best score counts.' }));
+    if (page.st && page.st.state === 'retake') top.appendChild(el('div', { class: 'fq-row' }, [el('button', { type: 'button', class: 'fq-btn fq-go', text: 'Try again (best score counts) →', onclick: function () { location.reload(); } })]));
     var row = el('div', { class: 'fq-row' }); row.appendChild(backLink()); top.appendChild(row);
     root.appendChild(top);
     }
@@ -421,7 +424,7 @@
     if (!key) {
       var waiting = page.st && page.st.state === 'retakeWait';
       var box = el('div', { class: 'fq-state', id: 'fq-later' }, [
-        el('p', { class: 'fq-state-title', text: waiting ? 'You will see the right answers after your other try.' : 'You will see the right answers after your teacher closes the quiz.' })]);
+        el('p', { class: 'fq-state-title', text: waiting || (page.st && page.st.state === 'retake') ? 'You will see the right answers after your other try.' : 'You will see the right answers after your teacher closes the quiz.' })]);
       var row = el('div', { class: 'fq-row' });
       if (!page.teacher) row.appendChild(el('button', { type: 'button', class: 'fq-btn', id: 'fq-check', text: '↻ Check again', onclick: function () { reload(page); } }));
       if (page.teacher) box.appendChild(el('p', { text: 'Could not load the answers. Open the 📝 Summary Module tab on the Manufacturing Teacher page once, then try again.' }));
