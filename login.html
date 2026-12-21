@@ -261,7 +261,7 @@
     var settings = { url: location.origin + location.pathname, handleCodeInApp: true };
     firebase.auth().sendSignInLinkToEmail(email, settings).then(function () {
       try { localStorage.setItem(LINK_KEY, email); } catch (e) {}
-      showError("Check your school Gmail for an email from Tech Class. Open the link on this Chromebook to sign in. (Not there? Look in Spam.)", true);
+      showError("Check your school Gmail for a sign-in email. Open its link on this Chromebook to sign in. (Not there? Look in Spam.)", true);
     }, linkErr).then(function () { btn.disabled = false; });
   }
   // came back from the email link: finish signing in
