@@ -38,6 +38,7 @@
   function fill(box, get, override) {
     box.textContent = '';
     if (!info) { box.appendChild(el('div', 'sl-mg-sub', 'Loading your quiz grade…')); return; }
+    if (info.none) { if (box.parentNode) box.parentNode.removeChild(box); return; }   // in no class yet: no grade to show
     var s = info.settings, prog = { modules: {}, overrides: {} };
     s.modules.forEach(function (id) { prog.modules[id] = get(id) || null; if (override(id)) prog.overrides[id] = true; });
     var g = MG.gradeOf(prog, s), grade = info.own != null ? info.own : g.grade;

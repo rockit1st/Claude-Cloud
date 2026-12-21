@@ -30,7 +30,8 @@ var NAV_OWNER = "ncapellini@hhh.k12.ny.us";
   } catch (e) {}
 })();
 function navTeacherCheck(user) {
-  var on = String((user && user.email) || "").toLowerCase() === NAV_OWNER;
+  var em = String((user && user.email) || "").toLowerCase();
+  var on = em === NAV_OWNER && !(window.TTStudentView && window.TTStudentView.active(em));   // not in "View as student"
   try { document.documentElement.classList.toggle("tt-teacher", on); } catch (e) {}
   try { if (on) sessionStorage.setItem("tt-nav-owner", "1"); else sessionStorage.removeItem("tt-nav-owner"); } catch (e) {}
 }

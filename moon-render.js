@@ -36,9 +36,11 @@
   function hash(c, r) { var h = (c * 73856093) ^ (r * 19349663); h = (h ^ (h >>> 13)) * 1274126177; return (h ^ (h >>> 16)) >>> 0; }
 
   // ── tiles ──
-  function makeTiles(res) {
-    var S = {};
-    var rockCol = '#8d8a9c', rockDark = '#6f6c80', rockLight = '#bdbacb', crust = '#d6d3e2';
+  // theme: 'moon' (grey rock) or 'mars' (red rock, a dusty sky, the Mars goals and the ruins). A level picks it with theme: 'mars'.
+  function makeTiles(res, theme) {
+    var S = {}, mars = theme === 'mars', city = theme === 'city';
+    var rockCol = mars ? '#a4583a' : '#8d8a9c', rockDark = mars ? '#7d3f28' : '#6f6c80', rockLight = mars ? '#cf8a5e' : '#bdbacb', crust = mars ? '#e2a77a' : '#d6d3e2';
+    if (city) { rockCol = '#3f4c60'; rockDark = '#2b3546'; rockLight = '#62748c'; crust = '#8395ad'; }   // the Lost City: old blue-grey stone
     function groundTile(top, variant) {
       return sprite(TILE, TILE, res, function (x) {
         x.fillStyle = rockCol; x.fillRect(0, 0, TILE, TILE);
@@ -49,6 +51,11 @@
         spots.forEach(function (s) { x.beginPath(); x.arc(s[0] - 0.6, s[1] - 0.8, s[2] * 0.45, 0, PI2); x.fill(); });
         x.fillStyle = 'rgba(0,0,0,.16)'; x.fillRect(0, TILE - 2, TILE, 2);
         if (top) { x.fillStyle = crust; x.fillRect(0, 0, TILE, 5); x.fillStyle = rockLight; x.fillRect(0, 5, TILE, 2); }
+        if (city) {                                              // cut stone blocks with a thin glowing line on top
+          x.strokeStyle = 'rgba(15,20,30,.55)'; x.lineWidth = 1; x.strokeRect(0.5, 0.5, TILE - 1, TILE - 1);
+          if (variant === 1) { x.beginPath(); x.moveTo(16, 0); x.lineTo(16, TILE); x.stroke(); }
+          if (top) { x.fillStyle = 'rgba(127,247,224,.55)'; x.fillRect(0, 5, TILE, 1); }
+        }
       });
     }
     for (var v = 0; v < 3; v++) { S['g' + v] = groundTile(false, v); S['t' + v] = groundTile(true, v); }
@@ -231,13 +238,178 @@
     S.botFlat = sprite(24, 8, res, function (x) { x.fillStyle = '#e86a3c'; rr(x, 1, 2, 22, 6, 3); x.fill(); x.fillStyle = '#34495e'; x.fillRect(2, 6, 20, 2); });
     S.devil = sprite(24, 24, res, function (x) {
       [[12, 4, 10], [12, 10, 8], [12, 16, 6], [12, 21, 3.4]].forEach(function (e, i) {
-        x.beginPath(); x.ellipse(e[0], e[1], e[2], 2.8, 0, 0, PI2); x.fillStyle = ['#b9a7ff', '#9a85f0', '#7d68d8', '#5f4cb8'][i]; x.fill();
+        x.beginPath(); x.ellipse(e[0], e[1], e[2], 2.8, 0, 0, PI2); x.fillStyle = (mars ? ['#f1c9a0', '#d9a27a', '#c08560', '#9a6448'] : ['#b9a7ff', '#9a85f0', '#7d68d8', '#5f4cb8'])[i]; x.fill();
       });
       x.fillStyle = '#fff'; x.beginPath(); x.arc(9, 9, 1.8, 0, PI2); x.arc(15, 9, 1.8, 0, PI2); x.fill();
       x.fillStyle = '#2a1a5e'; x.beginPath(); x.arc(9.5, 9.3, 0.9, 0, PI2); x.arc(15.5, 9.3, 0.9, 0, PI2); x.fill();
     });
+    if (mars || city) marsSprites(S, res);
+    citySprites(S, res, rockCol, rockDark, rockLight);
     return S;
   }
+
+  // ── Mars Mission goals and the ruins (the goal box is 64 x 96, feet at the bottom) ──
+  // goal 'base': the Mars base (a dome with a door). 'beacon': a radio tower with a blinking light (where the strange signal comes from).
+  // 'ruins': an old alien stone gate with glowing carvings. Decor: 'pillar', 'broken' (a fallen pillar), 'arch'. A carving: a stone tablet.
+  function glyphs(x, cx, y, n, s, col) {      // strange carved shapes: circles, lines and a spiral (they mean nothing yet: to be continued)
+    x.strokeStyle = col; x.lineWidth = 1.4;
+    for (var i = 0; i < n; i++) {
+      var gy = y + i * s * 1.5, k = i % 4;
+      x.beginPath();
+      if (k === 0) { x.arc(cx, gy, s * 0.45, 0, PI2); x.moveTo(cx, gy - s * 0.45); x.lineTo(cx, gy + s * 0.45); }
+      else if (k === 1) { x.moveTo(cx - s * 0.5, gy + s * 0.4); x.lineTo(cx, gy - s * 0.45); x.lineTo(cx + s * 0.5, gy + s * 0.4); x.moveTo(cx - s * 0.25, gy + s * 0.05); x.lineTo(cx + s * 0.25, gy + s * 0.05); }
+      else if (k === 2) { for (var a = 0; a < 9; a++) { var rr2 = s * 0.06 * a, an = a * 0.9; if (a) x.lineTo(cx + Math.cos(an) * rr2, gy + Math.sin(an) * rr2); else x.moveTo(cx, gy); } }
+      else { x.moveTo(cx - s * 0.5, gy); x.lineTo(cx + s * 0.5, gy); x.moveTo(cx - s * 0.3, gy - s * 0.35); x.lineTo(cx - s * 0.3, gy + s * 0.35); x.moveTo(cx + s * 0.3, gy - s * 0.35); x.lineTo(cx + s * 0.3, gy + s * 0.35); }
+      x.stroke();
+    }
+  }
+  function marsSprites(S, res) {
+    var stone = '#8a6f63', stoneDark = '#5e4a42', stoneLight = '#b2988a', glow = '#7ff7e0';
+    S.base = sprite(64, 96, res, function (x) {
+      x.fillStyle = '#c9ccd6'; x.fillRect(4, 84, 56, 12);
+      x.fillStyle = '#eef1f7'; x.beginPath(); x.arc(32, 84, 28, Math.PI, 0); x.closePath(); x.fill(); x.strokeStyle = '#9aa3b4'; x.lineWidth = 2; x.stroke();
+      x.strokeStyle = '#b9c0cf'; x.lineWidth = 1; for (var i = 1; i < 4; i++) { x.beginPath(); x.arc(32, 84, 28 * i / 4, Math.PI, 0); x.stroke(); }
+      x.fillStyle = '#2f6fb3'; rr(x, 24, 66, 16, 20, 3); x.fill(); x.fillStyle = '#ffd25a'; x.fillRect(36, 75, 2, 3);
+      x.fillStyle = '#9fd6ff'; x.beginPath(); x.arc(14, 74, 4, 0, PI2); x.arc(50, 74, 4, 0, PI2); x.fill();
+      x.fillStyle = '#c9ccd8'; x.fillRect(31, 34, 2, 22); x.fillStyle = '#5ee08a'; x.fillRect(33, 34, 10, 6);
+      x.fillStyle = '#2a3550'; x.fillRect(2, 60, 8, 3); x.fillRect(54, 60, 8, 3);
+    });
+    S.beacon = sprite(64, 96, res, function (x) {
+      x.strokeStyle = '#c9ccd8'; x.lineWidth = 2;
+      x.beginPath(); x.moveTo(20, 96); x.lineTo(32, 18); x.lineTo(44, 96); x.stroke();
+      for (var i = 0; i < 5; i++) { var y = 30 + i * 14, w = 3 + i * 2.2; x.beginPath(); x.moveTo(32 - w, y); x.lineTo(32 + w, y + 10); x.moveTo(32 + w, y); x.lineTo(32 - w, y + 10); x.stroke(); }
+      x.fillStyle = '#e8ecf4'; x.beginPath(); x.ellipse(32, 18, 14, 5, -0.2, 0, PI2); x.fill(); x.strokeStyle = '#7d8699'; x.lineWidth = 1; x.stroke();
+      x.fillStyle = '#9aa3b4'; x.fillRect(14, 88, 36, 8);
+    });
+    S.gate = sprite(64, 96, res, function (x) {
+      x.fillStyle = stoneDark; x.fillRect(0, 10, 64, 86);
+      x.fillStyle = stone; x.fillRect(2, 12, 16, 84); x.fillRect(46, 12, 16, 84); x.fillRect(0, 4, 64, 14);
+      x.fillStyle = stoneLight; x.fillRect(0, 4, 64, 3); x.fillRect(2, 18, 3, 78); x.fillRect(46, 18, 3, 78);
+      x.fillStyle = '#120a14'; x.beginPath(); x.moveTo(18, 96); x.lineTo(18, 40); x.quadraticCurveTo(32, 20, 46, 40); x.lineTo(46, 96); x.closePath(); x.fill();
+      var g = x.createRadialGradient(32, 64, 2, 32, 64, 26); g.addColorStop(0, 'rgba(127,247,224,.55)'); g.addColorStop(1, 'rgba(127,247,224,0)'); x.fillStyle = g; x.fillRect(18, 30, 28, 66);
+      glyphs(x, 10, 28, 5, 9, glow); glyphs(x, 54, 34, 5, 9, glow);
+      x.strokeStyle = glow; x.lineWidth = 1.4; x.beginPath(); x.arc(32, 11, 4, 0, PI2); x.stroke();
+      x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(18, 4, 2, 6); x.fillRect(40, 7, 3, 4);
+    });
+    S.pillar = sprite(32, 96, res, function (x) {
+      x.fillStyle = stone; x.fillRect(6, 8, 20, 88); x.fillStyle = stoneLight; x.fillRect(6, 8, 4, 88);
+      x.fillStyle = stoneDark; x.fillRect(2, 0, 28, 9); x.fillRect(2, 88, 28, 8); x.fillRect(20, 8, 6, 88);
+      x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(10, 30, 10, 2); x.fillRect(12, 60, 8, 2);
+      glyphs(x, 15, 40, 2, 7, 'rgba(127,247,224,.55)');
+    });
+    S.broken = sprite(64, 32, res, function (x) {
+      x.save(); x.translate(32, 22); x.rotate(-0.08);
+      x.fillStyle = stone; x.fillRect(-30, -9, 52, 18); x.fillStyle = stoneLight; x.fillRect(-30, -9, 52, 4); x.fillStyle = stoneDark; x.fillRect(22, -11, 8, 22);
+      x.restore();
+      x.fillStyle = stoneDark; x.beginPath(); x.arc(56, 30, 4, 0, PI2); x.arc(8, 30, 3, 0, PI2); x.fill();
+    });
+    S.arch = sprite(128, 128, res, function (x) {
+      x.fillStyle = stone; x.fillRect(4, 24, 22, 104); x.fillRect(102, 24, 22, 104);
+      x.beginPath(); x.moveTo(4, 30); x.quadraticCurveTo(64, -14, 124, 30); x.lineTo(102, 34); x.quadraticCurveTo(64, 6, 26, 34); x.closePath(); x.fill();
+      x.fillStyle = stoneLight; x.fillRect(4, 30, 4, 98); x.fillRect(102, 34, 4, 94);
+      x.fillStyle = stoneDark; x.fillRect(20, 34, 6, 94); x.fillRect(118, 30, 6, 98);
+      glyphs(x, 15, 50, 3, 8, 'rgba(127,247,224,.5)'); glyphs(x, 113, 56, 3, 8, 'rgba(127,247,224,.5)');
+    });
+    S.tablet = sprite(32, 40, res, function (x) {
+      x.fillStyle = stoneDark; rr(x, 3, 2, 26, 38, 6); x.fill();
+      x.fillStyle = stone; rr(x, 4, 3, 24, 34, 5); x.fill();
+      x.fillStyle = stoneLight; x.fillRect(6, 5, 20, 2);
+      glyphs(x, 16, 13, 3, 7, glow);
+    });
+  }
+
+  // ── the Lost City (Mars Mission 2): squares a tool changes, the charging pad, the tools, and the way out ──
+  function citySprites(S, res, rockCol, rockDark, rockLight) {
+    S.crack = sprite(TILE, TILE, res, function (x) {          // cracked rock: the Rock Drill breaks it
+      x.fillStyle = '#6b5a4a'; x.fillRect(0, 0, TILE, TILE);
+      x.fillStyle = '#8c7760'; x.fillRect(2, 2, 12, 12); x.fillRect(17, 4, 12, 10); x.fillRect(4, 17, 10, 12); x.fillRect(17, 17, 13, 12);
+      x.strokeStyle = '#1c140e'; x.lineWidth = 2;
+      x.beginPath(); x.moveTo(4, 2); x.lineTo(12, 12); x.lineTo(9, 20); x.lineTo(16, 30); x.moveTo(12, 12); x.lineTo(26, 9); x.moveTo(9, 20); x.lineTo(24, 24); x.lineTo(30, 18); x.stroke();
+      x.fillStyle = '#ffb03a'; x.fillRect(13, 11, 2, 2); x.fillRect(23, 23, 2, 2);
+    });
+    S.brokenBridge = sprite(TILE, TILE, res, function (x) {   // a broken bridge: gaps you fall through (the Welder joins it)
+      x.fillStyle = '#566173'; x.fillRect(0, 2, 9, 8); x.fillRect(22, 2, 10, 8);
+      x.fillStyle = '#8f9bb0'; x.fillRect(0, 2, 9, 2); x.fillRect(22, 2, 10, 2);
+      x.strokeStyle = '#ff8a3a'; x.lineWidth = 1.2; x.setLineDash([2, 2]); x.beginPath(); x.moveTo(9, 6); x.lineTo(22, 6); x.stroke(); x.setLineDash([]);
+      x.fillStyle = '#566173'; x.beginPath(); x.moveTo(9, 10); x.lineTo(12, 16); x.lineTo(7, 14); x.closePath(); x.fill();
+    });
+    S.ice = sprite(TILE, TILE, res, function (x) {            // a block of ice: the Heat Beam melts it
+      x.fillStyle = '#9fdcff'; x.fillRect(0, 0, TILE, TILE);
+      x.fillStyle = '#c9eeff'; x.fillRect(0, 0, TILE, 4); x.fillRect(0, 0, 4, TILE);
+      x.fillStyle = 'rgba(255,255,255,.7)'; x.beginPath(); x.moveTo(6, 22); x.lineTo(14, 8); x.lineTo(17, 9); x.lineTo(9, 23); x.closePath(); x.fill();
+      x.fillStyle = 'rgba(40,110,170,.35)'; x.fillRect(18, 18, 10, 10);
+      x.strokeStyle = 'rgba(30,90,150,.6)'; x.lineWidth = 1; x.strokeRect(0.5, 0.5, TILE - 1, TILE - 1);
+    });
+    S.bent = sprite(TILE, TILE, res, function (x) {           // a bent metal gate: the Shaper bends it open
+      x.fillStyle = '#2a2f3a'; x.fillRect(0, 0, TILE, TILE);
+      x.strokeStyle = '#a6b0c0'; x.lineWidth = 4; x.lineCap = 'round';
+      x.beginPath(); x.moveTo(7, 0); x.quadraticCurveTo(13, 16, 6, TILE); x.moveTo(16, 0); x.quadraticCurveTo(10, 16, 17, TILE); x.moveTo(25, 0); x.quadraticCurveTo(30, 18, 24, TILE); x.stroke();
+      x.strokeStyle = '#6c7586'; x.lineWidth = 3; x.beginPath(); x.moveTo(0, 15); x.lineTo(TILE, 17); x.stroke();
+      x.fillStyle = '#ffd25a'; x.fillRect(14, 14, 4, 4);
+    });
+    function chargePad(on) {
+      return sprite(TILE, TILE, res, function (x) {
+        x.fillStyle = '#2b3546'; rr(x, 1, TILE - 8, TILE - 2, 8, 2); x.fill();
+        x.fillStyle = on ? '#5ee08a' : '#3b8f9a'; x.fillRect(4, TILE - 6, TILE - 8, 3);
+        var g = x.createLinearGradient(0, 0, 0, TILE - 8); g.addColorStop(0, 'rgba(127,247,224,0)'); g.addColorStop(1, on ? 'rgba(94,224,138,.55)' : 'rgba(127,247,224,.4)');
+        x.fillStyle = g; x.fillRect(5, 4, TILE - 10, TILE - 12);
+        x.fillStyle = on ? '#eafff1' : '#bff7ee'; x.beginPath(); x.moveTo(18, 6); x.lineTo(11, 17); x.lineTo(16, 17); x.lineTo(13, 24); x.lineTo(21, 13); x.lineTo(16, 13); x.closePath(); x.fill();
+      });
+    }
+    S.pad0 = chargePad(false); S.pad1 = chargePad(true);
+    S.portal = sprite(64, 96, res, function (x) {             // the way out: a round door full of light
+      x.fillStyle = rockDark; x.fillRect(0, 8, 64, 88); x.fillStyle = rockCol; x.fillRect(3, 10, 58, 86);
+      x.fillStyle = '#0a0e18'; x.beginPath(); x.arc(32, 54, 24, 0, PI2); x.fill();
+      var g = x.createRadialGradient(32, 54, 2, 32, 54, 24); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(0.35, 'rgba(127,247,224,.8)'); g.addColorStop(1, 'rgba(60,120,200,.1)');
+      x.fillStyle = g; x.beginPath(); x.arc(32, 54, 22, 0, PI2); x.fill();
+      x.strokeStyle = '#7ff7e0'; x.lineWidth = 2; x.beginPath(); x.arc(32, 54, 26, 0, PI2); x.stroke();
+      glyphs(x, 8, 22, 4, 7, 'rgba(127,247,224,.7)'); glyphs(x, 56, 22, 4, 7, 'rgba(127,247,224,.7)');
+      x.fillStyle = rockLight; x.fillRect(0, 8, 64, 3);
+    });
+    // the five tools: each one a picture of what it does
+    var T5 = {};
+    T5.jets = function (x) {                                  // boots with small rocket jets
+      x.fillStyle = '#e0e6f0'; rr(x, 6, 6, 9, 14, 2); x.fill(); rr(x, 17, 6, 9, 14, 2); x.fill();
+      x.fillStyle = '#3a8fe8'; x.fillRect(4, 18, 12, 5); x.fillRect(16, 18, 12, 5);
+      x.fillStyle = '#ffb43a'; x.beginPath(); x.moveTo(6, 23); x.lineTo(10, 30); x.lineTo(14, 23); x.moveTo(18, 23); x.lineTo(22, 30); x.lineTo(26, 23); x.fill();
+    };
+    T5.drill = function (x) {                                 // a drill with a pointed bit
+      x.fillStyle = '#f2a81f'; rr(x, 3, 11, 14, 10, 3); x.fill(); x.fillStyle = '#7a5410'; x.fillRect(6, 20, 6, 8);
+      x.fillStyle = '#c9ccd6'; x.beginPath(); x.moveTo(17, 12); x.lineTo(30, 16); x.lineTo(17, 20); x.closePath(); x.fill();
+      x.strokeStyle = '#6c7586'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(20, 13); x.lineTo(22, 19); x.moveTo(24, 14); x.lineTo(26, 18); x.stroke();
+    };
+    T5.welder = function (x) {                                // a welding torch with a bright spark
+      x.fillStyle = '#5b6374'; rr(x, 3, 16, 16, 6, 2); x.fill(); x.fillStyle = '#d7263d'; x.fillRect(6, 22, 5, 7);
+      x.fillStyle = '#c9ccd6'; x.fillRect(19, 17, 6, 4);
+      x.fillStyle = '#fff6b0'; x.beginPath(); x.arc(27, 19, 3, 0, PI2); x.fill();
+      x.strokeStyle = '#ffd25a'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(27, 12); x.lineTo(27, 15); x.moveTo(31, 15); x.lineTo(29, 17); x.moveTo(31, 23); x.lineTo(29, 21); x.stroke();
+    };
+    T5.heat = function (x) {                                  // a heat lamp with a red-hot beam
+      x.fillStyle = '#5b6374'; x.beginPath(); x.moveTo(3, 10); x.lineTo(14, 13); x.lineTo(14, 21); x.lineTo(3, 24); x.closePath(); x.fill();
+      x.fillStyle = '#ff6a3a'; x.beginPath(); x.moveTo(14, 13); x.lineTo(30, 9); x.lineTo(30, 25); x.lineTo(14, 21); x.closePath(); x.globalAlpha = 0.7; x.fill(); x.globalAlpha = 1;
+      x.fillStyle = '#ffd25a'; x.fillRect(13, 14, 3, 6);
+    };
+    T5.shaper = function (x) {                                // a press that bends metal
+      x.fillStyle = '#6c7586'; x.fillRect(5, 4, 22, 5); x.fillRect(5, 4, 4, 24); x.fillRect(5, 24, 22, 4);
+      x.fillStyle = '#a64bd6'; x.fillRect(12, 9, 12, 6);
+      x.strokeStyle = '#e0e6f0'; x.lineWidth = 3; x.beginPath(); x.moveTo(12, 22); x.quadraticCurveTo(18, 15, 25, 22); x.stroke();
+    };
+    S.tools = {};
+    Object.keys(T5).forEach(function (k) { S.tools[k] = sprite(TILE, TILE, res, T5[k]); });
+    S.toolGlow = sprite(64, 64, res, function (x) {
+      var g = x.createRadialGradient(32, 32, 4, 32, 32, 32); g.addColorStop(0, 'rgba(255,240,170,.9)'); g.addColorStop(0.45, 'rgba(255,210,90,.35)'); g.addColorStop(1, 'rgba(255,210,90,0)');
+      x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    });
+    S.booster = sprite(TILE, TILE, res, function (x) {        // the Booster Pack: a back pack with two small rockets
+      x.fillStyle = '#5b6374'; rr(x, 6, 3, 20, 20, 4); x.fill();
+      x.fillStyle = '#ff8a2a'; rr(x, 9, 6, 14, 8, 2); x.fill();
+      x.fillStyle = '#e0e6f0'; rr(x, 4, 9, 6, 15, 2); x.fill(); rr(x, 22, 9, 6, 15, 2); x.fill();
+      x.fillStyle = '#3a8fe8'; x.fillRect(4, 22, 6, 3); x.fillRect(22, 22, 6, 3);
+      x.fillStyle = '#ffd25a'; x.beginPath(); x.moveTo(5, 25); x.lineTo(7, 31); x.lineTo(9, 25); x.moveTo(23, 25); x.lineTo(25, 31); x.lineTo(27, 25); x.fill();
+    });
+    S.pedestal = sprite(TILE, 12, res, function (x) { x.fillStyle = rockLight; x.fillRect(4, 0, TILE - 8, 4); x.fillStyle = rockCol; x.fillRect(7, 4, TILE - 14, 8); });
+  }
+  function toolIcons(res) { var S = {}; citySprites(S, res || 2, '#3f4c60', '#2b3546', '#62748c'); return S.tools; }   // the tool pictures, for the page (the map and the tool list)
 
   // ── the astronaut: a few frames, painted once ──
   // frame names: stand, run0..run3, jump, fall. 34 x 40 logical pixels, feet at the bottom, facing right.
@@ -284,10 +456,13 @@
   }
 
   // ── far backgrounds, painted once ──
-  function makeBackdrop() {
-    var B = {};
+  function makeBackdrop(theme) {
+    var B = {}, mars = theme === 'mars';
+    if (theme === 'city') return cityBackdrop();
     B.sky = sprite(VW, VH, 1, function (x) {
-      var g = x.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, '#05030f'); g.addColorStop(0.6, '#10163a'); g.addColorStop(1, '#1d2a55');
+      var g = x.createLinearGradient(0, 0, 0, VH);
+      if (mars) { g.addColorStop(0, '#2a1220'); g.addColorStop(0.55, '#7a3a2e'); g.addColorStop(1, '#c98450'); }   // a dusty butterscotch sky
+      else { g.addColorStop(0, '#05030f'); g.addColorStop(0.6, '#10163a'); g.addColorStop(1, '#1d2a55'); }
       x.fillStyle = g; x.fillRect(0, 0, VW, VH);
     });
     function stars(n, seed, big) {
@@ -301,7 +476,13 @@
         }
       });
     }
-    B.far = stars(110, 12345, false); B.near = stars(46, 777, true);
+    B.far = stars(mars ? 30 : 110, 12345, false); B.near = stars(mars ? 8 : 46, 777, true);
+    // on Mars: a small pale Sun and Phobos (the bigger of Mars's two small moons) instead of the Earth
+    B.sun = sprite(120, 120, 2, function (x) {
+      var g = x.createRadialGradient(60, 60, 4, 60, 60, 40); g.addColorStop(0, 'rgba(255,250,235,1)'); g.addColorStop(0.3, 'rgba(255,236,200,.8)'); g.addColorStop(1, 'rgba(255,220,180,0)');
+      x.fillStyle = g; x.fillRect(0, 0, 120, 120);
+      x.fillStyle = '#b8a493'; x.beginPath(); x.ellipse(98, 22, 7, 5, 0.4, 0, PI2); x.fill(); x.fillStyle = '#8a7666'; x.beginPath(); x.arc(100, 23, 1.6, 0, PI2); x.fill();
+    });
     B.earth = sprite(120, 120, 2, function (x) {
       var g = x.createRadialGradient(46, 42, 6, 60, 60, 58); g.addColorStop(0, '#6fc0ff'); g.addColorStop(0.7, '#2a6fd0'); g.addColorStop(1, '#14357a');
       x.fillStyle = g; x.beginPath(); x.arc(60, 60, 54, 0, PI2); x.fill();
@@ -318,11 +499,11 @@
       x.strokeStyle = 'rgba(160,210,255,.5)'; x.lineWidth = 1.5; x.beginPath(); x.arc(60, 60, 54.5, 0, PI2); x.stroke();
     });
     B.hills = sprite(1024, 200, 1, function (x) {
-      x.fillStyle = '#2a2d4d'; x.beginPath(); x.moveTo(0, 200); x.lineTo(0, 120);
+      x.fillStyle = mars ? '#8a4a34' : '#2a2d4d'; x.beginPath(); x.moveTo(0, 200); x.lineTo(0, 120);
       var s = 99; function rnd() { s = (s * 16807) % 2147483647; return s / 2147483647; }
       for (var px = 0; px <= 1024; px += 64) x.lineTo(px, 70 + rnd() * 80 - (px % 256 === 0 ? 30 : 0));
       x.lineTo(1024, 120); x.lineTo(1024, 200); x.closePath(); x.fill();
-      x.fillStyle = '#353965'; x.beginPath(); x.moveTo(0, 200); x.lineTo(0, 150);
+      x.fillStyle = mars ? '#6e3526' : '#353965'; x.beginPath(); x.moveTo(0, 200); x.lineTo(0, 150);
       for (var qx = 0; qx <= 1024; qx += 48) x.lineTo(qx, 120 + rnd() * 50);
       x.lineTo(1024, 150); x.lineTo(1024, 200); x.closePath(); x.fill();
     });
@@ -333,21 +514,53 @@
     return B;
   }
 
+  // the Lost City is under the ground: a dark cave, far towers with glowing windows, and closer pillars (they move slower than you: depth)
+  function cityBackdrop() {
+    var B = {};
+    B.sky = sprite(VW, VH, 1, function (x) {
+      var g = x.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, '#05070d'); g.addColorStop(0.6, '#0d1422'); g.addColorStop(1, '#152034');
+      x.fillStyle = g; x.fillRect(0, 0, VW, VH);
+    });
+    B.far = sprite(1024, 400, 1, function (x) {
+      var s = 4242; function rnd() { s = (s * 16807) % 2147483647; return s / 2147483647; }
+      for (var px = 0; px < 1024;) {
+        var w = 30 + rnd() * 50, h = 120 + rnd() * 230;
+        x.fillStyle = '#1a2436'; x.fillRect(px, 400 - h, w, h);
+        if (rnd() < 0.5) { x.beginPath(); x.moveTo(px, 400 - h); x.lineTo(px + w / 2, 400 - h - 24); x.lineTo(px + w, 400 - h); x.fill(); }
+        x.fillStyle = 'rgba(127,247,224,.35)';
+        for (var wy = 400 - h + 14; wy < 390; wy += 22) for (var wx = px + 6; wx < px + w - 8; wx += 12) if (rnd() < 0.3) x.fillRect(wx, wy, 4, 6);
+        px += w + 6 + rnd() * 20;
+      }
+    });
+    B.near = sprite(1024, 400, 1, function (x) {
+      for (var px = 40; px < 1024; px += 256) {
+        x.fillStyle = '#121a28'; x.fillRect(px, 0, 34, 400); x.fillRect(px - 8, 0, 50, 18);
+        x.fillStyle = 'rgba(127,247,224,.18)'; x.fillRect(px + 15, 40, 4, 320);
+      }
+    });
+    B.vig = sprite(VW, VH, 1, function (x) {
+      var g = x.createRadialGradient(VW / 2, VH / 2, VH * 0.35, VW / 2, VH / 2, VW * 0.62); g.addColorStop(0, 'rgba(255,40,40,0)'); g.addColorStop(1, 'rgba(255,40,60,.5)');
+      x.fillStyle = g; x.fillRect(0, 0, VW, VH);
+    });
+    B.city = true;
+    return B;
+  }
+
   function create(canvas, opts) {
     opts = opts || {};
     var ctx = canvas.getContext('2d', { alpha: false });
     var R = { reduced: !!opts.reduced, scale: 1, res: 2 };
-    var tiles = null, backdrop = null, frames = null, avatar = { head: null, pet: null, suit: '#3a8fe8', cover: null }, petSprite = null;
+    var theme = 'moon', tiles = null, backdrop = null, frames = null, avatar = { head: null, pet: null, suit: '#3a8fe8', cover: null }, petSprite = null;
     var shakeT = 0, flashT = 0;
     // particles: a fixed pool, nothing is created while playing
     var P = [], PN = 48, pi = 0;
     for (var i = 0; i < PN; i++) P.push({ x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, col: '#fff', size: 2, g: 200 });
-    var colors = { smoke: '#d9dbe8', flame: '#ffb43a', dust: '#c9c5d6', rock: '#9ee7ff', oxygen: '#7fd0ff', stomp: '#ffd25a', spark: '#ffe27a', hurt: '#ff6b6b' };
+    var colors = { smoke: '#d9dbe8', flame: '#ffb43a', dust: '#c9c5d6', marsdust: '#d9a27a', rock: '#9ee7ff', oxygen: '#7fd0ff', stomp: '#ffd25a', spark: '#ffe27a', hurt: '#ff6b6b' };
 
     function ensure() {
       var want = R.scale * (R.dpr || 1) >= 2.6 ? 3 : 2;
-      if (!tiles || R.res !== want) { R.res = want; tiles = makeTiles(want); frames = null; }
-      if (!backdrop) backdrop = makeBackdrop();
+      if (!tiles || R.res !== want || tiles.theme !== theme) { R.res = want; tiles = makeTiles(want, theme); tiles.theme = theme; frames = null; }
+      if (!backdrop || backdrop.theme !== theme) { backdrop = makeBackdrop(theme); backdrop.theme = theme; }
       if (!frames) buildFrames();
     }
     function buildFrames() {
@@ -366,9 +579,9 @@
       ensure();
     };
     R.setAvatar = function (a) { avatar = { head: a.head || null, pet: a.pet || null, suit: a.suit || '#3a8fe8', cover: a.cover || null }; frames = null; if (tiles) buildFrames(); };
-    R.setLevel = function () { ensure(); };
+    R.setLevel = function (sim) { var t = sim && sim.level && sim.level.theme; theme = t === 'mars' || t === 'city' ? t : 'moon'; ensure(); };
     R.burst = function (x, y, kind, n) {
-      var col = colors[kind] || '#fff';
+      var col = (kind === 'dust' && theme === 'mars' ? colors.marsdust : colors[kind]) || '#fff';
       n = n || 6;
       for (var i = 0; i < n; i++) {
         var p = P[pi]; pi = (pi + 1) % PN;
@@ -392,14 +605,33 @@
       // sky and far things (slower when motion is reduced)
       var pm = R.reduced ? 0.5 : 1;
       ctx.drawImage(backdrop.sky, 0, 0);
+      if (backdrop.city) {
+        var f1 = -((cx * 0.15 * pm) % 1024), f2 = -((cx * 0.35 * pm) % 1024), fy = -100 - (cy * 0.08 * pm) % 120, ny = -40 - (cy * 0.2 * pm) % 100;
+        ctx.drawImage(backdrop.far, f1, fy); ctx.drawImage(backdrop.far, f1 + 1024, fy);
+        ctx.drawImage(backdrop.near, f2, ny); ctx.drawImage(backdrop.near, f2 + 1024, ny);
+      } else {
       var o1 = -((cx * 0.04 * pm) % (VW * 2)), o2 = -((cx * 0.1 * pm) % (VW * 2));
       ctx.drawImage(backdrop.far, o1, 0); ctx.drawImage(backdrop.far, o1 + VW * 2, 0);
       ctx.drawImage(backdrop.near, o2, 0); ctx.drawImage(backdrop.near, o2 + VW * 2, 0);
-      ctx.drawImage(backdrop.earth, VW * 0.7 - cx * 0.015 * pm, 24 - cy * 0.02 * pm, 120, 120);
+      ctx.drawImage(theme === 'mars' ? backdrop.sun : backdrop.earth, VW * 0.7 - cx * 0.015 * pm, 24 - cy * 0.02 * pm, 120, 120);
       var hy = sim.hpx - 3 * TILE - 190 - cy * 0.6, ho = -((cx * 0.28 * pm) % 1024);
       ctx.drawImage(backdrop.hills, ho, hy); ctx.drawImage(backdrop.hills, ho + 1024, hy); ctx.drawImage(backdrop.hills, ho + 2048, hy);
+      }
       ctx.translate(-cx, -cy);
 
+      // Mars ruins (decor) and the carvings, behind the tiles; x is the left column, y the row the thing stands on (its bottom)
+      var dec = sim.level.decor, di;
+      if (dec && (theme === 'mars' || theme === 'city')) for (di = 0; di < dec.length; di++) {
+        var dd = dec[di], dimg = tiles[dd.type];
+        if (!dimg || dd.x * TILE > cx + VW + 140 || dd.x * TILE + dimg.lw < cx - 20) continue;
+        ctx.drawImage(dimg, dd.x * TILE, (dd.y + 1) * TILE - dimg.lh, dimg.lw, dimg.lh);
+      }
+      if (sim.carvings) for (di = 0; di < sim.carvings.length; di++) {
+        var cv = sim.carvings[di];
+        if (!tiles.tablet) break;
+        ctx.drawImage(tiles.tablet, cv.c * TILE, (cv.r + 1) * TILE - 40, 32, 40);
+        if (!cv.seen) { ctx.globalAlpha = 0.25 + 0.5 * (R.reduced ? 0.5 : 0.5 + 0.5 * Math.sin(clock * 3)); ctx.drawImage(tiles.crateGlow, cv.c * TILE - 8, (cv.r + 1) * TILE - 52, 48, 48); ctx.globalAlpha = 1; }
+      }
       // tiles (only the ones on screen)
       var c0 = Math.max(0, Math.floor(cx / TILE)), c1 = Math.min(sim.w - 1, Math.floor((cx + VW) / TILE)), r0 = Math.max(0, Math.floor(cy / TILE)), r1 = Math.min(sim.h - 1, Math.floor((cy + VH) / TILE));
       var r, c, kd, img, pulse = R.reduced ? 0.4 : 0.35 + 0.3 * (0.5 + 0.5 * Math.sin(clock * 2.6));
@@ -424,10 +656,23 @@
         }
         else if (kd === T.BIN) img = tiles.bin;
         else if (kd === T.CONSOLE) img = tiles.console;
+        else if (kd === T.CRACK) img = tiles.crack;
+        else if (kd === T.BROKEN) img = tiles.brokenBridge;
+        else if (kd === T.ICE) img = tiles.ice;
+        else if (kd === T.BENT) img = tiles.bent;
         else continue;
         ctx.drawImage(img, c * TILE, r * TILE, TILE, TILE);
       }
-      for (var fi = 0; fi < sim.flags.length; fi++) { var f = sim.flags[fi]; ctx.drawImage(f.on ? tiles.flag1 : tiles.flag0, f.c * TILE, f.r * TILE, TILE, TILE); }
+      var padLook = !!sim.level.chargePads;
+      for (var fi = 0; fi < sim.flags.length; fi++) { var f = sim.flags[fi]; ctx.drawImage(padLook ? (f.on ? tiles.pad1 : tiles.pad0) : (f.on ? tiles.flag1 : tiles.flag0), f.c * TILE, f.r * TILE, TILE, TILE); }
+      // the Lost City's tools, waiting on a stone stand with a golden glow
+      if (sim.toolItems) for (var ti = 0; ti < sim.toolItems.length; ti++) {
+        var tl = sim.toolItems[ti];
+        if (tl.taken || (sim.tools && sim.tools[tl.tool])) continue;
+        ctx.drawImage(tiles.pedestal, tl.x - 16, tl.y + 4, TILE, 12);
+        ctx.globalAlpha = 0.5 + 0.5 * pulse; ctx.drawImage(tiles.toolGlow, tl.x - 32, tl.y - 40, 64, 64); ctx.globalAlpha = 1;
+        ctx.drawImage(tiles.tools[tl.tool], tl.x - 16, tl.y - 24 + (R.reduced ? 0 : Math.sin(clock * 2.5) * 2), TILE, TILE);
+      }
       for (var mi = 0; mi < sim.movers.length; mi++) { var m = sim.movers[mi], n = Math.round(m.w / TILE); for (var q = 0; q < n; q++) ctx.drawImage(tiles.oneway, m.x + q * TILE, m.y - 2, TILE, TILE); }
       // seesaws: a plank that tips about its middle, on a post, with a marker at the balance point
       for (var si = 0; si < sim.seesaws.length; si++) {
@@ -445,7 +690,11 @@
           if (lt > 0 && ry > -140) { ctx.globalAlpha = R.reduced ? 0.9 : 0.75 + 0.25 * Math.sin(clock * 40); ctx.drawImage(tiles.flame, sim.goalRect.x + 20, ry + 84, 24, 40 + Math.min(30, lt * 20)); ctx.globalAlpha = 1; }
           if (ry > -140) ctx.drawImage(tiles.rocket, sim.goalRect.x, ry, 64, 96);
           if (lt > 0 && lt < 2.4 && ((clock * 30) | 0) % 2 === 0) R.burst(sim.goalRect.x + 32 + (Math.random() - 0.5) * 20, sim.goalRect.y + 92, 'smoke', 2);
-        } else ctx.drawImage(tiles.lander, sim.goalRect.x, sim.goalRect.y, 64, 96);
+        } else {
+          var gk = sim.level.goal, gimg = (gk && tiles[gk === 'ruins' ? 'gate' : gk]) || tiles.lander;   // goal 'portal': the Lost City's way out
+          ctx.drawImage(gimg, sim.goalRect.x, sim.goalRect.y, 64, 96);
+          if (gk === 'beacon' && (R.reduced || Math.floor(clock * 2) % 2 === 0)) { ctx.fillStyle = '#ff4d4d'; ctx.beginPath(); ctx.arc(sim.goalRect.x + 32, sim.goalRect.y + 12, 3.5, 0, PI2); ctx.fill(); }
+        }
       }
       // the sample case lying on the ground
       if (sim.sample && sim.sample.state === 'ground') { ctx.drawImage(tiles.sample, sim.sample.x - 11, sim.sample.y - 9 + (R.reduced ? 0 : Math.sin(clock * 3) * 0.8), 22, 18); }
@@ -468,6 +717,14 @@
         if (it.taken || it.x < cx - 20 || it.x > cx + VW + 20) continue;
         ctx.drawImage(tiles.canister, it.x - 10, it.y - 13 + bob, 20, 26);
       }
+      // Booster Packs (the Lost City): always there, glowing, so you can come back to fill up
+      if (sim.boosters && tiles.booster) for (i = 0; i < sim.boosters.length; i++) {
+        it = sim.boosters[i];
+        if (it.x < cx - 40 || it.x > cx + VW + 40) continue;
+        ctx.drawImage(tiles.pedestal, it.x - 16, it.y + 4, TILE, 12);
+        ctx.globalAlpha = 0.35 + 0.35 * pulse; ctx.drawImage(tiles.toolGlow, it.x - 28, it.y - 34, 56, 56); ctx.globalAlpha = 1;
+        ctx.drawImage(tiles.booster, it.x - 16, it.y - 22 + bob, TILE, TILE);
+      }
       // enemies
       for (i = 0; i < sim.enemies.length; i++) {
         var e = sim.enemies[i];
@@ -481,6 +738,12 @@
         } else if (e.alive) {
           ctx.save(); ctx.translate(e.x + 12, e.y + 12); if (!R.reduced) ctx.rotate(Math.sin(clock * 5) * 0.12); ctx.drawImage(tiles.devil, -12, -12, 24, 24); ctx.restore();
         }
+      }
+      // guardians (the Lost City): big stone robots; a switched-off one lies tipped over, its eye dark
+      for (i = 0; i < sim.guardians.length; i++) {
+        var gd = sim.guardians[i];
+        if (gd.x < cx - 80 || gd.x > cx + VW + 80) continue;
+        drawGuardian(gd);
       }
       // the pet, then the astronaut
       var p = sim.p;
@@ -499,6 +762,11 @@
         var fr = frames[fn], bobY = (p.onGround && fn === 'stand' && !R.reduced) ? Math.sin(clock * 2.4) * 0.6 : 0;
         ctx.save(); ctx.translate(p.x + p.w / 2, p.y + p.h + bobY);
         if (p.facing < 0) ctx.scale(-1, 1);
+        if (p.boosting) {                              // the Booster Pack firing: two flames from the back
+          ctx.globalAlpha = R.reduced ? 0.9 : 0.7 + 0.3 * Math.sin(clock * 40);
+          ctx.drawImage(tiles.flame, -15, -12, 13, 26 + (R.reduced ? 0 : Math.sin(clock * 31) * 4)); ctx.drawImage(tiles.flame, -4, -12, 13, 26 + (R.reduced ? 0 : Math.cos(clock * 29) * 4));
+          ctx.globalAlpha = 1;
+        }
         ctx.drawImage(fr, -FW / 2, -FH, FW, FH);
         ctx.restore();
         if (sim.carrying) ctx.drawImage(tiles.sample, p.x + p.w / 2 - 11, p.y - 22 + (R.reduced ? 0 : Math.sin(R.stride * 2) * 0.6), 22, 18);   // the heavy case, held over the head
@@ -517,8 +785,44 @@
         ctx.globalAlpha = R.reduced ? 0.35 : 0.2 + 0.2 * (0.5 + 0.5 * Math.sin(clock * 5));
         ctx.drawImage(backdrop.vig, 0, 0); ctx.globalAlpha = 1;
       }
+      // a Mars dust storm: the air turns brown and thick, and dust streaks blow past
+      if (sim.storm > 0) {
+        var sk = sim.storm, wdir = sim.level.storm && sim.level.storm.wind < 0 ? -1 : 1;
+        ctx.globalAlpha = 0.42 * sk; ctx.fillStyle = '#8a4a26'; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1;
+        ctx.strokeStyle = 'rgba(240,190,140,' + (0.55 * sk).toFixed(3) + ')'; ctx.lineWidth = 1.2; ctx.beginPath();
+        for (var di2 = 0; di2 < 40; di2++) {
+          var spd = 260 + (di2 * 37) % 180, sy2 = (di2 * 53.7) % VH, len = 10 + (di2 * 13) % 22;
+          var sx2 = ((di2 * 97.3 + (R.reduced ? 0 : clock * spd) * wdir) % (VW + 60) + VW + 60) % (VW + 60) - 30;
+          ctx.moveTo(sx2, sy2); ctx.lineTo(sx2 - len * wdir, sy2 + 1.5);
+        }
+        ctx.stroke();
+      }
       if (flashT > 0) { flashT -= dt; ctx.globalAlpha = Math.min(0.5, flashT * 2); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
     };
+    // A guardian: 52 x 56. Legs, a wide body with a carved glyph, a head with one big eye. g.state: 'on' | 'falling' | 'off'.
+    function drawGuardian(g) {
+      var on = g.state !== 'off', t = R.reduced ? 0 : g.t, step = on && g.state === 'on' ? Math.sin(t * 7) * 3 : 0;
+      ctx.save();
+      ctx.translate(g.x + g.w / 2, g.y + g.h);
+      if (!on) { ctx.rotate(-0.22); ctx.translate(0, -2); }
+      if (g.dir > 0) ctx.scale(-1, 1);
+      ctx.fillStyle = on ? '#33405a' : '#262c38';              // legs
+      ctx.fillRect(-18, -14 + Math.max(0, step), 12, 14 - Math.max(0, step));
+      ctx.fillRect(6, -14 + Math.max(0, -step), 12, 14 - Math.max(0, -step));
+      ctx.fillStyle = on ? '#5b6b8c' : '#3a4150';              // body
+      ctx.fillRect(-26, -42, 52, 30);
+      ctx.fillStyle = on ? '#4a5878' : '#30353f';
+      ctx.fillRect(-26, -16, 52, 4); ctx.fillRect(-30, -38, 6, 18); ctx.fillRect(24, -38, 6, 18);   // belt and arms
+      ctx.strokeStyle = on ? '#5eead4' : '#4b5563'; ctx.lineWidth = 2;   // a carved glyph on the chest
+      ctx.beginPath(); ctx.arc(0, -28, 7, 0, Math.PI * 2); ctx.moveTo(0, -35); ctx.lineTo(0, -21); ctx.stroke();
+      ctx.fillStyle = on ? '#6d7fa3' : '#404757';              // head
+      ctx.fillRect(-16, -56, 32, 15);
+      var glow = on ? (g.state === 'falling' ? (Math.floor(t * 12) % 2 ? '#fde047' : '#ef4444') : '#f97316') : '#1f2937';
+      ctx.fillStyle = '#111827'; ctx.fillRect(-12, -53, 16, 9);
+      ctx.fillStyle = glow; ctx.fillRect(-10 + (on ? Math.round(Math.sin(t * 2) * 2) : 0), -51, 8, 5);   // the eye looks around
+      if (on && !R.reduced) { ctx.globalAlpha = 0.25 + 0.15 * Math.sin(t * 4); ctx.fillRect(-14, -55, 20, 13); ctx.globalAlpha = 1; }
+      ctx.restore();
+    }
     // the lunar rover: three big wire wheels, a gold-foil body, a dish antenna; the astronaut sits in it when driving
     function drawRover(x, y, w, h, facing, spin, driver) {
       ctx.save(); ctx.translate(x + w / 2, y + h);
@@ -550,5 +854,5 @@
     return R;
   }
 
-  root.MoonRender = { create: create, FRAME_W: FW, FRAME_H: FH, addCover: function (id, fn) { COVERS[id] = fn; }, hasCover: function (id) { return !!COVERS[id]; } };
+  root.MoonRender = { create: create, FRAME_W: FW, FRAME_H: FH, addCover: function (id, fn) { COVERS[id] = fn; }, hasCover: function (id) { return !!COVERS[id]; }, toolIcons: toolIcons };
 })(typeof window !== 'undefined' ? window : globalThis);

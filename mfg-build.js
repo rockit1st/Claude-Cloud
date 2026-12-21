@@ -1,7 +1,7 @@
 // Manufacturing Lab — Build Guide: the tabletop basketball game, one step per screen.
 // Sizes come from Mr. Capellini's materials list and his ½-scale parts drawing:
 //   base 9 × 3 in · backboard 4 × 3 in (top corners cut at 45°, 2 in flat left on top) · dowel 9 in ·
-//   shooting position 7 × 1 in · wedge cut at 45° in the miter box with a clamped stop block (a fixture) ·
+//   shooting position 7 × 1 in · wedge traced from a template and cut in the yellow miter box · holes drilled with a fixture on the drill press table ·
 //   spoon glued to the wedge · hoop from 6 in of wire on the hoop bender · bead ball on a 12 in string · wood glue.
 // Each student builds and is graded on their own game; the table group helps.
 // A step with `teacher: true` is a stop: the student shows Mr. Cap before going on.
@@ -98,16 +98,16 @@
       text: ['Measure 7 inches on the 1-inch-wide strip.', 'Mark it and cut it in the miter box.'],
       draw: function () { return partSvg('The shooting position: 7 inches long and 1 inch wide.', 7, 1); },
       tools: ['Ruler', 'Pencil', 'Miter box and saw'] },
-    { title: 'Cut the wedge with the fixture', icon: '🔺', photo: 'Triangle.jpeg', photoReady: true,
-      text: ['Mr. Cap clamped a stop block to the miter box. It is a fixture.', 'Slide your strip against the stop block.', 'Cut in the 45° slot. Every wedge comes out the same size!'],
+    { title: 'Cut the wedge with the template', icon: '🔺', photo: 'Triangle.jpeg', photoReady: true,
+      text: ['Trace the wedge template onto your piece of wood.', 'Line up your line in the yellow miter box.', 'Cut on the line. The template makes every wedge the same shape!'],
       draw: function () { return partSvg('The wedge: a triangle cut at 45 degrees.', 2, 2, { wedge: true, noSize: true }); },
-      tools: ['Miter box and saw', 'Stop block (fixture)', 'C-clamp'],
-      word: ['fixture', 'a tool that holds your work in the same spot every time, so every part comes out the same.'] },
+      tools: ['Wedge template', 'Pencil', 'Yellow miter box and saw'],
+      word: ['template', 'a pattern you trace, so every part has the same shape.'] },
     { title: 'Teacher check: your parts', icon: '🧑‍🏫', teacher: true,
       text: ['Lay out all your parts: base, backboard, dowel, shooting position and wedge.', 'Show them to Mr. Cap before you drill or glue.'] },
-    { title: 'Drill the holes', icon: '🔩', photo: 'drill.jpg',
-      text: ['Mr. Cap will show you where to drill.', 'A spade bit makes a big, flat-bottom hole.', 'A twist bit makes a small, round hole.'],
-      tools: ['Drill press', 'Spade bit', 'Twist bit', 'C-clamp'],
+    { title: 'Drill the holes', icon: '🔩', photo: 'drill-fixture-1.jpg', photoReady: true,
+      text: ['Mr. Cap will show you where to drill.', 'The fixture is clamped to the drill press table. Push your base (or backboard) into its corner, against the back fence and the side stop. Now every hole lands in the exact same spot.', 'A spade bit makes a big, flat-bottom hole.', 'A twist bit makes a small, round hole.'],
+      tools: ['Drill press', 'Drill press fixture', 'Spade bit', 'Twist bit', 'C-clamp'],
       safety: ['Safety glasses on. Hair tied back. No loose sleeves.', 'Clamp the wood. Never hold it with your hand.', 'Everyone else stands 4 feet away.'],
       todoTeacher: 'Where each hole goes and which bit makes it: waiting for Mr. Cap’s photos.' },
     { title: 'Bend the hoop', icon: '⭕', photo: 'hoop.jpg',

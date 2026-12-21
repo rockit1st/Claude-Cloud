@@ -1327,6 +1327,24 @@
       hub.appendChild(h('div', { class: 'sl-note sl-note-good sl-resume-box', style: 'display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;justify-content:space-between' }, [
         h('span', { text: '📝 Module ' + r.m.num + ' quiz: ' + r.n + ' of ' + r.of + ' answered' }), b]));
     });
+    // passed modules that are not 5/5 yet: one tap goes straight to a new quiz (the best try counts for the grade)
+    if (!state.isTeacher) {
+      const better = [];
+      modules.forEach(function (m, i) {
+        if (m.noQuiz || m.closed || !unlocked(i) || !progress.passed(m.id) || progress.override(m.id)) return;
+        const r = progress.get(m.id);
+        if (r && r.best < (r.total || QUIZ_SIZE)) better.push({ i: i, m: m, r: r });
+      });
+      if (better.length) {
+        const box = h('div', { class: 'sl-note sl-note-tip sl-retake-box' }, [h('div', { text: window.SailMyGrade ? '⭐ Want a better grade? Take a quiz again. Your best try counts.' : '⭐ Want a better score? Take a quiz again. Your best try counts.' })]);
+        const row = h('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;margin-top:8px' });
+        better.forEach(function (b) {
+          row.appendChild(h('button', { type: 'button', class: 'sl-btn', text: 'Module ' + b.m.num + ' (' + b.r.best + '/' + (b.r.total || QUIZ_SIZE) + ') → try again', onclick: function () { navigate(b.i, 'quiz', { push: true }); } }));
+        });
+        box.appendChild(row);
+        hub.appendChild(box);
+      }
+    }
     const grid = h('div', { class: 'sl-grid' });
     // the 🏁 Final Quiz card (sailcar-final.js) goes after the last graded module, before the Design Studio
     let finalPut = false;
@@ -1560,7 +1578,7 @@
     const nextHint = h('div', { class: 'sl-next-hint', 'aria-live': 'polite' });
     const nextBtn = h('button', { type: 'button', class: 'sl-btn sl-btn-go', text: state.step === steps.length - 1 ? (m.noQuiz ? 'Finish' : state.review ? 'Back to my quiz →' : 'Take the check →') : 'Next →' });
     function refreshNext() {
-      const ok = !st.challenge || state.doneSteps[key] || state.isTeacher;
+      const ok = !st.challenge || state.doneSteps[key] || state.isTeacher || (!m.noQuiz && progress.passed(m.id));   // passed: done before
       nextBtn.disabled = !ok;
       nextBtn.title = ok ? '' : 'Finish the challenge first.';
       nextHint.textContent = ok ? '' : '🎯 Finish the challenge at the top to go on.';
@@ -1662,11 +1680,16 @@
           : 'Well done! Go back to the lab to finish the other modules.' }));
         result.appendChild(h('button', { type: 'button', class: 'sl-btn sl-btn-go', text: '← Back to the lab', onclick: function () { navigate(null, 0, { push: true }); } }));
       }
+      // a pass that is not 5/5: the best try counts for the grade, so another try can only raise it
+      if (score < total) result.appendChild(h('button', { type: 'button', class: 'sl-btn', text: '↻ Try again for ' + total + '/' + total, onclick: function () { clearChecked(m.id); renderStep(); } }));
       if (hasNext) result.appendChild(h('button', { type: 'button', class: 'sl-btn sl-btn-go', text: 'Start module ' + (modules[nextIdx].noQuiz ? '“' + modules[nextIdx].title + '”' : modules[nextIdx].num) + ' →', onclick: function () { navigate(nextIdx, 0, { push: true }); } }));
       if (!restored) confetti();
     } else {
       result.className = 'sl-quiz-result fail';
-      result.appendChild(h('div', { class: 'sl-quiz-score', text: score + ' / ' + total + ' — you need ' + need + ' to pass. Read why each answer is right, then try new questions.' }));
+      const was = progress.passed(m.id) ? progress.get(m.id) : null;     // a retake of a passed module: the best try still counts
+      result.appendChild(h('div', { class: 'sl-quiz-score', text: was
+        ? score + ' / ' + total + '. Your best score is still ' + was.best + '/' + (was.total || QUIZ_SIZE) + ', so your grade did not go down. Read why each answer is right, then try again.'
+        : score + ' / ' + total + ' — you need ' + need + ' to pass. Read why each answer is right, then try new questions.' }));
       result.appendChild(h('button', { type: 'button', class: 'sl-btn sl-btn-go', text: '↻ Try again', onclick: function () { clearChecked(m.id); renderStep(); } }));
       result.appendChild(h('button', { type: 'button', class: 'sl-btn', text: 'Read the lesson again', onclick: function () { navigate(state.current, 0, { push: true }); } }));
     }
@@ -1752,7 +1775,9 @@
     const hintsOn = !!(prevRec && !prevRec.passed && prevRec.attempts >= HINT_AFTER);
     body.appendChild(h('h2', { class: 'sl-step-title', text: '✅ Check what you learned' }));
     if (hintsOn) body.appendChild(h('div', { class: 'sl-note sl-note-tip', text: '💡 Hints are on! Stuck on a question? Tap “Need a hint?” under it. A hint helps you think. It does not give the answer.' }));
-    body.appendChild(h('p', { class: 'sl-quiz-help', text: 'Answer all ' + qs.length + ' questions. Get ' + need + ' right to open the next module. You can try as many times as you want. You get new questions each time.' }));
+    body.appendChild(h('p', { class: 'sl-quiz-help', text: prevRec && prevRec.passed
+      ? 'You passed this module already. Try for a better score! Your best try counts, so a lower score does not hurt you. You get new questions.'
+      : 'Answer all ' + qs.length + ' questions. Get ' + need + ' right to open the next module. You can try as many times as you want. You get new questions each time.' }));
     const list = h('ol', { class: 'sl-quiz' });
     qs.forEach(function (item, qi) {
       const li = h('li', { class: 'sl-q' });
@@ -2053,7 +2078,8 @@
     if (window.TeacherRole && typeof window.TeacherRole.check === 'function' && typeof firebase !== 'undefined' && firebase.firestore) {
       return Promise.resolve(window.TeacherRole.check(firebase.firestore(), user)).catch(function () { return { isOwner: false, isTeacher: false, email: email }; });
     }
-    return Promise.resolve({ isOwner: email === TEACHER_EMAIL, isTeacher: email === TEACHER_EMAIL, email: email });
+    const own = email === TEACHER_EMAIL && !(window.TTStudentView && window.TTStudentView.active(email));   // not in "View as student"
+    return Promise.resolve({ isOwner: own, isTeacher: own, email: email });
   }
   function start(user) {
     findRole(user).then(function (role) {

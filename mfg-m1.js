@@ -41,8 +41,8 @@
     const skin = o.skin || '#f1c27d', shirt = o.shirt || '#5b7cfa', dir = o.face || 1, hairC = o.hairColor || '#3a2a1a';
     const sy = y - 64;                                                                                  // shoulder height
     s('ellipse', { cx: x, cy: y + 1, rx: 20, ry: 4, fill: 'rgba(0,0,0,0.25)' }, g);                    // shadow
-    s('rect', { x: x - 9, y: y - 30, width: 7, height: 28, rx: 3, fill: '#2d3557' }, g);               // legs
-    s('rect', { x: x + 2, y: y - 30, width: 7, height: 28, rx: 3, fill: '#2d3557' }, g);
+    s('rect', { x: x - 9, y: y - 30, width: 7, height: 28, rx: 3, fill: '#5a7fc0', stroke: '#1e2a4a', 'stroke-width': 1.2 }, g);   // legs (jeans blue: dark legs vanished on the dark floor)
+    s('rect', { x: x + 2, y: y - 30, width: 7, height: 28, rx: 3, fill: '#5a7fc0', stroke: '#1e2a4a', 'stroke-width': 1.2 }, g);
     s('path', { d: 'M' + (x - 11) + ' ' + y + ' v-5 h10 q' + (dir > 0 ? 4 : 0) + ' 0 4 5 z', fill: '#1f2937' }, g);    // shoes
     s('path', { d: 'M' + (x + 1) + ' ' + y + ' v-5 h10 q' + (dir > 0 ? 4 : 0) + ' 0 4 5 z', fill: '#1f2937' }, g);
     if (o.hair === 'long' || o.hair === 'loose') {                                                      // hair behind the head

@@ -88,6 +88,11 @@
     .tb-chip { font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 0.8rem; color: #f0c040; background: rgba(240,192,64,0.1); border: 1px solid rgba(240,192,64,0.4); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
     .tb-btn { border-color: rgba(240,192,64,0.45); color: #f0c040; }
     .tb-btn:hover { background: rgba(240,192,64,0.12); }
+    .pass-btn { border-color: rgba(80,200,255,0.4); color: #7fcfff; }
+    .pass-btn.on { background: rgba(60,200,120,0.18); border-color: rgba(80,220,140,0.7); color: #6fe0a0; font-weight: 700; }
+    .pass-btn:hover { background: rgba(80,200,255,0.12); }
+    body.light-mode .pass-btn { color: #0a6a9a; }
+    body.light-mode .pass-btn.on { color: #0a7a40; }
     .tb-panel { flex: 1 1 100%; display: none; background: rgba(240,192,64,0.05); border: 1px solid rgba(240,192,64,0.3); border-radius: 10px; padding: 10px 12px; margin-top: 4px; }
     .tb-panel.open { display: block; }
     .tb-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -297,6 +302,7 @@
   // Anyone else is a teacher only while the owner has them on the Teachers list (teachers/{email}).
   const SCHOOL_EMAIL = /^[a-z0-9][a-z0-9._+'-]*@hhh\.k12\.ny\.us$/;
   let me = null, isTeacher = false, isOwner = false;
+  let passBy = {};            // teacher: classId -> { uid: true } for students with an "All games" pass (game_passes)
   let rosterUnsubs = [];
   // Join codes live in joinCodes/{CODE} = {classId, className, teacherEmail, createdAt}.
   // Students can look up one code but cannot list them; only the teacher can.
@@ -601,7 +607,7 @@
     rosterUnsubs = [];
     classDocs = {};
     rosterCount = {};
-    rosterRows = {}; bucksBy = {}; bucksDocs = {}; bucksBuys = {}; bucksOff = {};
+    rosterRows = {}; bucksBy = {}; bucksDocs = {}; bucksBuys = {}; bucksOff = {}; passBy = {};
     snap.forEach(function(d) { classDocs[d.id] = d.data(); });
     const wrap = document.getElementById('class-list');
     if (snap.empty) { wrap.innerHTML = '<div class="empty">No classes yet. Create one above.</div>'; updateNotes(); scheduleUsage(); return; }
@@ -666,6 +672,15 @@
         paintBucks(id);
       });
       rosterUnsubs.push(ub);
+      // "All games" passes set from this class (game_passes/{uid}). If the database refuses (rules not published yet), the
+      // switches stay hidden.
+      const up = db().collection('game_passes').where('classId', '==', id).onSnapshot(function(ps) {
+        const on = {};
+        ps.docs.forEach(function(d) { on[d.id] = true; });
+        passBy[id] = on;
+        paintPasses(id);
+      }, function() { passBy[id] = null; paintPasses(id); });
+      rosterUnsubs.push(up);
     });
     paintCodes();
     migrateAll();
@@ -804,7 +819,10 @@
       btn.title = 'Give Tech Bucks to this student, or take one away';
       const rm = tbEl('span', 'rm', '✕'); rm.title = 'Remove';
       rm.addEventListener('click', function() { removeStudent(n.classId, n.uid); });
-      li.appendChild(chip); li.appendChild(buysEl); li.appendChild(btn); li.appendChild(rm);
+      const pass = tbEl('button', 'mini-btn pass-btn'); pass.type = 'button'; pass.style.display = 'none';
+      pass.dataset.uid = String(n.uid || '');
+      pass.addEventListener('click', function() { togglePass(id, n, pass); });
+      li.appendChild(chip); li.appendChild(buysEl); li.appendChild(pass); li.appendChild(btn); li.appendChild(rm);
       const panel = tbEl('div', 'tb-panel' + (tbOpen[ref] ? ' open' : ''));
       panel.appendChild(buildGiveForm(id, function() { return [n.uid]; }, 'Give'));
       const awards = tbEl('ul', 'tb-awards');
@@ -818,6 +836,39 @@
       ul.appendChild(li);
     });
     paintBucks(id);
+    paintPasses(id);
+  }
+
+  // The "🎮 All games" switch on each roster row: on = game_passes/{uid} exists. Moon Mission, Mars Mission and the Lost City then
+  // open every level for that student, who still earns Tech Bucks (the server still times each level and pays once).
+  function paintPasses(id) {
+    const ul = document.getElementById('roster-' + id);
+    if (!ul) return;
+    const on = passBy[id];
+    ul.querySelectorAll('.pass-btn').forEach(function(b) {
+      if (!on) { b.style.display = 'none'; return; }
+      const has = !!on[b.dataset.uid];
+      b.style.display = '';
+      b.classList.toggle('on', has);
+      b.setAttribute('aria-pressed', has ? 'true' : 'false');
+      b.textContent = has ? '🎮 All games: ON' : '🎮 All games: off';
+      b.title = has ? 'Every level of the space games is open for this student. Click to turn it off.'
+                    : 'Open every level of Moon Mission, Mars Mission and the Lost City for this student. They still earn Tech Bucks.';
+      b.disabled = false;
+    });
+  }
+  function togglePass(id, n, b) {
+    if (!n.uid || !me) return;
+    const has = !!(passBy[id] && passBy[id][n.uid]);
+    const ref = db().collection('game_passes').doc(n.uid);
+    b.disabled = true; b.textContent = has ? 'Turning off…' : 'Turning on…';
+    const p = has ? ref.delete()
+                  : ref.set({ uid: n.uid, classId: id, by: me.email, at: firebase.firestore.FieldValue.serverTimestamp() });
+    p.catch(function(e) {
+      console.error(e);
+      alert('Could not change the games switch for ' + (n.name || n.email || 'this student') + ': ' + (e && e.message || e));
+      paintPasses(id);
+    });
   }
 
   // Show the balances and awards for one class (called whenever the roster or the ledger changes).
@@ -1161,6 +1212,7 @@
     if (!user || startedFor === user.uid) return;
     startedFor = user.uid;
     me = user;
+    if (window.TTStudentView && window.TTStudentView.active(user.email)) { startStudent(); return; }   // "View as student"
     if (user.email === TEACHER_EMAIL) { startTeacher(true); return; }
     // Somebody else is a teacher only if the owner has added them. If the database
     // says no, or cannot be read (older rules, no connection), show the student page.

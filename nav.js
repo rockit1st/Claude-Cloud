@@ -1,17 +1,30 @@
 // The top menu bar, shared by every page.
 // Each page keeps its old <nav class="topnav"> markup (so the page still has a menu if this file fails to load)
 // and loads this file right after it: <script src="nav.js"></script>. This file replaces the old links with:
-//   ⚡ TECH CLASS   🏠 Home   📚 Units ▾   🤖 Tech Club   🚀 Moon Mission   🏆 Leaderboard      🪙 N   [🧑‍🚀 Name ▾]
-// Units ▾ opens the unit list (UNITS below). The name button opens My Avatar, Tech Bucks, My Classes, Dashboard
+//   ⚡ TECH CLASS   🏠 Home   📚 Units ▾   🤖 Tech Club   🎮 Space Games ▾   🏆 Leaderboard      🪙 N   [🧑‍🚀 Name ▾]
+// Units ▾ opens the unit list (UNITS below). Space Games ▾ opens the game list (GAMES below). The name button opens My Avatar, Tech Bucks, My Classes, Dashboard
 // (owner only) and Sign out. On a narrow screen (phone, small window) everything moves into one "☰ Menu" list.
 //
-// To add a new unit: add one line to UNITS. Nothing else changes.
+// To add a new unit: add one line to UNITS. To add a new game: add one line to GAMES. Nothing else changes.
 //
 // It keeps the ids other scripts use: #nav-user-area and #nav-user-name (auth.js shows the area and writes the name
 // when someone is signed in), #signin-link (the home page shows it when nobody is). A page link that is not in the
 // standard menu (for example "Answer key" on the Sail Car Teacher page) stays in the bar after the standard links.
 (function () {
   'use strict';
+  // "View as student" (see teacher-role.js): the same helper is there; whichever file loads first defines it.
+  if (!window.TTStudentView) {
+    window.TTStudentView = {
+      KEY: 'tt-view-student',
+      active: function (email) {
+        var e = String(email || '').toLowerCase();
+        try { return !!e && localStorage.getItem('tt-view-student') === e; } catch (x) { return false; }
+      },
+      set: function (email, on) {
+        try { if (on) localStorage.setItem('tt-view-student', String(email || '').toLowerCase()); else localStorage.removeItem('tt-view-student'); } catch (x) {}
+      }
+    };
+  }
   var nav = document.currentScript && document.currentScript.previousElementSibling;
   if (!nav || !nav.classList || !nav.classList.contains('topnav')) nav = document.querySelector('nav.topnav');
   if (!nav || nav.getAttribute('data-tn') === '1') return;
@@ -22,11 +35,16 @@
     { href: 'sail-car-lab.html', icon: '⛵', name: 'Sail Cars', sub: 'Wind and forces', also: ['sailcar-final.html', 'sailcar-grades.html', 'sailcar-quiz-stats.html', 'sailcar-answer-key.html'] },
     { href: 'manufacturing-lab.html', icon: '🏀', name: 'Manufacturing', sub: 'Basketball game', also: ['mfg-build.html'] }
   ];
+  var GAMES = [
+    { href: 'moon-game.html', icon: '🌙', name: 'Moon Mission', sub: 'Land on the Moon' },
+    { href: 'mars-game.html', icon: '🔴', name: 'Mars Mission', sub: 'Fly to Mars and land' },
+    { href: 'city-game.html', icon: '🏛️', name: 'Lost City', sub: 'Find the alien tools' }
+  ];
   var MAIN = [
     { href: 'index.html', icon: '🏠', name: 'Home' },
-    { units: true },
+    { menu: 'units', icon: '📚', name: 'Units', label: 'UNITS', list: UNITS },
     { href: 'techclub.html', icon: '🤖', name: 'Tech Club', also: ['techclub-build.html', 'techclub-code.html', 'techclub-facilitator.html', 'techclub-microbit.html'] },
-    { href: 'moon-game.html', icon: '🚀', name: 'Moon Mission' },
+    { menu: 'games', icon: '🎮', name: 'Space Games', label: 'SPACE GAMES', list: GAMES },
     { href: 'scoreboard.html', icon: '🏆', name: 'Leaderboard' }
   ];
   var ME = [
@@ -39,7 +57,7 @@
   var here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   if (here === '' || here.indexOf('.') < 0) here = 'index.html';
   function isHere(item) { return item.href === here || (item.also || []).indexOf(here) >= 0; }
-  var hereUnit = UNITS.filter(isHere)[0] || null;
+  function hereIn(list) { return list.filter(isHere)[0] || null; }
   var hereMe = ME.filter(isHere)[0] || null;
 
   // ── styles (scoped to nav.tn, so a page's own .topnav / .nav-link styles don't get in the way) ──
@@ -63,6 +81,12 @@
       'nav.tn .tn-item .tn-i{font-size:1.35rem;width:1.6rem;text-align:center;flex:none}',
       'nav.tn .tn-item small{display:block;color:#9080b0;font-weight:500;font-size:.76rem;margin-top:1px}',
       'nav.tn .tn-item.tn-out{color:#ff5c93}',
+      'nav.tn .tn-item.tn-sv[hidden]{display:none}',
+      '#tt-sv-bar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:12px;padding:8px 10px 8px 16px;border-radius:24px;background:#ffd166;color:#2a0050;font:800 .86rem "Exo 2",system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.45);white-space:nowrap;max-width:calc(100vw - 20px);box-sizing:border-box}',
+      '#tt-sv-bar button{border:0;border-radius:16px;padding:6px 12px;background:#2a0050;color:#fff;font:800 .82rem "Exo 2",system-ui,sans-serif;cursor:pointer}',
+      '#tt-sv-bar button:hover{background:#4a0090}',
+      '@media (max-width: 520px){#tt-sv-bar{font-size:.78rem;gap:8px}#tt-sv-bar .tt-sv-long{display:none}}',
+      '@media print{#tt-sv-bar{display:none !important}}',
       'nav.tn .tn-sep{border:0;border-top:1px solid rgba(180,79,255,.25);margin:6px 4px}',
       'nav.tn .tn-bucks{color:#ffd166;font-weight:800;font-size:.84rem;padding:6px 12px;border-radius:20px;background:rgba(255,209,102,.08);border:1px solid rgba(255,209,102,.3);text-decoration:none;white-space:nowrap}',
       'nav.tn .tn-bucks:hover{background:rgba(255,209,102,.16)}',
@@ -123,7 +147,7 @@
   var signin = nav.querySelector('#signin-link');
 
   var known = {};
-  UNITS.concat(MAIN, ME).forEach(function (x) { if (x.href) known[x.href] = 1; });
+  UNITS.concat(GAMES, MAIN, ME).forEach(function (x) { if (x.href) known[x.href] = 1; });
   var extras = oldLinks.filter(function (a) { return !known[(a.getAttribute('href') || '').toLowerCase()]; })
     .map(function (a) { return { href: a.getAttribute('href'), name: (a.textContent || '').trim() }; });
 
@@ -131,10 +155,11 @@
   var links = el('div', { class: 'tn-links' });
   var openers = [];
   MAIN.forEach(function (x) {
-    if (x.units) {
-      var btn = el('button', { type: 'button', class: 'tn-link' + (hereUnit ? ' on' : ''), 'aria-expanded': 'false', 'aria-haspopup': 'true' },
-        [el('span', { 'aria-hidden': 'true', text: '📚' }), 'Units', el('span', { class: 'tn-caret', 'aria-hidden': 'true', text: '▼' })]);
-      var menu = el('div', { class: 'tn-menu', hidden: true }, UNITS.map(function (u) { return item(u, u === hereUnit); }));
+    if (x.menu) {
+      var cur = hereIn(x.list);
+      var btn = el('button', { type: 'button', class: 'tn-link' + (cur ? ' on' : ''), 'aria-expanded': 'false', 'aria-haspopup': 'true' },
+        [el('span', { 'aria-hidden': 'true', text: x.icon }), x.name, el('span', { class: 'tn-caret', 'aria-hidden': 'true', text: '▼' })]);
+      var menu = el('div', { class: 'tn-menu', hidden: true }, x.list.map(function (u) { return item(u, u === cur); }));
       links.appendChild(el('div', { class: 'tn-dd' }, [btn, menu]));
       openers.push([btn, menu]);
       return;
@@ -155,9 +180,24 @@
     try { if (typeof window.signOut === 'function') { window.signOut(); return; } } catch (e) {}
     try { firebase.auth().signOut().then(function () { location.replace('login.html'); }); } catch (e) { location.href = 'login.html'; }
   }
+  // the teacher-only "View as student" switch (hidden until we know the signed-in person is a teacher)
+  var svItems = [];
+  var svEmail = '';
+  function svButton() {
+    var b = el('button', { type: 'button', class: 'tn-item tn-sv', hidden: true }, [el('span', { class: 'tn-i', 'aria-hidden': 'true', text: '👀' }), el('span', { text: 'View as student' })]);
+    b.addEventListener('click', function () { setStudentView(true); });
+    svItems.push(b);
+    return b;
+  }
+  function setStudentView(on) {
+    if (!svEmail) return;
+    window.TTStudentView.set(svEmail, on);
+    if (on) { try { sessionStorage.removeItem('tt-nav-owner'); } catch (e) {} }   // no Dashboard link flash on the next page
+    location.reload();   // each page decides teacher or student when it loads
+  }
   function meItems() {
     return ME.map(function (x) { return item(x, x === hereMe); })
-      .concat([el('hr', { class: 'tn-sep' }), (function () {
+      .concat([svButton(), el('hr', { class: 'tn-sep' }), (function () {
         var b = el('button', { type: 'button', class: 'tn-item tn-out' }, [el('span', { class: 'tn-i', 'aria-hidden': 'true', text: '🚪' }), el('span', { text: 'Sign out' })]);
         b.addEventListener('click', signOutNow);
         return b;
@@ -193,10 +233,14 @@
   var sheet = el('div', { class: 'tn-sheet', hidden: true });
   var meLbl = el('div', { class: 'tn-lbl', text: 'ME' });
   var meBox = el('div', {}, meItems());
-  sheet.appendChild(el('div', { class: 'tn-lbl', text: 'UNITS' }));
-  UNITS.forEach(function (u) { sheet.appendChild(item({ href: u.href, icon: u.icon, name: u.name }, u === hereUnit)); });
+  MAIN.forEach(function (x) {
+    if (!x.menu) return;
+    var cur = hereIn(x.list);
+    sheet.appendChild(el('div', { class: 'tn-lbl', text: x.label }));
+    x.list.forEach(function (u) { sheet.appendChild(item({ href: u.href, icon: u.icon, name: u.name }, u === cur)); });
+  });
   sheet.appendChild(el('div', { class: 'tn-lbl', text: 'MORE' }));
-  MAIN.forEach(function (x) { if (!x.units) sheet.appendChild(item(x, isHere(x))); });
+  MAIN.forEach(function (x) { if (!x.menu) sheet.appendChild(item(x, isHere(x))); });
   extras.forEach(function (x) { sheet.appendChild(item({ href: x.href, icon: '•', name: x.name }, x.href === here)); });
   sheet.appendChild(meLbl);
   sheet.appendChild(meBox);
@@ -276,5 +320,57 @@
   if (!bucksOn) {
     document.addEventListener('DOMContentLoaded', hookBucks);
     window.addEventListener('load', hookBucks);
+  }
+
+  // ── View as student ──
+  // Who gets the switch: the real teachers (the owner, or anyone the owner added). While the student view is on, a
+  // yellow bar at the bottom of every page says so and switches back. The menu item and the bar only appear after
+  // sign-in, so a student never sees either.
+  var svBar = null;
+  function showStudentBar() {
+    if (svBar) return;
+    svBar = el('div', { id: 'tt-sv-bar', role: 'status' }, [
+      el('span', {}, ['👀 Student view', el('span', { class: 'tt-sv-long', text: ': this is what your students see' })])
+    ]);
+    var back = el('button', { type: 'button', text: 'Back to teacher view' });
+    back.addEventListener('click', function () { setStudentView(false); });
+    svBar.appendChild(back);
+    (document.body || document.documentElement).appendChild(svBar);
+  }
+  var OWNER_EMAIL = 'ncapellini@hhh.k12.ny.us';
+  function realTeacher(user) {
+    var email = String((user && user.email) || '').toLowerCase();
+    if (!email) return Promise.resolve(false);
+    if (email === OWNER_EMAIL) return Promise.resolve(true);
+    try {
+      if (window.TeacherRole && window.TeacherRole.realCheck) return Promise.resolve(window.TeacherRole.realCheck(firebase.firestore(), user)).then(function (r) { return !!(r && r.isTeacher); }, function () { return false; });
+      if (firebase.firestore) return firebase.firestore().collection('teachers').doc(email).get().then(function (s) { return !!(s && s.exists); }, function () { return false; });
+    } catch (e) {}
+    return Promise.resolve(false);
+  }
+  var svHooked = false;
+  function hookStudentView() {
+    if (svHooked) return;
+    try { if (!window.firebase || !firebase.apps || !firebase.apps.length || !firebase.auth) return; } catch (e) { return; }
+    svHooked = true;
+    firebase.auth().onAuthStateChanged(function (user) {
+      var email = String((user && user.email) || '').toLowerCase();
+      svEmail = '';
+      svItems.forEach(function (b) { b.hidden = true; });
+      if (!email) return;
+      var on = window.TTStudentView.active(email);
+      if (on) { svEmail = email; showStudentBar(); }   // the switch back is always there, even if the check below is slow
+      realTeacher(user).then(function (isT) {
+        if (!isT) return;
+        svEmail = email;
+        svItems.forEach(function (b) { b.hidden = on; });
+        fit();
+      });
+    });
+  }
+  hookStudentView();
+  if (!svHooked) {
+    document.addEventListener('DOMContentLoaded', hookStudentView);
+    window.addEventListener('load', hookStudentView);
   }
 })();

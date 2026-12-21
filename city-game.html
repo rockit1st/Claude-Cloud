@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Lost City | Tech Class Hub</title>
+  <meta name="description" content="Mars Mission 2, The Lost City: explore an ancient city under Mars and find five alien tools. Opens after Mars Mission level 10." />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Exo 2', sans-serif; background: #0a000f; color: #f0e6ff; min-height: 100vh; }
+    [hidden] { display: none !important; }
+
+    .topnav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 32px; background: rgba(10,0,15,0.88); backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(180,79,255,0.3);
+    }
+    .nav-brand { font-family: 'Orbitron', sans-serif; font-size: 1rem; font-weight: 900; color: #ff2d78; text-decoration: none; letter-spacing: 3px; text-shadow: 0 0 12px rgba(255,45,120,0.7); }
+    .nav-links { display: flex; gap: 6px; flex-wrap: wrap; }
+    .nav-link { text-decoration: none; color: #9080b0; padding: 7px 14px; border-radius: 6px; font-size: 0.82rem; font-weight: 600; letter-spacing: 0.5px; transition: color 0.2s, background 0.2s; border: 1px solid transparent; }
+    .nav-link:hover { color: #fff; background: rgba(180,79,255,0.15); }
+    .nav-link.active { color: #f0c040; background: rgba(240,192,64,0.1); border-color: rgba(240,192,64,0.45); }
+    .nav-user { align-items: center; gap: 10px; }
+    .nav-user-name { font-size: 0.78rem; color: #9080b0; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .signout-btn { background: none; border: 1px solid rgba(255,45,120,0.4); color: #ff2d78; padding: 6px 12px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; font-family: 'Exo 2', sans-serif; letter-spacing: 0.5px; transition: background 0.2s; }
+    .signout-btn:hover { background: rgba(255,45,120,0.1); }
+    @media (max-width: 600px) { .topnav { padding: 12px 16px; } .nav-link { padding: 6px 10px; font-size: 0.75rem; } }
+
+    .banner { margin-top: 60px; background: linear-gradient(135deg, #0d0306 0%, #3a1208 55%, #1a0410 100%); padding: 30px 20px; text-align: center; position: relative; overflow: hidden; border-bottom: 2px solid rgba(255,122,74,0.45); }
+    .banner::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, #ff7a4a, transparent); box-shadow: 0 0 20px #ff7a4a; }
+    .banner-icon { font-size: 2.8rem; margin-bottom: 6px; }
+    .banner-title { font-family: 'Orbitron', sans-serif; font-size: clamp(1.6rem, 6vw, 2.6rem); font-weight: 900; color: #ff8a5a; letter-spacing: 4px; text-shadow: 0 0 20px rgba(255,122,74,0.6); }
+    .banner-sub { color: #9080b0; font-size: 1rem; margin-top: 8px; letter-spacing: 1px; }
+
+    .content { max-width: 860px; margin: 0 auto; padding: 28px 16px 80px; }
+    .breadcrumb { font-size: 0.85rem; color: #9080b0; margin-bottom: 22px; }
+    .breadcrumb a { color: #9080b0; text-decoration: none; }
+    .breadcrumb a:hover { color: #f0c040; }
+    .section-label { font-family: 'Orbitron', sans-serif; font-size: 0.85rem; color: #f0c040; letter-spacing: 3px; text-transform: uppercase; margin: 30px 0 14px; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 10px 22px; border-radius: 14px; border: 2px solid #f0c040; background: linear-gradient(135deg, #f0c040, #c89010); color: #1a0030; font: 700 1.1rem/1.2 'Exo 2', sans-serif; text-decoration: none; cursor: pointer; }
+    .btn.alt { background: rgba(180,79,255,0.12); color: #f0e6ff; border-color: rgba(180,79,255,0.6); }
+    .btn[disabled], .btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+    .btn:focus-visible, .lvl:focus-visible, .opt:focus-visible, .hudbtn:focus-visible, .tbtn:focus-visible, #game:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 5px #7a3fff; }
+
+    /* lock screen */
+    .lock-card { text-align: center; background: linear-gradient(160deg, rgba(240,192,64,0.12), rgba(180,79,255,0.08)); border: 2px solid rgba(240,192,64,0.5); border-radius: 22px; padding: 30px 18px 28px; }
+    .lock-icon { font-size: 3.2rem; }
+    .lock-card h2 { font-family: 'Orbitron', sans-serif; color: #f0c040; font-size: clamp(1.15rem, 4.5vw, 1.6rem); line-height: 1.35; margin: 8px 0 10px; }
+    .lock-card p { font-size: 1.1rem; line-height: 1.55; color: #d9c2ff; max-width: 520px; margin: 0 auto 14px; }
+    .meter-wrap { max-width: 460px; margin: 16px auto 20px; }
+    .meter-label { font-size: 1.15rem; font-weight: 600; margin-bottom: 8px; color: #fff; }
+    .meter { height: 22px; border-radius: 999px; background: rgba(255,255,255,0.12); border: 2px solid rgba(240,192,64,0.6); overflow: hidden; }
+    .meter > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #f0c040, #ffdf7a); transition: width .4s; }
+
+    .note { background: rgba(180,79,255,0.08); border: 1px solid rgba(180,79,255,0.35); border-radius: 14px; padding: 12px 16px; margin-bottom: 18px; color: #d9c2ff; font-size: 1.02rem; line-height: 1.5; }
+    .note.preview { border-color: rgba(240,192,64,0.6); color: #ffe08a; }
+
+    /* level list */
+    .levels { display: grid; gap: 12px; }
+    .lvl { display: flex; align-items: center; gap: 14px; text-align: left; width: 100%; min-height: 84px; padding: 14px 16px; border-radius: 16px; border: 2px solid rgba(180,79,255,0.45); background: rgba(180,79,255,0.08); color: inherit; font: inherit; cursor: pointer; }
+    .lvl:hover:not([aria-disabled="true"]) { background: rgba(180,79,255,0.18); }
+    .lvl[aria-disabled="true"] { opacity: .6; cursor: not-allowed; }
+    .lvl-num { flex: 0 0 auto; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font: 900 1.4rem 'Orbitron', sans-serif; background: linear-gradient(135deg, #f0c040, #c89010); color: #1a0030; }
+    .lvl[aria-disabled="true"] .lvl-num { background: #4a3f66; color: #d9c2ff; font-size: 1.3rem; }
+    .lvl-main { flex: 1 1 auto; min-width: 0; }
+    .lvl-name { font-size: 1.25rem; font-weight: 700; }
+    .lvl-blurb { color: #c9b6ee; font-size: 1rem; margin-top: 2px; }
+    .lvl-best { color: #f0c040; font-size: 0.98rem; margin-top: 4px; }
+    .lvl-go { flex: 0 0 auto; font-weight: 700; font-size: 1.05rem; color: #f0c040; }
+    .menu-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
+    .soon { color: #9080b0; margin-top: 12px; font-size: .98rem; }
+
+    .how { margin-top: 30px; background: rgba(255,255,255,0.04); border: 1px solid rgba(180,79,255,0.3); border-radius: 18px; padding: 16px 18px; }
+    .how h3 { font-family: 'Orbitron', sans-serif; color: #f0c040; letter-spacing: 2px; font-size: .95rem; margin-bottom: 10px; }
+    .how ul { list-style: none; display: grid; gap: 8px; }
+    .how li { font-size: 1.05rem; line-height: 1.45; }
+    kbd { display: inline-block; min-width: 1.7em; padding: 1px 7px; margin: 0 1px; border-radius: 6px; border: 1px solid #b6a5d8; border-bottom-width: 3px; background: rgba(255,255,255,0.1); font: 700 .95em 'Exo 2', sans-serif; text-align: center; }
+
+    /* mission log */
+    .log-topic { font-family: 'Orbitron', sans-serif; color: #f0c040; font-size: .9rem; letter-spacing: 2px; margin: 22px 0 10px; text-transform: uppercase; }
+    .log-item { background: rgba(180,79,255,0.07); border: 1px solid rgba(180,79,255,0.3); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+    .log-item p { font-size: 1.05rem; line-height: 1.5; }
+    .log-item .log-a { margin-top: 6px; color: #f0c040; font-weight: 600; }
+    .log-item .log-mark { color: #9fe8b0; font-size: .92rem; margin-top: 4px; }
+    .empty { text-align: center; padding: 26px 16px; border: 1px dashed rgba(180,79,255,0.4); border-radius: 14px; color: #c9b6ee; font-size: 1.05rem; line-height: 1.6; }
+
+    /* the game */
+    #play { display: flex; flex-direction: column; align-items: center; }
+    #hud { display: flex; align-items: center; flex-wrap: nowrap; gap: 6px 12px; overflow: hidden; padding: 6px 10px; background: #0b0820; border: 1px solid rgba(180,79,255,0.5); border-bottom: 0; border-radius: 12px 12px 0 0; color: #fff; font-weight: 700; font-size: 1rem; width: 100%; max-width: 100%; }
+    #hud .h-name { font-family: 'Orbitron', sans-serif; letter-spacing: 1px; font-size: .9rem; color: #f0c040; margin-right: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 auto; }
+    #hud > * { flex: 0 0 auto; } #hud > .h-name { flex: 1 1 auto; }
+    #hud { max-width: none; }   /* the game can be wider than the page column: the bar must match it (fit() sets its width) */
+    #hud .h-oxy { display: flex; align-items: center; gap: 8px; }
+    #hud .h-bar { width: 120px; height: 16px; border-radius: 999px; background: rgba(255,255,255,0.18); border: 2px solid #fff; overflow: hidden; }
+    #hud .h-bar i { display: block; height: 100%; width: 100%; transform-origin: left; background: #4fd0ff; }
+    #hud .h-bar.low i { background: #ff5a5a; }
+    #hud .h-bar.fuel i { background: #ffa040; }
+    #hud .h-bar.fuel.low i { background: #ff5a5a; }
+    #hud .h-stat { white-space: nowrap; }
+    .hudbtn { min-height: 40px; min-width: 40px; padding: 4px 12px; border-radius: 10px; border: 2px solid #fff; background: #2a1c5e; color: #fff; font: 700 1rem 'Exo 2', sans-serif; cursor: pointer; }
+    @media (max-width: 760px), (max-height: 520px) { #h-oxy-label, #h-boost-label { display: none; } #hud { gap: 2px 8px; padding: 3px 8px; font-size: .88rem; } #hud .h-name { font-size: .75rem; } #hud .h-bar { width: 72px; height: 14px; } .hudbtn { min-height: 34px; min-width: 34px; padding: 2px 9px; font-size: .9rem; } }
+    @media (max-width: 560px) { #hud { flex-wrap: wrap; } #hud .h-name, #hud > .h-name { flex: 1 0 100%; } }
+    #hud2 { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; padding: 4px 10px; background: #120d2e; border: 1px solid rgba(180,79,255,0.5); border-bottom: 0; color: #fff; font-weight: 600; font-size: .92rem; width: 100%; }
+    #hud2 .mini { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    #hud2 .mbar { width: 70px; height: 10px; border-radius: 999px; background: rgba(255,255,255,0.18); border: 1px solid #fff; overflow: hidden; display: inline-block; }
+    #hud2 .mbar i { display: block; height: 100%; width: 100%; transform-origin: left; background: #ffd25a; }
+    #hud2 .mbar.w i { background: #ff9d4a; }
+    #hud2 .grav { color: #9fe8ff; }
+    #hud2 .mass { color: #ffd25a; }
+    #hud2 .shields { color: #9fe8ff; letter-spacing: 2px; }
+    #hud2 .speed { color: #5ee08a; }
+    #hud2 .speed.bad { color: #ff8a8a; }
+    @media (max-width: 760px), (max-height: 520px) { #hud2 { font-size: .8rem; padding: 2px 8px; gap: 2px 10px; } #hud2 .mbar { width: 48px; } }
+    #prompt, #msg { position: absolute; left: 50%; transform: translateX(-50%); max-width: 92%; text-align: center; line-height: 1.3; border-radius: 12px; pointer-events: none; font-weight: 700; }
+    #prompt { bottom: 8px; background: rgba(11,8,32,.86); border: 2px solid #f0c040; color: #fff; padding: 5px 12px; font-size: .95rem; }
+    #msg { top: 8px; background: rgba(11,8,32,.9); border: 2px solid #4fd0ff; color: #fff; padding: 6px 14px; font-size: 1rem; }
+    @media (max-width: 700px), (max-height: 520px) { #prompt { font-size: .8rem; padding: 3px 8px; } #msg { font-size: .85rem; padding: 4px 9px; } }
+    #stage-box { position: relative; background: #05030f; line-height: 0; border: 1px solid rgba(180,79,255,0.5); border-top: 0; }
+    #game { display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; background: #05030f; }
+    #turn-hint { display: none; margin-top: 8px; text-align: center; color: #ffe08a; font-size: 1rem; }
+    @media (orientation: portrait) { body.playing #turn-hint { display: block; } }
+
+    /* touch buttons: only on touch screens and small screens */
+    #touch { display: none; user-select: none; -webkit-user-select: none; touch-action: none; }
+    @media (pointer: coarse), (max-width: 700px) { body.playing #touch { display: flex; } }
+    body.has-touch.playing #touch { display: flex; }
+    .tbtn { width: 84px; height: 84px; border-radius: 50%; border: 3px solid #fff; background: rgba(42,28,94,0.55); color: #fff; font: 900 2rem/1 'Exo 2', sans-serif; touch-action: none; -webkit-tap-highlight-color: transparent; }
+    .tbtn.on { background: rgba(240,192,64,0.95); color: #1a0030; }
+    .tbtn.big { width: 100px; height: 100px; font-size: 1.1rem; }
+    .tbtn.act { width: 84px; height: 84px; font-size: .85rem; line-height: 1.1; padding: 4px; border-color: #f0c040; }
+    .tbtn.act[data-on="0"] { opacity: .55; }
+    #touch .grp { display: flex; gap: 14px; }
+    @media (orientation: landscape) {
+      #touch { position: fixed; left: 0; right: 0; bottom: 8px; padding: 0 12px; justify-content: space-between; align-items: flex-end; pointer-events: none; z-index: 150; }
+      #touch .tbtn { pointer-events: auto; }
+    }
+    @media (orientation: portrait) { #touch { justify-content: space-between; align-items: center; width: 100%; max-width: 440px; margin: 12px auto 0; padding: 0 8px; } }
+    @media (max-width: 440px) { #touch .grp { gap: 8px; } .tbtn { width: 66px; height: 66px; font-size: 1.6rem; } .tbtn.big { width: 80px; height: 80px; } .tbtn.act { width: 70px; height: 70px; font-size: .7rem; } }
+    @media (orientation: landscape) and (max-height: 520px) { .tbtn { width: 72px; height: 72px; } .tbtn.big { width: 84px; height: 84px; } .tbtn.act { width: 72px; height: 72px; font-size: .75rem; } }
+
+    /* in play: nothing else on the page, no scrolling */
+    html.playing, body.playing { overflow: hidden; }
+    body.playing .banner, body.playing .breadcrumb, body.playing footer, body.playing .theme-toggle { display: none; }
+    body.playing .content { padding-top: 70px; padding-bottom: 6px; }
+    @media (max-width: 700px), (max-height: 520px) { body.playing .topnav { display: none; } body.playing .content { padding-top: 6px; } }
+    @media (max-width: 700px), (max-height: 520px) { body.playing nav.topnav.tn { display: none !important; } }   /* nav.js styles the bar with a stronger rule: hide it while playing on a small screen */
+
+    /* overlays: the pause menu, the fact card, the summary */
+    .card.ending { text-align: center; border-color: #7ff7e0; box-shadow: 0 0 40px rgba(127,247,224,.25); }
+    .card.ending h2 { font-size: 2rem; color: #7ff7e0; letter-spacing: .04em; }
+    .card.ending p { font-size: 1.1rem; line-height: 1.5; margin: 8px 0; }
+    .card.ending .glyphs { font-size: 1.6rem; color: #7ff7e0; opacity: .8; letter-spacing: .5em; margin-bottom: 4px; }
+    .card.ending .btns { justify-content: center; }
+    .card.ending .tbc { font-size: 1.5rem; font-weight: 800; color: #fbbf24; letter-spacing: .06em; margin-top: 14px; }
+    #h-wind.bad { color: #ffb36b; }
+    .ov { position: fixed; inset: 0; z-index: 400; display: flex; align-items: center; justify-content: center; padding: 10px; background: rgba(5,3,15,0.78); overflow: auto; }
+    .card { width: 100%; max-width: 560px; max-height: 100%; overflow: auto; background: #170f3a; border: 3px solid #f0c040; border-radius: 20px; padding: 18px 20px 20px; color: #fff; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+    .card h2 { font-family: 'Orbitron', sans-serif; color: #f0c040; font-size: 1.3rem; letter-spacing: 1px; margin-bottom: 12px; }
+    .card p { font-size: 1.12rem; line-height: 1.5; }
+    .tag { display: inline-block; font: 700 .85rem 'Orbitron', sans-serif; letter-spacing: 1px; text-transform: uppercase; color: #1a0030; background: #f0c040; border-radius: 999px; padding: 4px 12px; margin-bottom: 10px; }
+    .fact { font-size: 1.15rem; line-height: 1.5; margin-bottom: 12px; padding: 10px 12px; border-left: 4px solid #4fd0ff; background: rgba(79,208,255,0.1); border-radius: 0 10px 10px 0; }
+    .qtext { font-weight: 700; font-size: 1.2rem !important; margin-bottom: 10px; }
+    .opts { display: grid; gap: 10px; margin-bottom: 8px; }
+    .opt { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px; border-radius: 14px; border: 2px solid #b6a5d8; background: rgba(255,255,255,0.08); color: #fff; font: 600 1.1rem/1.3 'Exo 2', sans-serif; text-align: left; cursor: pointer; }
+    .opt:hover:not(:disabled) { background: rgba(240,192,64,0.2); }
+    .opt .n { flex: 0 0 auto; width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; background: #f0c040; color: #1a0030; font-weight: 900; }
+    .opt.ok { border-color: #5ee08a; background: rgba(94,224,138,0.22); }
+    .opt.bad { border-color: #ff8a8a; background: rgba(255,90,90,0.18); }
+    .opt:disabled { cursor: default; color: #fff; }
+    .result { margin: 10px 0 12px; font-size: 1.12rem; line-height: 1.5; }
+    .result b { color: #f0c040; }
+    .card .btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+    .card .btns .btn { flex: 1 1 200px; }
+    .stats { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 1.15rem; }
+    .stats td { padding: 7px 4px; border-bottom: 1px solid rgba(255,255,255,0.15); }
+    .stats td:last-child { text-align: right; font-weight: 700; color: #f0c040; }
+    .newbest { color: #5ee08a; font-weight: 700; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
+    .chip { border: 2px solid rgba(240,192,64,0.6); border-radius: 999px; padding: 4px 12px; font-weight: 700; font-size: 1rem; background: rgba(240,192,64,0.1); }
+    .chip.full { border-color: #5ee08a; background: rgba(94,224,138,0.15); }
+    .card.wide { max-width: 680px; }
+    .cbar { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 10px; margin: 8px 0; }
+    .cbar .cl { font: 900 .95rem 'Orbitron', sans-serif; letter-spacing: 1px; }
+    .cbar .cb { height: 26px; border-radius: 999px; border: 2px solid #fff; background: rgba(255,255,255,0.12); overflow: hidden; }
+    .cbar .cb i { display: block; height: 100%; width: 100%; transform: scaleX(0); transform-origin: left; transition: transform .18s; }
+    @media (prefers-reduced-motion: reduce) { .cbar .cb i { transition: none; } }
+    #c-thrust-fill { background: #40e080; } #c-weight-fill { background: #ffa040; }
+    .cctl { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 1.15rem; font-weight: 700; }
+    .cctl .lbl { flex: 1 1 auto; }
+    .cctl b { min-width: 2.2em; text-align: center; font-size: 1.4rem; color: #f0c040; }
+    .step { width: 56px; height: 56px; border-radius: 14px; border: 2px solid #fff; background: #2a1c5e; color: #fff; font: 900 1.7rem/1 'Exo 2', sans-serif; cursor: pointer; }
+    .step:disabled { opacity: .4; cursor: default; }
+    .step:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 5px #7a3fff; }
+    .cstatus { min-height: 3.2em; font-size: 1.12rem; line-height: 1.45; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,0.07); margin: 8px 0; }
+    .cstatus.go { background: rgba(94,224,138,0.18); }
+    .small { font-size: .98rem; color: #c9b6ee; }
+
+    /* the Lost City */
+    .banner { background: linear-gradient(135deg, #03060c 0%, #0f2030 55%, #061018 100%); border-bottom-color: rgba(127,247,224,0.45); }
+    .banner::after { background: linear-gradient(90deg, transparent, #7ff7e0, transparent); box-shadow: 0 0 20px #7ff7e0; }
+    .banner-title { color: #7ff7e0; text-shadow: 0 0 20px rgba(127,247,224,0.5); }
+    .start-card { background: linear-gradient(160deg, rgba(127,247,224,0.08), rgba(180,79,255,0.08)); border: 2px solid rgba(127,247,224,0.45); border-radius: 20px; padding: 18px 18px 20px; }
+    .story { font-size: 1.12rem; line-height: 1.55; }
+    .tools { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+    .tool { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; border: 2px dashed rgba(255,255,255,0.25); background: rgba(255,255,255,0.04); }
+    .tool.got { border-style: solid; border-color: #f0c040; background: rgba(240,192,64,0.12); }
+    .tool .ticon { width: 40px; height: 40px; flex: 0 0 auto; }
+    .tool:not(.got) .ticon { filter: brightness(0) invert(.35); }
+    .tool .tmain { display: flex; flex-direction: column; }
+    .tool .tname { font-weight: 700; font-size: 1.05rem; }
+    .tool .tproc { color: #7ff7e0; font-size: .92rem; }
+    .progress { margin: 14px 0 4px; color: #f0c040; font-weight: 600; font-size: 1.05rem; }
+    #hud .h-tools { display: inline-flex; gap: 2px; align-items: center; }
+    #hud .hticon { width: 24px; height: 24px; }
+    #hud .hticon.off { filter: brightness(0) invert(.3); opacity: .5; }
+    @media (max-width: 760px), (max-height: 520px) { #hud .hticon { width: 18px; height: 18px; } }
+    @media (max-width: 900px) { #h-rocks { display: none; } #hud .h-name { min-width: 5.5em; } }
+    #minimap { position: absolute; right: 6px; top: 6px; width: 126px; height: 60px; border: 1px solid rgba(127,247,224,.6); border-radius: 6px; pointer-events: none; z-index: 2; }
+    @media (max-width: 700px), (max-height: 520px) { #minimap { width: 84px; height: 40px; } }
+    #bigmap { width: 100%; height: auto; border-radius: 10px; border: 1px solid rgba(127,247,224,.5); margin-bottom: 8px; }
+    #prompt.need { border-color: #ff8a8a; }
+    .card.newtool { text-align: center; border-color: #f0c040; box-shadow: 0 0 40px rgba(240,192,64,.35); }
+    .card.newtool h2 { font-size: 1.8rem; margin: 6px 0 4px; }
+    .t-icon .bigicon { width: 96px; height: 96px; image-rendering: auto; }
+    .t-proc { color: #7ff7e0; font-weight: 700; font-size: 1.1rem; margin-bottom: 6px; }
+    .t-zone { margin-top: 10px; color: #5ee08a; font-weight: 700; font-size: 1.12rem; }
+    .t-use { margin-top: 8px; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,0.08); font-weight: 600; }
+    body.light-mode .story, body.light-mode .tool .tname { color: #1a0030; }
+    body.light-mode .tool .tproc { color: #0d6b5e; }
+    body.light-mode .progress { color: #8a5a00; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+    footer { text-align: center; padding: 30px; color: rgba(144,128,176,0.4); font-size: 0.8rem; border-top: 1px solid rgba(180,79,255,0.1); }
+
+    body.light-mode { background: #f4eeff; color: #1a0030; }
+    body.light-mode .topnav { background: rgba(244,238,255,0.95); border-bottom-color: rgba(180,79,255,0.2); }
+    body.light-mode .nav-link { color: #5a4a8a; }
+    body.light-mode .nav-link:hover { color: #1a0030; background: rgba(180,79,255,0.12); }
+    body.light-mode .nav-link.active { color: #8a5a00; }
+    body.light-mode .breadcrumb, body.light-mode .breadcrumb a, body.light-mode .soon { color: #5a4a8a; }
+    body.light-mode .section-label, body.light-mode .lock-card h2, body.light-mode .how h3, body.light-mode .log-topic { color: #8a5a00; }
+    body.light-mode .lock-card p, body.light-mode .note, body.light-mode .lvl-blurb, body.light-mode .empty { color: #4a2a8a; }
+    body.light-mode .meter-label, body.light-mode .lvl-name { color: #1a0030; }
+    body.light-mode .note.preview, body.light-mode .lvl-best, body.light-mode .lvl-go, body.light-mode .log-item .log-a { color: #8a5a00; }
+    body.light-mode .chip { color: #1a0030; }
+    body.light-mode .lvl, body.light-mode .how, body.light-mode .log-item { background: rgba(255,255,255,0.75); color: #1a0030; }
+    body.light-mode .log-item .log-mark { color: #1d7a3a; }
+    body.light-mode kbd { background: #fff; border-color: #6a5a9a; color: #1a0030; }
+    body.light-mode .btn.alt { color: #1a0030; background: rgba(255,255,255,0.8); }
+    body.light-mode footer { color: rgba(90,74,130,0.55); background: #f4eeff; }
+    @media (max-width: 600px) { .topnav { position: relative; } .banner { margin-top: 0; } }
+    .theme-toggle { position:fixed; bottom:24px; right:24px; z-index:200; width:50px; height:50px; border-radius:50%; border:1px solid rgba(180,79,255,0.4); background:rgba(20,0,40,0.85); backdrop-filter:blur(10px); cursor:pointer; font-size:1.4rem; display:flex; align-items:center; justify-content:center; transition:transform 0.2s, box-shadow 0.2s; box-shadow:0 4px 18px rgba(0,0,0,0.4); }
+    .theme-toggle:hover { transform:scale(1.12); box-shadow:0 6px 28px rgba(180,79,255,0.5); }
+    body.light-mode .theme-toggle { background:rgba(255,255,255,0.92); border-color:rgba(180,79,255,0.25); box-shadow:0 4px 18px rgba(180,79,255,0.15); }
+    @media (prefers-reduced-motion: reduce) { .meter > i { transition: none; } }
+  </style>
+<style>html:not(.tt-teacher) .topnav a[href="dashboard.html"]{display:none !important}</style><script>try{if(sessionStorage.getItem("tt-nav-owner")==="1")document.documentElement.classList.add("tt-teacher")}catch(e){}</script>
+</head>
+<body style="visibility:hidden">
+
+<nav class="topnav">
+  <a href="index.html" class="nav-brand">&#9889; TECH CLASS</a>
+  <div class="nav-links">
+    <a href="rockets.html" class="nav-link">&#128640; Rockets</a>
+    <a href="measuring.html" class="nav-link">&#128208; Measuring</a>
+    <a href="sail-car-lab.html" class="nav-link">&#9973; Sail Cars</a>
+    <a href="dashboard.html" class="nav-link">📊 Dashboard</a>
+    <a href="scoreboard.html" class="nav-link">🏆 Leaderboard</a>
+    <a href="classes.html" class="nav-link">👥 Classes</a>
+    <a href="tech-bucks.html" class="nav-link">🪙 Tech Bucks</a>
+    <a href="avatar.html" class="nav-link">🧑‍🚀 Avatar</a>
+    <a href="techclub.html" class="nav-link">🤖 Tech Club</a>
+    <a href="moon-game.html" class="nav-link">🚀 Moon Mission</a>
+    <a href="mars-game.html" class="nav-link">🔴 Mars Mission</a>
+    <a href="city-game.html" class="nav-link active">🏛️ Lost City</a>
+  </div>
+  <div class="nav-user" id="nav-user-area" style="display:none">
+    <span class="nav-user-name" id="nav-user-name"></span>
+    <button class="signout-btn" onclick="signOut()">Sign Out</button>
+  </div>
+</nav>
+<script src="nav.js"></script>
+
+<div class="banner" id="banner">
+  <div class="banner-icon">🏛️</div>
+  <div class="banner-title">THE LOST CITY</div>
+  <div class="banner-sub">Mars Mission 2: explore the city under Mars.</div>
+</div>
+
+<main class="content" id="main">
+  <div class="breadcrumb" id="crumb"><a href="index.html">← Hub</a> / <a href="mars-game.html">Mars Mission</a> / The Lost City</div>
+
+  <!-- the lock screen: counting, can not read, or locked -->
+  <section id="gate" aria-live="polite">
+    <div class="lock-card">
+      <div class="lock-icon" id="gate-icon" aria-hidden="true">🛰️</div>
+      <h2 id="gate-title">Checking your Mars Mission...</h2>
+      <p id="gate-text"></p>
+      <p id="gate-text2" hidden></p>
+      <a class="btn" id="gate-link" href="mars-game.html" hidden>🔴 Go to Mars Mission</a>
+      <button class="btn" id="gate-retry" type="button" hidden>Try again</button>
+    </div>
+  </section>
+
+  <!-- the start screen -->
+  <section id="menu" hidden>
+    <div class="note preview" id="preview-note" hidden>👩‍🏫 Teacher preview: everything is open. No Tech Bucks are saved.</div>
+    <div class="note preview" id="pass-note" hidden>🎮 Your teacher opened the Lost City for you.</div>
+    <div class="start-card">
+      <p class="story">You went through the gate. Under the red sand is a huge, dark city. Nobody has been here for a very long time.
+        Find the <b>five alien tools</b>. Each tool opens new ways deeper into the city.</p>
+      <h2 class="section-label">Your tools</h2>
+      <ul class="tools" id="tools-list"></ul>
+      <p class="progress" id="progress"></p>
+      <p class="soon" id="soon" hidden>More of the city is coming soon.</p>
+      <div class="menu-row">
+        <button class="btn" id="btn-play" type="button">▶ Start</button>
+        <button class="btn alt" id="btn-new" type="button" hidden>↺ New game</button>
+      </div>
+    </div>
+    <div class="menu-row">
+      <button class="btn alt" id="btn-log" type="button">📒 My Mission Log</button>
+      <button class="btn alt" id="btn-mute-menu" type="button" aria-pressed="false">🔊 Sound: on</button>
+    </div>
+    <section class="how" aria-labelledby="how-h">
+      <h3 id="how-h">How to play</h3>
+      <ul>
+        <li><b>Move:</b> <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd>. <b>Jump:</b> <kbd>Space</kbd> or <kbd>↑</kbd>. You are on Mars, so your jumps are small. <b>Hold</b> jump to go higher: a quick tap is only a little hop.</li>
+        <li><b>Booster Packs:</b> too high to reach? Find a Booster Pack (an orange back pack with rockets). Then <b>hold</b> jump in the air to fly up for a few seconds. Touch the pack or a charging pad to fill it again.</li>
+        <li><b>Tools:</b> find a tool on a stand with a gold glow. Then use it with <kbd>E</kbd> (ACTION) on cracked rock, a broken bridge, ice or a bent gate.</li>
+        <li><b>Guardians:</b> big stone robots block some halls. You cannot jump over them. Look at the floor they walk on. Can one of your tools change it?</li>
+        <li><b>Stuck?</b> Look for a place you could not get past before. Maybe a new tool opens it now!</li>
+        <li><b>Charging pads</b> (a green lightning sign) fill your energy and <b>save the game</b>. If you run out of energy, you come back at the last pad.</li>
+        <li><b>Map:</b> press <kbd>M</kbd> or the Map button to see the rooms you found.</li>
+        <li><b>Fact crates:</b> bump the teal crates (with a white <b>i</b>) from below. A right answer gives you energy.</li>
+        <li><b>Carvings:</b> press <kbd>E</kbd> at a stone tablet to read it. They tell the story of the city.</li>
+        <li><b>Pause:</b> <kbd>P</kbd> or <kbd>Esc</kbd>. On a phone or tablet use the buttons on the screen.</li>
+      </ul>
+    </section>
+  </section>
+
+  <!-- the mission log -->
+  <section id="logview" hidden>
+    <button class="btn alt" id="log-back" type="button">← Back</button>
+    <h2 class="section-label">My Mission Log</h2>
+    <div id="log-count" class="soon"></div>
+    <div class="chips" id="log-topics"></div>
+    <div id="log-list"></div>
+  </section>
+
+  <!-- the game -->
+  <section id="play" hidden aria-label="Game">
+    <div id="hud">
+      <span class="h-name" id="h-name"></span>
+      <span class="h-oxy"><span id="h-oxy-label">Energy</span><span class="h-bar" id="h-bar" role="meter" aria-labelledby="h-oxy-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="h-fill"></i></span></span>
+      <span class="h-oxy" id="h-boost" hidden><span id="h-boost-label">🚀 Boost</span><span class="h-bar fuel" id="h-bbar" role="meter" aria-labelledby="h-boost-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="h-bfill"></i></span></span>
+      <span class="h-tools" id="h-tools" role="img" aria-label="No tools yet"></span>
+      <span class="h-stat" id="h-rocks">Rocks 0</span>
+      <span class="h-stat" id="h-facts">Facts 0</span>
+      <button class="hudbtn" id="btn-map" type="button">Map</button>
+      <button class="hudbtn" id="btn-mute" type="button" aria-pressed="false" aria-label="Sound on. Press to mute.">🔊</button>
+      <button class="hudbtn" id="btn-pause" type="button">Pause</button>
+    </div>
+    <div id="stage-box"><div id="msg" role="status" hidden></div><div id="prompt" hidden></div><canvas id="minimap" width="168" height="80" aria-hidden="true"></canvas><canvas id="game" tabindex="0" role="application" aria-label="The Lost City game. Use the arrow keys. Press P to pause, M for the map."></canvas></div>
+    <div id="turn-hint">Tip: turn your phone sideways for a bigger game.</div>
+    <div id="touch" aria-label="Touch controls">
+      <div class="grp"><button class="tbtn" id="t-a" type="button" aria-label="Move left">◀</button><button class="tbtn" id="t-b" type="button" aria-label="Move right">▶</button></div>
+      <div class="grp"><button class="tbtn act" id="t-c" type="button" aria-label="Action" data-on="0">ACTION</button><button class="tbtn big" id="t-d" type="button" aria-label="Jump">JUMP</button></div>
+    </div>
+  </section>
+</main>
+
+<!-- pause menu -->
+<div class="ov" id="ov-pause" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="pause-h">
+    <h2 id="pause-h">Paused</h2>
+    <div class="btns" style="flex-direction:column">
+      <button class="btn" id="p-resume" type="button">▶ Resume</button>
+      <button class="btn alt" id="p-map" type="button">🗺️ Map</button>
+      <button class="btn alt" id="p-quit" type="button">☰ Save and quit</button>
+      <button class="btn alt" id="p-mute" type="button" aria-pressed="false">🔊 Sound: on</button>
+    </div>
+  </div>
+</div>
+
+<!-- the map -->
+<div class="ov" id="ov-map" hidden>
+  <div class="card wide" role="dialog" aria-modal="true" aria-labelledby="map-h">
+    <h2 id="map-h">Map of the Lost City</h2>
+    <canvas id="bigmap" width="640" height="300" aria-hidden="true"></canvas>
+    <p class="small" id="map-sub"></p>
+    <div class="btns"><button class="btn" id="map-close" type="button">▶ Back to the game</button></div>
+  </div>
+</div>
+
+<!-- a new tool -->
+<div class="ov" id="ov-tool" hidden>
+  <div class="card newtool" role="dialog" aria-modal="true" aria-labelledby="t-name" aria-describedby="t-does">
+    <div class="tag">New tool!</div>
+    <div class="t-icon" id="t-icon" aria-hidden="true"></div>
+    <h2 id="t-name"></h2>
+    <p class="t-proc" id="t-proc"></p>
+    <p id="t-does"></p>
+    <p class="t-use" id="t-use"></p>
+    <p class="t-zone" id="t-zone" hidden></p>
+    <div class="btns"><button class="btn" id="t-ok" type="button">Got it! ▶</button></div>
+  </div>
+</div>
+
+<!-- the fact card -->
+<div class="ov" id="ov-question" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="q-text" aria-describedby="q-fact">
+    <span class="tag" id="q-tag"></span>
+    <p class="fact" id="q-fact"></p>
+    <p class="qtext" id="q-text"></p>
+    <div class="opts" id="q-opts"></div>
+    <div class="result" id="q-result" role="status" aria-live="polite"></div>
+    <div class="btns"><button class="btn" id="q-next" type="button" hidden>Keep going ▶</button></div>
+  </div>
+</div>
+
+<!-- a new game? -->
+<div class="ov" id="ov-new" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="new-h">
+    <h2 id="new-h">Start a new game?</h2>
+    <p>Your tools and the rooms you found will be gone. Your Mission Log facts stay.</p>
+    <div class="btns">
+      <button class="btn alt" id="new-no" type="button">No, keep my game</button>
+      <button class="btn" id="new-yes" type="button">Yes, start over</button>
+    </div>
+  </div>
+</div>
+
+<!-- the way out -->
+<div class="ov" id="ov-end" hidden>
+  <div class="card wide ending" role="dialog" aria-modal="true" aria-labelledby="end-h">
+    <div class="glyphs" aria-hidden="true">◎ △ ꩜ ⌇ ◎ △ ꩜</div>
+    <h2 id="end-h">You found the Builders' Hall!</h2>
+    <p>The Builders made this whole city with five tools. Then Mars got cold and dry. They built a great ship and flew away.</p>
+    <p>On the last wall is a map of the stars. One star has a circle around it. Is that where they went?</p>
+    <table class="stats"><tbody id="end-rows"></tbody></table>
+    <p class="tbc">To be continued...</p>
+    <div class="btns"><button class="btn" id="end-menu" type="button">☰ Back to the start</button></div>
+  </div>
+</div>
+
+<div class="sr-only" id="live" role="status" aria-live="polite"></div>
+
+<footer>Tech Class Hub</footer>
+
+<button class="theme-toggle" id="theme-toggle" title="Toggle light / dark mode">☀️</button>
+<script>
+(function(){const btn=document.getElementById('theme-toggle'),body=document.body;function apply(light){body.classList.toggle('light-mode',light);btn.textContent=light?'🌙':'☀️';btn.title=light?'Switch to dark mode':'Switch to light mode';}let l=false;try{l=localStorage.getItem('theme')==='light';}catch(e){}apply(l);btn.addEventListener('click',()=>{const light=!body.classList.contains('light-mode');apply(light);try{localStorage.setItem('theme',light?'light':'dark');}catch(e){}});})();
+</script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="auth.js"></script>
+<script src="teacher-role.js"></script>
+<script src="avatar.js"></script>
+<script src="techbucks.js"></script>
+<script src="game-milestones.js"></script>
+<script src="city-facts.js"></script>
+<script src="city-world.js"></script>
+<script src="moon-game.js"></script>
+<script src="moon-render.js"></script>
+<script src="city-ui.js"></script>
+</body>
+</html>

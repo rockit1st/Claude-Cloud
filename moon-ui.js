@@ -68,8 +68,8 @@
     else if (view === 'error') { txt(icon, '⏳'); txt(title, 'We can not check your Tech Bucks right now.'); txt(text, 'Try again in a minute.'); show(retry, true); }
     else if (view === 'locked') {
       var n = Math.max(0, Math.floor(earned || 0)), pct = Math.min(100, Math.round(n / MG.MOON_GATE * 100));
-      txt(icon, '🔒'); txt(title, 'Moon Mission unlocks at ' + MG.MOON_GATE + ' Tech Bucks');
-      txt(text, 'Earn Tech Bucks by finishing things on the site. Tech Bucks you spend in the Avatar Shop still count.');
+      txt(icon, '🔒'); txt(title, 'Moon Mission unlocks at ' + MG.MOON_GATE + ' Tech Bucks from schoolwork');
+      txt(text, 'Earn Tech Bucks with your schoolwork: quizzes, labs, launches, races and teacher bonuses. Tech Bucks from the games do not count. Tech Bucks you spend in the Avatar Shop still count.');
       txt($('gate-label'), 'You have earned ' + n + ' of ' + MG.MOON_GATE);
       $('gate-fill').style.width = pct + '%'; $('gate-bar').setAttribute('aria-valuenow', String(pct)); $('gate-bar').setAttribute('aria-valuetext', n + ' of ' + MG.MOON_GATE + ' Tech Bucks');
       show(meter, true); show(link, true);
@@ -78,9 +78,10 @@
   function refreshGate() {
     if (U.opened) return;
     var st = U.tb || {};
-    var v = MG.gateView({ preview: false, ok: st.ok, failed: st.failed, cached: st.cached, earned: st.earned, waited: U.waited });
+    var work = window.GameMilestones ? window.GameMilestones.fromState(st) : st.earned;   // schoolwork only (game-milestones.js)
+    var v = MG.gateView({ preview: false, ok: st.ok, failed: st.failed, cached: st.cached, earned: work, waited: U.waited });
     if (v === 'open') { openApp(false); return; }
-    setGate(v, st.earned);
+    setGate(v, work);
   }
   function startGate(user) {
     setGate('counting');
@@ -88,24 +89,29 @@
       if (!window.TechBucks) { U.waited = true; refreshGate(); return; }
       waitTimer = setTimeout(function () { U.waited = true; refreshGate(); }, 12000);
       if (tbUnsub) tbUnsub();
-      tbUnsub = window.TechBucks.subscribe(function (st) { U.tb = st; refreshGate(); });
+      // kept on after the game opens: later levels open at schoolwork milestones (game-milestones.js)
+      tbUnsub = window.TechBucks.subscribe(function (st) { U.tb = st; if (U.opened) workChanged(); else refreshGate(); });
     }
     // the owner and every teacher always get in (a preview). Any failed check counts as "not a teacher".
     var p = (window.TeacherRole && firebase.firestore) ? window.TeacherRole.check(firebase.firestore(), user) : Promise.resolve({ isTeacher: false });
-    p.then(function (r) { if (r && r.isTeacher) openApp(true); else watch(); }, watch);
+    // a student with a teacher's "All games" pass (game-milestones.js passFor) gets every level, and still earns Tech Bucks
+    function passOrWatch() {
+      if (!window.GameMilestones || !window.GameMilestones.passFor) { watch(); return; }
+      window.GameMilestones.passFor(U.uid).then(function (on) { if (on) { U.pass = true; openApp(false); } else watch(); });
+    }
+    p.then(function (r) { if (r && r.isTeacher) openApp(true); else passOrWatch(); }, passOrWatch);
   }
 
   // ═══════════════ opening the game ═══════════════
   function openApp(preview) {
     if (U.opened) return;
     U.opened = true; U.preview = !!preview;
-    if (tbUnsub) { tbUnsub(); tbUnsub = null; }
     clearTimeout(waitTimer);
     U.store = MG.createStore(U.uid);
     U.muted = U.store.getMute();
     applyMuteUi();
     show($('gate'), false);
-    show($('preview-note'), U.preview);
+    show($('preview-note'), U.preview); show($('pass-note'), !!U.pass && !U.preview);
     renderer = MoonRender.create(canvas, { reduced: reduced });
     loadAvatar();
     showMenu();
@@ -156,18 +162,25 @@
     document.body.classList.toggle('playing', name === 'play'); document.documentElement.classList.toggle('playing', name === 'play');
     if (name !== 'play') { window.scrollTo(0, 0); $('main').style.paddingTop = ''; }
   }
+  // ── schoolwork milestones (game-milestones.js): a level needs the one before it AND enough schoolwork Tech Bucks ──
+  var GM = window.GameMilestones;
+  function work() { return GM ? GM.fromState(U.tb) : null; }
+  function finishedBefore(i) { return !!U.store.getBest(LEVELS[i].id) || (!!GM && GM.hasKey(U.tb, 'moon_level_' + (i + 1))); }
+  function workOk(i) { return !GM || finishedBefore(i) || GM.meets('moon', i, work()); }
+  function levelOpen(i) { return U.preview || U.pass || (U.store.isUnlocked(LEVELS, i) && workOk(i)); }
+  function workChanged() { if (U.screen === 'menu' && !U.overlay) showMenu(); }
   function showMenu() {
     stopLoop(); closeOverlay(); U.sim = null; U.pet = null;
     setScreen('menu');
     var box = $('levels'); box.textContent = '';
     LEVELS.forEach(function (lv, i) {
-      var open = U.preview || U.store.isUnlocked(LEVELS, i), best = U.store.getBest(lv.id);
+      var open = levelOpen(i), best = U.store.getBest(lv.id), byWork = !open && U.store.isUnlocked(LEVELS, i);
       var b = mk('button', 'lvl'); b.type = 'button';
       if (!open) b.setAttribute('aria-disabled', 'true');
       b.appendChild(mk('span', 'lvl-num', open ? String(i + 1) : '🔒'));
       var main = mk('span', 'lvl-main');
       main.appendChild(mk('span', 'lvl-name', lv.name)); main.appendChild(document.createElement('br'));
-      main.appendChild(mk('span', 'lvl-blurb', open ? lv.blurb : 'Locked. Finish ' + LEVELS[i - 1].name + ' first.'));
+      main.appendChild(mk('span', 'lvl-blurb', open ? lv.blurb : byWork ? 'Locked. ' + GM.lockText('moon', i, work()) : 'Locked. Finish ' + LEVELS[i - 1].name + ' first.'));
       if (open) {
         main.appendChild(document.createElement('br'));
         var total = (lv.crates || []).length;
@@ -175,7 +188,7 @@
       }
       b.appendChild(main);
       if (open) b.appendChild(mk('span', 'lvl-go', best ? 'Play again ▶' : 'Play ▶'));
-      b.addEventListener('click', function () { if (open) { unlockAudio(); startLevel(i); } else say('This mission is locked. Finish the one before it first.'); });
+      b.addEventListener('click', function () { if (open) { unlockAudio(); startLevel(i); } else say(byWork ? 'This mission is locked. ' + GM.lockText('moon', i, work()) : 'This mission is locked. Finish the one before it first.'); });
       box.appendChild(b);
     });
     show($('soon'), LEVELS.length < 4); show($('done-row'), U.store.isComplete());
@@ -507,7 +520,9 @@
     awardLevel(lv.id);
     var last = !next;
     if (last && U.store) U.store.markComplete();
-    txt($('s-next'), last ? 'Mission report ▶' : 'Next mission ▶');
+    var nextShut = !!next && !levelOpen(U.levelIndex + 1);
+    if (nextShut) txt($('s-best'), (nb.join(' ') + ' The next mission opens at ' + GM.need('moon', U.levelIndex + 1) + ' Tech Bucks from schoolwork.').trim());
+    txt($('s-next'), last ? 'Mission report ▶' : nextShut ? 'See what opens next ▶' : 'Next mission ▶');
     show($('s-next'), !!next || (last && LEVELS.length > 1));
     openOverlay('summary', (next || (last && LEVELS.length > 1)) ? $('s-next') : $('s-again'));
     say('Mission complete. Score ' + r.score + '. ' + nb.join(' '));
@@ -649,7 +664,7 @@
   $('p-restart').addEventListener('click', function () { U.paused = false; startLevel(U.levelIndex); });
   $('p-quit').addEventListener('click', function () { U.paused = false; showMenu(); });
   $('q-next').addEventListener('click', endQuestion);
-  $('s-next').addEventListener('click', function () { if (LEVELS[U.levelIndex + 1]) startLevel(U.levelIndex + 1); else openMission(); });
+  $('s-next').addEventListener('click', function () { if (LEVELS[U.levelIndex + 1]) { if (levelOpen(U.levelIndex + 1)) startLevel(U.levelIndex + 1); else showMenu(); } else openMission(); });
   $('s-again').addEventListener('click', function () { startLevel(U.levelIndex); });
   $('s-levels').addEventListener('click', function () { showMenu(); });
   $('btn-log').addEventListener('click', showLog);

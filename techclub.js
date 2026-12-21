@@ -30,7 +30,7 @@
 
   function db() { return firebase.firestore(); }
   function emailOf(user) { return String((user && user.email) || '').toLowerCase(); }
-  function isOwnerUser(user) { return emailOf(user) === OWNER; }
+  function isOwnerUser(user) { return emailOf(user) === OWNER && !(window.TTStudentView && window.TTStudentView.active(emailOf(user))); }   // not in "View as student"
   function isDenied(e) { return !!e && (e.code === 'permission-denied' || e.code === 'club/not-ready'); }
 
   function fail(code, friendly) { var e = new Error(friendly); e.code = code; e.friendly = friendly; return e; }

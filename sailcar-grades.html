@@ -244,6 +244,14 @@
     .mg-grade { font-weight: 900; font-size: 1.1rem; }
     .mg-was { display: block; font-size: 0.78rem; font-weight: 600; color: var(--soft); }
     .mg-own { color: #b44fff; }
+    .mg-entered { margin: 10px 0 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,0.03); }
+    .mg-entered.has { border-color: #f0c040; background: rgba(240,192,64,0.10); }
+    .mg-entered p { margin: 0 0 8px; } .mg-ent-title { font-weight: 800; }
+    .mg-ent-btns { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+    .mg-ent-btns .btn, .mg-ent-btns label { min-height: 44px; }
+    tr.mg-changed td { background: rgba(240,192,64,0.12); }
+    .mg-chg { display: block; font-size: 0.8rem; font-weight: 800; color: #f0c040; }
+    body.light-mode .mg-chg { color: #8a6400; }
     .mg-edit { white-space: nowrap; }
     .mg-undo { margin-left: 6px; min-height: 36px; padding: 4px 10px; }
     @media print { .mg-printrule { display: block; } }

@@ -48,7 +48,7 @@
 
   // ── what can be earned ──
   var QUIZ_MODULES = ['forces', 'thrust', 'drag', 'friction', 'mass', 'balance'];
-  var MFG_MODULES = ['safety', 'materials', 'processes', 'production'];   // Manufacturing Lab
+  var MFG_MODULES = ['safety', 'materials', 'processes', 'production', 'measuring', 'quality'];   // Manufacturing Lab
   var SLOTS = {                                  // repeatable awards: name -> { amount, max a day }
     sailcar_run:     { amount: 2, max: 2 },
     altitude_launch: { amount: 2, max: 3 }
@@ -61,7 +61,7 @@
   // "How to earn" list. The two run rows are hidden while the Design Studio, where runs are logged, is closed.
   var TABLE = [
     { icon: '🧠', text: 'Pass a Sail Car Lab quiz', amount: 10, note: 'Once for each of the 6 modules' },
-    { icon: '🏀', text: 'Pass a Manufacturing Lab quiz', amount: 10, note: 'Once for each of the 4 modules' },
+    { icon: '🏀', text: 'Pass a Manufacturing Lab quiz', amount: 10, note: 'Once for each of the 6 modules' },
     { icon: '⭐', text: 'Get 5 out of 5 on a Manufacturing Lab quiz on your first try', amount: 5, note: 'A bonus on top of the 10. First try only' },
     { icon: '⛵', text: 'Log your first real Sail Car run', amount: 5, note: 'Just one time', hidden: true },
     { icon: '📏', text: 'Log another real Sail Car run', amount: 2, note: 'Up to 2 a day', hidden: true },
@@ -70,6 +70,8 @@
     { icon: '🛠️', text: 'Pick the rocket you are building (Rocket Lab)', amount: 5, note: 'Just one time' },
     { icon: '🏁', text: 'Play in a Ruler Game race and score', amount: 2, note: 'Once for each race' },
     { icon: '🌙', text: 'Finish Moon Mission levels 7-10', amount: 5, note: '5 each, the first time you finish each one' },
+    { icon: '🔴', text: 'Finish Mars Mission levels 1-10', amount: 5, note: '5 each, the first time you finish each one' },
+    { icon: '🏛️', text: 'The Lost City: finish each zone', amount: 10, note: '10 each, the first time (5 zones, 50 in all)' },
     { icon: '📝', text: 'Sail Car Final Quiz', amount: null, range: '1 to 20', note: '1 for each right answer. Your first try only' },
     { icon: '⭐', text: 'A bonus from your teacher', amount: null, note: '1 to 50, for great work' }
   ];
@@ -93,6 +95,8 @@
     }
     if (/^ruler_race_[A-Za-z0-9]{1,40}$/.test(key)) return 2;
     if (/^moon_level_(7|8|9|10)$/.test(key)) return 5;          // Moon Mission: the first finish of levels 7-10 (moon-ui.js)
+    if (/^mars_level_([1-9]|10)$/.test(key)) return 5;          // Mars Mission: the first finish of levels 1-10 (mars-ui.js)
+    if (/^city_zone_[1-5]$/.test(key)) return 10;               // The Lost City: finishing zones 1-5 (city-ui.js)
     return -1;
   }
 
@@ -212,6 +216,7 @@
   function checkRole(user) {
     var email = String((user && user.email) || '').toLowerCase();
     if (!email) return Promise.resolve('other');
+    if (window.TTStudentView && window.TTStudentView.active(email)) return Promise.resolve('student');   // "View as student"
     if (email === OWNER) return Promise.resolve('other');
     var p;
     if (window.TeacherRole && typeof window.TeacherRole.check === 'function') p = Promise.resolve(window.TeacherRole.check(firebase.firestore(), user));
