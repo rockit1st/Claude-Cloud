@@ -200,7 +200,7 @@
     try { var raw = window.localStorage.getItem(U.saveKey), s = raw ? JSON.parse(raw) : null; return s && s.state && s.state.v === 1 ? s : null; } catch (e) { return null; }
   }
   function writeSave() {
-    if (!U.sim) return;
+    if (!U.sim || U.bonus) return;                 // the bonus level is short: it does not save
     var s = { world: WORLD.id, state: U.sim.saveState(), visited: Object.keys(U.visited), zones: Object.keys(U.zoneStarted), at: Date.now() };
     try { window.localStorage.setItem(U.saveKey, JSON.stringify(s)); } catch (e) { /* blocked: play on without saving */ }
   }
@@ -219,8 +219,11 @@
     var c = icons && icons[id]; if (c) safe(function () { im.src = c.toDataURL(); });
     return im;
   }
+  // the bonus level (the Keeper) opens once the Lost City is finished (or for a teacher preview or the All games switch)
+  function bonusOpen() { return finished() || U.preview || !!U.pass; }
   function showMenu() {
-    stopLoop(); closeOverlay(); U.sim = null; U.pet = null;
+    stopLoop(); closeOverlay(); U.sim = null; U.pet = null; U.bonus = false; WORLD = window.CITY_WORLD;
+    show($('bonus-card'), bonusOpen() && !!window.CITY_KEEPER);
     setScreen('menu');
     var sv = readSave(), st = sv && sv.state, have = {};
     (st && st.tools || []).forEach(function (t) { have[t] = true; });
@@ -289,7 +292,7 @@
     drawMap($('minimap'), false);
   }
   function startGame(fresh) {
-    closeOverlay();
+    closeOverlay(); U.bonus = false; WORLD = window.CITY_WORLD;
     if (fresh) clearSave();
     var sv = fresh ? null : readSave();
     var known = function (id) { return !!(U.store && U.store.facts()[id]); };
@@ -309,6 +312,24 @@
     startLoop(); focusGame();
     say(sv ? 'Welcome back. You are at your last charging pad.' : 'The Lost City. Find the five tools. Go!');
     if (!sv) flash('You are inside the Lost City! Look around. Find the tools to open new ways.', 3800);
+  }
+  // the bonus level: the Star Vault and the Keeper. You come in with all five tools.
+  function startBonus() {
+    closeOverlay(); U.bonus = true; WORLD = window.CITY_KEEPER;
+    var known = function (id) { return !!(U.store && U.store.facts()[id]); };
+    U.sim = MG.createSim(WORLD, { known: known });
+    TOOLS.forEach(function (t) { U.sim.tools[t.id] = true; });
+    U.visited = {}; U.zoneStarted = {};
+    U.pet = U.hasPet ? MG.createPet(U.sim) : null;
+    U.paused = false; U.answered = false; U.room = null;
+    setScreen('play');
+    renderer.setLevel(U.sim);
+    enterRoom(roomAt(U.sim) || WORLD.rooms[0], true);
+    MG.updateCamera(U.sim, U.cam, DT, true);
+    hudSeen = {}; fit(); updateHud(true);
+    resetInput(); acc = 0; last = 0;
+    startLoop(); focusGame();
+    flash('The Star Vault. Find 3 stars to make the Star Sword. Use your tools to reach them!', 5000);
   }
   var msgTimer = 0;
   function flash(text, ms) {
@@ -353,7 +374,7 @@
     if (U.pet) MG.updatePet(U.pet, sim, DT);
     if (p.boosting && Math.round(sim.time / DT) % 4 === 0) renderer.burst(p.x + p.w / 2, p.y + p.h + 4, 'flame', 1);   // a little smoke trail from the Booster Pack
     if (input.act && wasCtx === 'need' && needSaid !== sim.ctx.label) { needSaid = sim.ctx.label; SFX.nope(); flash(sim.ctx.label + '. Keep exploring to find it!', 2600); }
-    if (sim.ctx.kind !== 'need') needSaid = '';
+    if (sim.ctx.kind !== 'need' && needSaid.indexOf('clang') !== 0) needSaid = '';
     var snap = false;
     for (var i = 0; i < sim.events.length; i++) {
       var e = sim.events[i];
@@ -377,6 +398,21 @@
       else if (e.type === 'guardian-fall') { renderer.shake(0.3); say('The guardian is falling!'); }
       else if (e.type === 'guardian') { SFX.stomp(); renderer.shake(0.5); renderer.burst(e.x, e.y, 'rock', 18); flash('You switched off the guardian! The way is open.', 3500); writeSave(); }
       else if (e.type === 'tool-use') { SFX.use(); renderer.shake(0.25); renderer.burst(e.x, e.y, e.tool === 'heat' ? 'oxygen' : e.tool === 'welder' ? 'spark' : 'dust', 16); writeSave(); say(TOOL_BY[e.tool].name + ': a new way is open!'); }
+      else if (e.type === 'star') { SFX.tool(); renderer.burst(e.x, e.y, 'spark', 14); flash('Star ' + e.n + ' of ' + e.of + '!', 2000); }
+      else if (e.type === 'sword') { SFX.win(); renderer.flash(0.5); renderer.burst(p.x + p.w / 2, p.y, 'spark', 24); flash('The 3 stars became the STAR SWORD! The gate is open. Press ACT to swing it.', 5000); }
+      else if (e.type === 'keeper-wake') { SFX.stomp(); renderer.shake(0.5); flash('The Keeper wakes up! Its armor glows where it is weak. Use the right tool there.', 5000); }
+      else if (e.type === 'keeper-round') { if (!e.again) { var kt = TOOL_BY[e.tool]; flash('Round ' + e.n + ': use the ' + kt.name + ' on the glowing spots!' + (kt.process ? ' (' + kt.process + ')' : ''), 4500); } else say('Round ' + e.n + ' starts again.'); }
+      else if (e.type === 'keeper-windup') say('It lifts its legs. Get ready to jump!');
+      else if (e.type === 'keeper-stomp') { SFX.stomp(); renderer.shake(0.35); renderer.burst(e.x, e.y, 'dust', 14); }
+      else if (e.type === 'keeper-smash') { renderer.shake(0.4); if (!e.again) flash('It smashed the walkway! Weld its cables from a ledge or with a big jump.', 4000); }
+      else if (e.type === 'keeper-fix') { SFX.use(); renderer.shake(0.2); renderer.burst(e.x, e.y, e.tool === 'heat' ? 'oxygen' : e.tool === 'welder' ? 'spark' : 'rock', 14); say(e.left ? e.left + ' more to go.' : 'Round done!'); }
+      else if (e.type === 'keeper-cleared') { SFX.charge(); renderer.flash(0.3); }
+      else if (e.type === 'keeper-core') { if (!e.again) flash('Its armor is gone and its core is open! Hit it with the Star Sword!', 4500); }
+      else if (e.type === 'sword-swing') { /* drawn by the renderer */ }
+      else if (e.type === 'sword-hit') { SFX.stomp(); renderer.burst(e.x, e.y, 'spark', 6); }
+      else if (e.type === 'sword-clang') { SFX.nope(); renderer.burst(e.x, e.y, 'spark', 3); if (needSaid !== 'clang' + e.tool) { needSaid = 'clang' + e.tool; flash('Clang! The sword cannot break this armor. Use the ' + TOOL_BY[e.tool].name + '!', 3000); } }
+      else if (e.type === 'keeper-down') { SFX.win(); renderer.shake(0.8); renderer.burst(e.x, e.y, 'rock', 24); flash('The Keeper is falling!', 3000); }
+      else if (e.type === 'goal' && U.bonus) SFX.win();
       else if (e.type === 'goal') { SFX.win(); (WORLD.zones || []).forEach(function (z) { if (z.end) awardZone(z.n); }); }
     }
     sim.events.length = 0;
@@ -479,7 +515,7 @@
   window.addEventListener('orientationchange', function () { setTimeout(fit, 150); });
 
   // ═══════════════ overlays ═══════════════
-  var OVERLAYS = ['pause', 'question', 'tool', 'map', 'end', 'new'];
+  var OVERLAYS = ['pause', 'question', 'tool', 'map', 'end', 'new', 'bend'];
   function openOverlay(name, firstBtn) {
     U.overlay = name;
     resetInput();
@@ -613,6 +649,7 @@
 
   // ── the way out: the Builders' Hall, the end of the story (for now) ──
   function openEnd() {
+    if (U.bonus) { openBonusEnd(); return; }
     var r = U.sim.result, rows = $('end-rows'); rows.textContent = '';
     [['Time', fmtTime(r.time)], ['Tools', TOOLS.filter(function (t) { return U.sim.tools[t.id]; }).length + ' of ' + TOOLS.length],
      ['Rooms', Object.keys(U.visited).length + ' of ' + WORLD.rooms.length], ['Rocks', r.rocks + ' of ' + r.rocksTotal],
@@ -623,6 +660,15 @@
     try { window.localStorage.setItem(U.saveKey.replace('-save-', '-done-'), '1'); } catch (e) { /* nothing */ }
     openOverlay('end', $('end-menu'));
     say($('end-h').textContent + ' ' + Array.prototype.map.call($('ov-end').querySelectorAll('p'), function (x) { return x.textContent; }).join(' ') + ' Score ' + r.score + '.');
+  }
+
+  function openBonusEnd() {
+    var r = U.sim.result, rows = $('bend-rows'); rows.textContent = '';
+    [['Time', fmtTime(r.time)], ['Energy left', r.oxygen + ' of 100'], ['Questions right', U.sim.factsRight + ' of ' + U.sim.factsFound], ['Score', String(r.score)]].forEach(function (row) {
+      var tr = document.createElement('tr'); tr.appendChild(mk('td', null, row[0])); tr.appendChild(mk('td', null, row[1])); rows.appendChild(tr);
+    });
+    openOverlay('bend', $('bend-menu'));
+    say($('bend-h').textContent + ' ' + Array.prototype.map.call($('ov-bend').querySelectorAll('p'), function (x) { return x.textContent; }).join(' '));
   }
 
   // ═══════════════ controls ═══════════════
@@ -639,6 +685,7 @@
     if (U.overlay === 'map') { if (code === 'Escape' || code === 'KeyM' || code === 'KeyP') { e.preventDefault(); resumeGame(); } else if (code === 'Tab') trapTab(e, $('ov-map')); return; }
     if (U.overlay === 'tool') { if (code === 'Escape' || code === 'Enter' || code === 'Space') { e.preventDefault(); closeOverlay(); } else if (code === 'Tab') trapTab(e, $('ov-tool')); return; }
     if (U.overlay === 'end') { if (code === 'Tab') trapTab(e, $('ov-end')); return; }
+    if (U.overlay === 'bend') { if (code === 'Tab') trapTab(e, $('ov-bend')); return; }
     if (SCROLLERS[code]) e.preventDefault();
     var k = KEYMAP[code];
     if (k) { keys[k] = true; if (k === 'act' || k === 'down') U.actTap = true; if (document.activeElement !== canvas && document.activeElement && document.activeElement.tagName === 'BUTTON') focusGame(); }
@@ -695,6 +742,9 @@
   $('t-ok').addEventListener('click', function () { closeOverlay(); });
   $('q-next').addEventListener('click', endQuestion);
   $('end-menu').addEventListener('click', function () { showMenu(); });
+  $('end-bonus').addEventListener('click', function () { unlockAudio(); startBonus(); });
+  $('bend-menu').addEventListener('click', function () { showMenu(); });
+  $('btn-bonus').addEventListener('click', function () { unlockAudio(); startBonus(); });
   $('btn-log').addEventListener('click', showLog);
   $('log-back').addEventListener('click', showMenu);
   $('gate-retry').addEventListener('click', function () { window.location.reload(); });
