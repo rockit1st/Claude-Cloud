@@ -146,7 +146,7 @@
       noclass: hub.checked ? 'Not yet. Join a class first. Tap to check again.' : 'Join a class first. Tap to check.',
       closed: hub.checked ? 'Not open yet. Tap to check again.' : 'Your teacher will open the Summary Module. Tap to check.',
       open: 'Open now! Tap to start',
-      taken: r ? 'Your score: ' + r.score + ' of ' + TOTAL : '',
+      taken: r ? ((r.tries || 1) > 1 ? 'Your best score: ' + Math.max(r.score, Number(r.firstScore) || 0) : 'Your score: ' + r.score) + ' of ' + TOTAL : '',
       retakeWait: r ? 'Your score: ' + r.score + ' of ' + TOTAL + '. 1 more try when your teacher opens it.' : '',
       retake: !r ? '' : r.allowRetake === true ? 'Your teacher gave you another try' : 'Score: ' + r.score + ' of ' + TOTAL + '. You have 1 more try. Tap to start'
     }[st.state] || '';
