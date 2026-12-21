@@ -57,7 +57,7 @@
     if (need.length) tips.push('get 5/5 on ' + (need.length === 1 ? 'Module ' : 'Modules ') + listText(need.map(function (id) { return MG.IDS.indexOf(id) + 1; })));
     if (s.final && g.final == null) tips.push('take the Summary Module when your teacher opens it');
     box.appendChild(el('div', 'sl-mg-tip', tips.length ? 'To raise it: ' + tips.join(', and ') + '.'
-      : s.final ? 'You got 5/5 on every module and took the Summary Module (' + info.fin.score + '/20). Great job! 🎉' : 'You got 5/5 on every module. Great job! 🎉'));
+      : s.final ? 'You got 5/5 on every module and took the Summary Module (' + Math.max(info.fin.score, Number(info.fin.firstScore) || 0) + '/20). Great job! 🎉' : 'You got 5/5 on every module. Great job! 🎉'));
   }
   function listText(a) { return a.length < 2 ? String(a[0]) : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
   function redraw() { if (last && lastArgs && document.body.contains(last)) fill(last, lastArgs[0], lastArgs[1]); }
