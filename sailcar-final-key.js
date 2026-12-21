@@ -1,4 +1,4 @@
-// The Sail Car Final Quiz ANSWER KEY. Loaded ONLY by teacher pages: the "📝 Final quiz" tab of sailcar-grades.html, and
+// The Sail Car Summary Module ANSWER KEY. Loaded ONLY by teacher pages: the "📝 Summary Module" tab of sailcar-grades.html, and
 // the teacher preview on sailcar-final.html (it adds this file only after TeacherRole says the user is a teacher).
 // The student pages never load it: sailcar-final.js has the questions only.
 // SailFinalKey.ensure(db) copies it into Firestore, sailcar_finalkey/v1 = {ver, answers, why}, if it is not there yet.
@@ -45,7 +45,7 @@
       if (d.exists && same(d.data())) return true;
       return ref.set({ ver: KEY.ver, answers: KEY.answers.slice(), why: KEY.why.slice() }).then(function () { return true; });
     }).catch(function (err) {
-      try { console.warn('Final quiz key: not saved (' + (err && err.code === 'permission-denied' ? 'refused' : ((err && err.code) || err)) + ').'); } catch (e) {}
+      try { console.warn('Summary Module key: not saved (' + (err && err.code === 'permission-denied' ? 'refused' : ((err && err.code) || err)) + ').'); } catch (e) {}
       return false;
     });
   }

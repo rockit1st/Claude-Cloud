@@ -55,7 +55,7 @@
   };
   var FIXED = { sailcar_firstrun: 5, altitude_first: 10, rocket_build: 5 };
   // awards whose amount is not fixed: key -> the highest amount. The page says how much (opts.amount, a whole number from
-  // 1 to that); the database checks it again (sailfinal: exactly the score of the first Sail Car Final Quiz try).
+  // 1 to that); the database checks it again (sailfinal: exactly the score of the first Sail Car Summary Module try).
   var VARIABLE = { sailfinal: 20, mfgfinal: 20 };
   // hidden: true -> still a real award (the ledger keys and amountFor() stay, as in firestore.rules), but not shown on the
   // "How to earn" list. The two run rows are hidden while the Design Studio, where runs are logged, is closed.
@@ -73,7 +73,7 @@
     { icon: '🔴', text: 'Finish Mars Mission levels 1-10', amount: 5, note: '5 each, the first time you finish each one' },
     { icon: '🏛️', text: 'The Lost City: finish each zone', amount: 10, note: '10 each, the first time (5 zones, 50 in all)' },
     { icon: '⚔️', text: 'The Lost City bonus level: beat the Keeper', amount: 20, note: 'Just one time' },
-    { icon: '📝', text: 'Sail Car Final Quiz', amount: null, range: '1 to 20', note: '1 for each right answer. Your first try only' },
+    { icon: '📝', text: 'Sail Car Summary Module', amount: null, range: '1 to 20', note: '1 for each right answer. Your first try only' },
     { icon: '📝', text: 'Manufacturing Summary Module', amount: null, range: '1 to 20', note: '1 for each right answer. Your first try only' },
     { icon: '⭐', text: 'A bonus from your teacher', amount: null, note: '1 to 50, for great work' }
   ];

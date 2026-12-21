@@ -1346,7 +1346,7 @@
       }
     }
     const grid = h('div', { class: 'sl-grid' });
-    // the 🏁 Final Quiz card (sailcar-final.js) goes after the last graded module, before the Design Studio
+    // the 🏁 Summary Module card (sailcar-final.js) goes after the last graded module, before the Design Studio
     let finalPut = false;
     function putFinal() {
       if (finalPut) return;

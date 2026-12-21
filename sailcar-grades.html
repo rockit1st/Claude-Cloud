@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sail Car Teacher | Tech Class Hub</title>
-  <meta name="description" content="Teacher only: sail car groups, race day runs, grades, Race Results, the bracket and the final quiz." />
+  <meta name="description" content="Teacher only: sail car groups, race day runs, grades, Race Results, the bracket and the Summary Module." />
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -320,7 +320,7 @@
         <button type="button" class="tab" role="tab" id="tab-grades" data-tab="grades" aria-controls="panel-grades"><span aria-hidden="true">📋 </span>Grades</button>
         <button type="button" class="tab" role="tab" id="tab-results" data-tab="results" aria-controls="panel-results"><span aria-hidden="true">🏁 </span>Race Results</button>
         <button type="button" class="tab" role="tab" id="tab-bracket" data-tab="bracket" aria-controls="panel-bracket"><span aria-hidden="true">🏆 </span>Bracket</button>
-        <button type="button" class="tab" role="tab" id="tab-final" data-tab="final" aria-controls="panel-final"><span aria-hidden="true">📝 </span>Final quiz</button>
+        <button type="button" class="tab" role="tab" id="tab-final" data-tab="final" aria-controls="panel-final"><span aria-hidden="true">📝 </span>Summary Module</button>
         <button type="button" class="tab" role="tab" id="tab-modgrade" data-tab="modgrade" aria-controls="panel-modgrade"><span aria-hidden="true">🎯 </span>Module grade</button>
       </div>
 
@@ -378,7 +378,7 @@
       </section>
 
       <section class="tabpanel" role="tabpanel" id="panel-final" aria-labelledby="tab-final" tabindex="0" hidden>
-        <div id="final"><div class="state">Loading the final quiz…</div></div>
+        <div id="final"><div class="state">Loading the Summary Module…</div></div>
       </section>
     </div>
   </div>
@@ -1098,7 +1098,7 @@ function showClass(id) {
   watchGrades(id);                           // first: the rows of this class count as old until the server's copy comes
   if (ed) ed.setClass(id, D[id].roster);     // the Groups tab: the live group editor (sailcar-groups-teacher.js)
   if (bt) bt.setClass(id);                   // the Bracket tab (sailcar-bracket-teacher.js)
-  if (ft) ft.setClass(id);                   // the Final quiz tab (sailcar-final-teacher.js)
+  if (ft) ft.setClass(id);                   // the Summary Module tab (sailcar-final-teacher.js)
   if (mg) mg.setClass(id);                   // the Module grade tab (sailcar-modgrade.js)
 }
 

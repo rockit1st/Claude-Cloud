@@ -1,4 +1,4 @@
-// The "📝 Final quiz" tab of the Sail Car Teacher page (sailcar-grades.html): open or close the Sail Car Final Quiz for
+// The "📝 Summary Module" tab of the Sail Car Teacher page (sailcar-grades.html): open or close the Sail Car Summary Module for
 // the class on screen (sailcar_finalopen/{classId}) or for all the teacher's classes at once, see each student's score
 // (sailcar_final/{uid}, where classId == the class), give one student another try (allowRetake) or take it back while
 // it is not used, the class average, and "Copy for gradebook" (name TAB score, one student a line).
@@ -27,7 +27,7 @@
 
     function stop() { ['open', 'res', 'roster'].forEach(function (k) { if (unsub[k]) { try { unsub[k](); } catch (e) {} unsub[k] = null; } }); }
     function failed(err) {
-      try { console.warn('Final quiz tab: ' + (err && err.code === 'permission-denied' ? 'not ready yet (the new rules are not published).' : 'could not load (' + ((err && err.code) || err) + ').')); } catch (e) {}
+      try { console.warn('Summary Module tab: ' + (err && err.code === 'permission-denied' ? 'not ready yet (the new rules are not published).' : 'could not load (' + ((err && err.code) || err) + ').')); } catch (e) {}
       if (err && err.code === 'permission-denied') s.denied = true; else s.err = true;
       draw();
     }
@@ -66,7 +66,7 @@
     function switchOne(open) {
       var id = cur; busy = true; tell('', open ? 'Opening…' : 'Closing…');
       setOpen([id], open).then(function () {
-        busy = false; tell('good', open ? 'Open: students in ' + className(id) + ' can take the final quiz now.' : 'Closed: students in ' + className(id) + ' cannot start or send the quiz.');
+        busy = false; tell('good', open ? 'Open: students in ' + className(id) + ' can take the Summary Module now.' : 'Closed: students in ' + className(id) + ' cannot start or send it.');
         draw();
       }, function (err) { busy = false; tell('bad', 'Could not change it. ' + why(err)); draw(); });
     }
@@ -74,7 +74,7 @@
       var ids = classes.map(function (c) { return c.id; });
       if (!ids.length) return;
       var n = ids.length + (ids.length === 1 ? ' class' : ' classes');
-      if (!window.confirm(open ? 'Open the final quiz for all ' + n + '?\n\nEvery student in your classes can take it (one try each).' : 'Close the final quiz for all ' + n + '?\n\nNobody can start or send it until you open it again.')) return;
+      if (!window.confirm(open ? 'Open the Summary Module for all ' + n + '?\n\nEvery student in your classes can take it (one try each).' : 'Close the Summary Module for all ' + n + '?\n\nNobody can start or send it until you open it again.')) return;
       busy = true; tell('', open ? 'Opening…' : 'Closing…'); draw();
       setOpen(ids, open).then(function () {
         busy = false; tell('good', (open ? 'Open for all ' : 'Closed for all ') + n + '.'); draw();
@@ -84,10 +84,10 @@
       var r = s.results[uid];
       if (!r) return;
       if (allow && !window.confirm('Give ' + name + ' another try?\n\nTheir new score will take the place of ' + r.score + '/' + TOTAL + '. Tech Bucks stay from the first try.'
-          + (s.open ? '' : '\n\nThe quiz is closed now, so ' + name + ' may have seen the right answers.'))) return;
+          + (s.open ? '' : '\n\nThe Summary Module is closed now, so ' + name + ' may have seen the right answers.'))) return;
       busy = true; tell('', 'Saving…');
       db.collection('sailcar_final').doc(uid).update({ allowRetake: allow, grantedBy: me, grantedAt: ts() }).then(function () {
-        busy = false; tell('good', allow ? name + ' can take the final quiz again (once).' : name + ': the other try is taken back.'); draw();
+        busy = false; tell('good', allow ? name + ' can take the Summary Module again (once).' : name + ': the other try is taken back.'); draw();
         var f = box.querySelector('[data-k="' + (allow ? 'undo-' : 'allow-') + uid + '"]'); if (f) f.focus();
       }, function (err) { busy = false; tell('bad', 'Could not save. ' + why(err)); draw(); });
     }
@@ -104,13 +104,13 @@
     function draw() {
       var act = document.activeElement, actK = act && box.contains(act) ? act.getAttribute('data-k') || act.id : '';
       box.textContent = '';
-      var head = el('div', 'sechead'); head.appendChild(el('h2', null, 'Final quiz')); head.appendChild(el('span', 'lock', '🔒 Only you can see the scores')); box.appendChild(head);
+      var head = el('div', 'sechead'); head.appendChild(el('h2', null, 'Summary Module')); head.appendChild(el('span', 'lock', '🔒 Only you can see the scores')); box.appendChild(head);
       if (s.denied) {
-        var d = el('div', 'state bad', 'The final quiz is not ready yet. The new Firestore rules have not been published. Publish the rules from the firestore.rules file, then reload this page. Nothing else is affected.');
+        var d = el('div', 'state bad', 'The Summary Module is not ready yet. The new Firestore rules have not been published. Publish the rules from the firestore.rules file, then reload this page. Nothing else is affected.');
         var rb = btn('', '↻ Try again', function () { location.reload(); }); d.appendChild(el('br')); d.appendChild(rb); box.appendChild(d); return;
       }
-      if (s.err) { var e = el('div', 'state bad', 'Could not load the final quiz. Check the Wi-Fi. '); e.appendChild(btn('', '↻ Try again', function () { watch(); draw(); })); box.appendChild(e); return; }
-      if (!s.openLoaded || !s.resLoaded) { box.appendChild(el('div', 'state', 'Loading the final quiz…')); return; }
+      if (s.err) { var e = el('div', 'state bad', 'Could not load the Summary Module. Check the Wi-Fi. '); e.appendChild(btn('', '↻ Try again', function () { watch(); draw(); })); box.appendChild(e); return; }
+      if (!s.openLoaded || !s.resLoaded) { box.appendChild(el('div', 'state', 'Loading the Summary Module…')); return; }
 
       // the switch for this class
       var pub = el('div', 'fqt-pub');
@@ -118,16 +118,16 @@
       inp.setAttribute('aria-labelledby', 'fqt-open-lbl'); inp.setAttribute('aria-describedby', 'fqt-open-help'); inp.checked = s.open; inp.disabled = busy;
       inp.addEventListener('change', function () { switchOne(inp.checked); });
       sw.appendChild(inp); sw.appendChild(el('i')); sw.lastChild.setAttribute('aria-hidden', 'true'); pub.appendChild(sw);
-      var txt = el('div'); txt.appendChild(el('b', null, 'Students in ' + className(cur) + ' can take the final quiz')); txt.lastChild.id = 'fqt-open-lbl';
-      var help = el('span', 'muted', 'One try each. You can give a student another try in the table below. Tech Bucks: 1 for each right answer, first try only. Students see the right answers after you close the quiz for their class.'); help.id = 'fqt-open-help'; txt.appendChild(help);
-      txt.appendChild(el('div', 'muted', s.open ? 'Open now.' : 'Closed. Students see “Your teacher will open the final quiz.”')); txt.lastChild.id = 'fqt-open-state';
+      var txt = el('div'); txt.appendChild(el('b', null, 'Students in ' + className(cur) + ' can take the Summary Module')); txt.lastChild.id = 'fqt-open-lbl';
+      var help = el('span', 'muted', 'One try each. You can give a student another try in the table below. Tech Bucks: 1 for each right answer, first try only. Students see the right answers after you close the Summary Module for their class.'); help.id = 'fqt-open-help'; txt.appendChild(help);
+      txt.appendChild(el('div', 'muted', s.open ? 'Open now.' : 'Closed. Students see “Your teacher will open the Summary Module.”')); txt.lastChild.id = 'fqt-open-state';
       pub.appendChild(txt); box.appendChild(pub);
 
       var bar = el('div', 'toolbar no-print');
       var oa = btn('', 'Open for all my classes', function () { switchAll(true); }, 'open-all'), ca = btn('', 'Close for all', function () { switchAll(false); }, 'close-all');
       oa.disabled = ca.disabled = busy;
       bar.appendChild(oa); bar.appendChild(ca);
-      var pv = el('a', 'btn', '👀 Preview the quiz'); pv.href = 'sailcar-final.html'; bar.appendChild(pv);
+      var pv = el('a', 'btn', '👀 Preview the Summary Module'); pv.href = 'sailcar-final.html'; bar.appendChild(pv);
       box.appendChild(bar);
       var n = el('p', 'sl-team-msg' + (note.kind ? ' ' + note.kind : ''), note.text); n.id = 'fqt-note'; n.setAttribute('role', 'status'); n.setAttribute('aria-live', 'polite'); box.appendChild(n);
 
@@ -138,7 +138,7 @@
 
       if (!list.length) { box.appendChild(el('div', 'state', 'No students have joined this class yet.')); return; }
       var tools = el('div', 'toolbar no-print');
-      var copyBox = el('div', 'copybox'), ta = el('textarea'); ta.readOnly = true; ta.setAttribute('aria-label', 'Final quiz scores to copy');
+      var copyBox = el('div', 'copybox'), ta = el('textarea'); ta.readOnly = true; ta.setAttribute('aria-label', 'Summary Module scores to copy');
       copyBox.appendChild(el('p', 'muted', 'Press Ctrl+C (or Cmd+C) to copy this, then paste it into your gradebook.')); copyBox.appendChild(ta);
       tools.appendChild(btn('', 'Copy for gradebook', function () {
         var text = gradebook(); ta.value = text;
@@ -148,7 +148,7 @@
       }, 'copy'));
       box.appendChild(tools); box.appendChild(copyBox);
 
-      var t = el('table'); t.id = 'fqt-table'; t.setAttribute('aria-label', 'Final quiz scores');
+      var t = el('table'); t.id = 'fqt-table'; t.setAttribute('aria-label', 'Summary Module scores');
       var hd = el('thead'), hr = el('tr');
       [['Student'], ['Score', 'num'], ['Date'], ['Tries', 'num'], ['Another try']].forEach(function (c) { var h = el('th', c[1] || '', c[0]); h.scope = 'col'; hr.appendChild(h); });
       hd.appendChild(hr); t.appendChild(hd);
