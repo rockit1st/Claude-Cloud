@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Manufacturing Teacher</title>
-  <meta name="description" content="Teacher only: sail car groups, race day runs, grades, Race Results, the bracket and the final quiz." />
+  <meta name="description" content="Teacher only: the Manufacturing Summary Module and module grades." />
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -293,7 +293,7 @@
 <div class="banner">
   <div class="banner-icon">&#127936;</div>
   <h1 class="banner-title">MANUFACTURING TEACHER</h1>
-  <div class="banner-sub">Final quiz and module grades</div>
+  <div class="banner-sub">Summary Module and module grades</div>
 </div>
 
 <main class="content">
@@ -311,12 +311,12 @@
       <h2 id="class-title" style="margin-top:6px"></h2>
 
       <div class="tabs no-print" role="tablist" aria-label="Manufacturing teacher tools">
-        <button type="button" class="tab" role="tab" id="tab-final" data-tab="final" aria-controls="panel-final"><span aria-hidden="true">📝 </span>Final quiz</button>
+        <button type="button" class="tab" role="tab" id="tab-final" data-tab="final" aria-controls="panel-final"><span aria-hidden="true">📝 </span>Summary Module</button>
         <button type="button" class="tab" role="tab" id="tab-modgrade" data-tab="modgrade" aria-controls="panel-modgrade"><span aria-hidden="true">🎯 </span>Module grade</button>
       </div>
 
       <section class="tabpanel" role="tabpanel" id="panel-final" aria-labelledby="tab-final" tabindex="0">
-        <div id="final"><div class="state">Loading the final quiz…</div></div>
+        <div id="final"><div class="state">Loading the Summary Module…</div></div>
       </section>
 
       <section class="tabpanel" role="tabpanel" id="panel-modgrade" aria-labelledby="tab-modgrade" tabindex="0" hidden>
@@ -340,7 +340,7 @@
 <script>
 (function(){const btn=document.getElementById('theme-toggle'),body=document.body;function apply(light){body.classList.toggle('light-mode',light);btn.textContent=light?'🌙':'☀️';btn.title=light?'Switch to dark mode':'Switch to light mode';}let l=false;try{l=localStorage.getItem('theme')==='light';}catch(e){}apply(l);btn.addEventListener('click',()=>{const light=!body.classList.contains('light-mode');apply(light);try{localStorage.setItem('theme',light?'light':'dark');}catch(e){}});})();
 
-// The Manufacturing Teacher page: the Final quiz tab (mfg-final-teacher.js) and the Module grade tab (mfg-modgrade.js).
+// The Manufacturing Teacher page: the Summary Module tab (mfg-final-teacher.js) and the Module grade tab (mfg-modgrade.js).
 var db, me = '', started = false, ft = null, mg = null;
 var classes = [], roster = {}, cur = '';
 var $ = function (id) { return document.getElementById(id); };

@@ -1,4 +1,4 @@
-// Manufacturing Final Quiz, the student side: the "🏁 Final Quiz" card on the Manufacturing Lab hub (window.SailFinal.hubCard, called
+// Manufacturing Summary Module, the student side: the "🏁 Summary Module" card on the Manufacturing Lab hub (window.SailFinal.hubCard, called
 // by sailcar-core.js) and the quiz itself on mfg-final.html (window.SailFinal.startPage).
 //
 // 20 questions on one page, in 3 parts (multiple choice, scenarios, true or false). ONE try: the teacher opens the quiz
@@ -20,7 +20,7 @@
   if (window.SailFinal) return;
 
   // The questions, word for word as the teacher approved them (the right answers are NOT here: see mfg-final-key.js).
-  var QUIZ = { ver: 1, title: 'Manufacturing Final Quiz', questions: [
+  var QUIZ = { ver: 1, title: 'Manufacturing Summary Module', questions: [
     {"n": 1, "type": "mc", "module": 1, "q": "Your friend is using the drill press. Where should you stand?", "options": ["Right behind them", "4 feet away", "Close enough to hold the wood", "Next to the switch"]},
     {"n": 2, "type": "mc", "module": 1, "q": "Which one is SAFE in the shop?", "options": ["Turning on a machine for a friend", "Leaving scraps on the floor", "Carrying a saw with the blade down", "Loose hoodie strings at the sander"]},
     {"n": 3, "type": "mc", "module": 2, "q": "Which one is a raw material?", "options": ["Lumber", "Steel", "A tree", "A basketball game"]},
@@ -108,7 +108,7 @@
       });
     }).catch(function (err) {
       var denied = err && err.code === 'permission-denied';
-      try { console.warn('Final quiz: ' + (denied ? 'not ready yet (the new rules are not published).' : 'could not load (' + ((err && err.code) || err) + ').')); } catch (e) {}
+      try { console.warn('Summary Module: ' + (denied ? 'not ready yet (the new rules are not published).' : 'could not load (' + ((err && err.code) || err) + ').')); } catch (e) {}
       return { state: denied ? 'notready' : 'error' };
     });
   }
@@ -117,7 +117,7 @@
   function claimBucks(st) {
     var r = st && st.result, n = r && r.firstScore;
     if (!(n >= 1 && n <= TOTAL) || !window.TechBucks || typeof window.TechBucks.award !== 'function') return;
-    try { window.TechBucks.award('mfgfinal', 'Manufacturing Final Quiz: ' + n + ' of ' + TOTAL, { amount: n, classId: r.classId }); } catch (e) {}
+    try { window.TechBucks.award('mfgfinal', 'Manufacturing Summary Module: ' + n + ' of ' + TOTAL, { amount: n, classId: r.classId }); } catch (e) {}
   }
 
   // ── the card on the Manufacturing Lab hub ──
@@ -138,12 +138,12 @@
     var st = teacher ? { state: 'teacher' } : hub.st || { state: 'loading' }, r = st.result;
     var lockLook = { loading: 1, notready: 1, noclass: 1, closed: 1 }, cannotTap = { loading: 1, notready: 1 };
     var status = {
-      teacher: 'Preview the quiz',
+      teacher: 'Preview the Summary Module',
       loading: 'Checking…',
       notready: 'Not ready yet',
       error: 'Could not check. Tap to try again.',
       noclass: hub.checked ? 'Not yet. Join a class first. Tap to check again.' : 'Join a class first. Tap to check.',
-      closed: hub.checked ? 'Not open yet. Tap to check again.' : 'Your teacher will open the final quiz. Tap to check.',
+      closed: hub.checked ? 'Not open yet. Tap to check again.' : 'Your teacher will open the Summary Module. Tap to check.',
       open: 'Open now! Tap to start',
       taken: r ? 'Your score: ' + r.score + ' of ' + TOTAL : '',
       retakeWait: r ? 'Your score: ' + r.score + ' of ' + TOTAL : '',
@@ -153,11 +153,11 @@
     card.className = 'sl-card sl-final-card' + (lockLook[st.state] ? ' locked' : '') + (st.state === 'taken' || st.state === 'retakeWait' ? ' passed' : '');
     card.disabled = !!cannotTap[st.state];
     card.setAttribute('data-state', st.state);
-    card.setAttribute('aria-label', 'Final Quiz: ' + status);
+    card.setAttribute('aria-label', 'Summary Module: ' + status);
     card.textContent = '';
-    card.appendChild(el('div', { class: 'sl-card-num', text: 'FINAL QUIZ' }));
+    card.appendChild(el('div', { class: 'sl-card-num', text: 'SUMMARY MODULE' }));
     card.appendChild(el('div', { class: 'sl-card-icon', text: st.state === 'closed' ? '🔒' : '🏁' }));
-    card.appendChild(el('div', { class: 'sl-card-title', text: 'Final Quiz' }));
+    card.appendChild(el('div', { class: 'sl-card-title', text: 'Summary Module' }));
     card.appendChild(el('div', { class: 'sl-card-blurb', text: '20 questions about all 6 modules.' }));
     card.appendChild(el('div', { class: 'sl-card-status sl-final-status', text: status }));
     if (teacher) card.appendChild(el('div', { class: 'sl-card-teacher', text: 'Open or close it on the Manufacturing Teacher page' }));
@@ -228,7 +228,7 @@
     var page = { root: root, user: user, teacher: !!(role && role.isTeacher) };
     if (page.teacher) { renderPreview(page); return; }
     root.textContent = '';
-    root.appendChild(el('div', { class: 'fq-state', role: 'status', text: 'Loading the final quiz…' }));
+    root.appendChild(el('div', { class: 'fq-state', role: 'status', text: 'Loading the Summary Module…' }));
     loadStatus(user).then(function (st) { show(page, st); });
   }
   function reload(page) {
@@ -250,10 +250,10 @@
     var root = page.root;
     page.st = st;
     root.textContent = '';
-    if (st.state === 'notready') root.appendChild(stateBox(page, 'bad', 'The final quiz is not ready yet.', 'Ask your teacher. Nothing is lost.'));
-    else if (st.state === 'error') root.appendChild(stateBox(page, 'bad', 'We could not load the quiz.', 'Check the Wi-Fi. Then try again.', true));
-    else if (st.state === 'noclass') root.appendChild(stateBox(page, '', '🔒 Join a class first.', 'Your teacher will open the final quiz for your class.', true));
-    else if (st.state === 'closed') root.appendChild(stateBox(page, '', '🔒 Your teacher will open the final quiz.', 'When your teacher says so, press Try again.', true));
+    if (st.state === 'notready') root.appendChild(stateBox(page, 'bad', 'The Summary Module is not ready yet.', 'Ask your teacher. Nothing is lost.'));
+    else if (st.state === 'error') root.appendChild(stateBox(page, 'bad', 'We could not load the Summary Module.', 'Check the Wi-Fi. Then try again.', true));
+    else if (st.state === 'noclass') root.appendChild(stateBox(page, '', '🔒 Join a class first.', 'Your teacher will open the Summary Module for your class.', true));
+    else if (st.state === 'closed') root.appendChild(stateBox(page, '', '🔒 Your teacher will open the Summary Module.', 'When your teacher says so, press Try again.', true));
     else if (st.state === 'open') renderForm(page, 1);
     else if (st.state === 'retake') {
       var tryNo = (st.result.tries || 1) + 1, d = readDraft(page.user.uid, tryNo);
@@ -355,11 +355,11 @@
         window.scrollTo(0, 0);
       }, function (err) {
         page.sending = false; submit.textContent = 'Submit';
-        try { console.warn('Final quiz: not sent (' + (err && err.code === 'permission-denied' ? 'refused' : ((err && err.code) || err)) + ')'); } catch (e) {}
+        try { console.warn('Summary Module: not sent (' + (err && err.code === 'permission-denied' ? 'refused' : ((err && err.code) || err)) + ')'); } catch (e) {}
         // what happened? (closed meanwhile, already taken in another tab, or the Wi-Fi)
         loadStatus(page.user).then(function (now) {
           if (now.state === 'taken' || now.state === 'retakeWait' || (now.state === 'retake' && tryNo === 1)) { clearDraft(uid); show(page, now); return; }
-          if (now.state === 'closed' || now.state === 'noclass' || (tryNo > 1 && now.state !== 'retake')) msg.textContent = 'Your teacher closed the quiz. Your answers are saved on this device. Ask your teacher.';
+          if (now.state === 'closed' || now.state === 'noclass' || (tryNo > 1 && now.state !== 'retake')) msg.textContent = 'Your teacher closed the Summary Module. Your answers are saved on this device. Ask your teacher.';
           else msg.textContent = 'We could not send it. Check the Wi-Fi. Then press Submit again.';
           update();
         });
@@ -424,7 +424,7 @@
         el('p', { class: 'fq-state-title', text: waiting ? 'You will see the right answers after your other try.' : 'You will see the right answers after your teacher closes the quiz.' })]);
       var row = el('div', { class: 'fq-row' });
       if (!page.teacher) row.appendChild(el('button', { type: 'button', class: 'fq-btn', id: 'fq-check', text: '↻ Check again', onclick: function () { reload(page); } }));
-      if (page.teacher) box.appendChild(el('p', { text: 'Could not load the answers. Open the 📝 Final quiz tab on the Manufacturing Teacher page once, then try again.' }));
+      if (page.teacher) box.appendChild(el('p', { text: 'Could not load the answers. Open the 📝 Summary Module tab on the Manufacturing Teacher page once, then try again.' }));
       box.appendChild(row);
       rest.appendChild(box);
       return;
@@ -458,9 +458,9 @@
     } });
     root.appendChild(el('div', { class: 'fq-state good' }, [
       el('p', { class: 'fq-state-title', text: 'Teacher preview' }),
-      el('p', { text: 'This is what students see. Teachers cannot submit. Open or close the quiz, see the scores and give another try on the Manufacturing Teacher page.' }),
+      el('p', { text: 'This is what students see. Teachers cannot submit. Open or close the Summary Module, see the scores and give another try on the Manufacturing Teacher page.' }),
       el('div', { class: 'fq-row' }, [
-        el('a', { class: 'fq-btn fq-go', href: 'mfg-teacher.html#final', text: '📝 Final quiz tab →' }), show])]));
+        el('a', { class: 'fq-btn fq-go', href: 'mfg-teacher.html#final', text: '📝 Summary Module tab →' }), show])]));
     PARTS.forEach(function (part) {
       var sec = el('section', { class: 'fq-part' });
       sec.appendChild(el('h2', { class: 'fq-part-title', text: part.title }));

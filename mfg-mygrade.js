@@ -1,7 +1,7 @@
 // The "🎯 My grade" box on the Manufacturing Lab page (students only). A copy of sailcar-mygrade.js that also counts the
-// Manufacturing Final Quiz, worked out the same way as the teacher's 🎯 Module grade tab (mfg-modgrade.js, which must
+// Manufacturing Summary Module, worked out the same way as the teacher's 🎯 Module grade tab (mfg-modgrade.js, which must
 // load first). It reads only: the student's own enrollments, their class's rule (mfg_modgrade/{classId}), a grade the
-// teacher typed for them (mfg_mygrade/{classId}_{uid}) and their own final quiz (mfg_final/{uid}).
+// teacher typed for them (mfg_mygrade/{classId}_{uid}) and their own Summary Module (mfg_final/{uid}).
 //   SailMyGrade.box(get, override) -> an element (or null), drawn again by itself when the data arrives.
 (function () {
   var MG = window.SailModGrade, info = null, loading = false, last = null, lastArgs = null;
@@ -51,13 +51,13 @@
     var share = Math.round((100 - s.final) * 10 / s.modules.length) / 10, part = Math.round(share * s.partial / 10) / 10;
     if (info.own != null) { box.appendChild(el('div', 'sl-mg-sub', 'Your teacher set this grade.')); return; }
     box.appendChild(el('div', 'sl-mg-sub', 'Modules ' + (nums.length > 2 && nums[nums.length - 1] - nums[0] === nums.length - 1 ? nums[0] + ' to ' + nums[nums.length - 1] : listText(nums)) + ' count. 5/5 = ' + share + ' points each. 4/5 = ' + part + '.' +
-      (s.final ? ' Final quiz = ' + s.final + ' points.' : '')));
+      (s.final ? ' Summary Module = ' + s.final + ' points.' : '')));
     var need = s.modules.filter(function (id) { return g.cells[id] !== 'perfect' && g.cells[id] !== 'marked'; });
     var tips = [];
     if (need.length) tips.push('get 5/5 on ' + (need.length === 1 ? 'Module ' : 'Modules ') + listText(need.map(function (id) { return MG.IDS.indexOf(id) + 1; })));
-    if (s.final && g.final == null) tips.push('take the Final Quiz when your teacher opens it');
+    if (s.final && g.final == null) tips.push('take the Summary Module when your teacher opens it');
     box.appendChild(el('div', 'sl-mg-tip', tips.length ? 'To raise it: ' + tips.join(', and ') + '.'
-      : s.final ? 'You got 5/5 on every module and took the Final Quiz (' + info.fin.score + '/20). Great job! 🎉' : 'You got 5/5 on every module. Great job! 🎉'));
+      : s.final ? 'You got 5/5 on every module and took the Summary Module (' + info.fin.score + '/20). Great job! 🎉' : 'You got 5/5 on every module. Great job! 🎉'));
   }
   function listText(a) { return a.length < 2 ? String(a[0]) : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
   function redraw() { if (last && lastArgs && document.body.contains(last)) fill(last, lastArgs[0], lastArgs[1]); }
