@@ -1,8 +1,8 @@
 // The "🎯 Module grade" tab of the Manufacturing Teacher page (mfg-teacher.html): a grade out of 100 from the
-// Manufacturing Lab module quizzes and the Manufacturing Final Quiz. (A copy of sailcar-modgrade.js with these names.)
+// Manufacturing Lab module quizzes and the Manufacturing Summary Module. (A copy of sailcar-modgrade.js with these names.)
 //
 // THE RULE (the teacher sets it for each class; saved in mfg_modgrade/{classId}):
-//   final: the percent of the grade the final quiz is worth (default 25; 0 = the final quiz does not count). The final
+//   final: the percent of the grade the Summary Module is worth (default 25; 0 = the Summary Module does not count). The final
 //   quiz earns final × score ÷ 20 (its latest try, so a retake the teacher allowed counts). Not taken = 0.
 //   modules: the modules that count (default all 6). They share the rest of the 100 equally (6 modules, final 25 =
 //   12.5 each). A module quiz with 5/5 (the best try counts) earns its whole share. A 4/5 earns `partial` percent of it
@@ -56,7 +56,7 @@
     return 'low';
   }
   function worth(st, partial) { return st === 'perfect' || st === 'marked' ? 1 : st === 'four' ? partial / 100 : 0; }
-  // the final quiz's part of 100: null (not taken) or 0..1
+  // the Summary Module's part of 100: null (not taken) or 0..1
   function finalPart(fin) {
     if (!fin || typeof fin.score !== 'number') return null;
     var t = Number(fin.total) || 20;
@@ -127,7 +127,7 @@
       var list = rosterOf(id) || [];
       var fins = db.collection('mfg_final').where('classId', '==', id).get().then(function (snap) {
         snap.docs.forEach(function (d) { FQ[d.id] = d.data(); });
-      }, function (err) { console.warn('Final quiz scores not loaded (' + ((err && err.code) || err) + ')'); });
+      }, function (err) { console.warn('Summary Module scores not loaded (' + ((err && err.code) || err) + ')'); });
       Promise.all(list.map(function (s) {
         return db.collection('mfg_progress').doc(s.uid).get().then(function (d) { P[s.uid] = d.exists ? d.data() : null; },
           function () { if (!(s.uid in P)) P[s.uid] = null; });
@@ -215,16 +215,16 @@
       });
       set.appendChild(picks);
       var fr = el('div', 'mg-row');
-      fr.appendChild(el('span', null, 'The final quiz is worth '));
+      fr.appendChild(el('span', null, 'The Summary Module is worth '));
       var fin = el('input', 'mg-num'); fin.type = 'number'; fin.min = '0'; fin.max = '90'; fin.step = '5'; fin.value = String(s.final); fin.setAttribute('data-k', 'final');
-      fin.setAttribute('aria-label', 'Percent of the grade the final quiz is worth');
+      fin.setAttribute('aria-label', 'Percent of the grade the Summary Module is worth');
       fin.addEventListener('change', function () {
         var v = Number(fin.value);
         if (fin.value === '' || !isFinite(v) || v < 0 || v > 90) { fin.setAttribute('aria-invalid', 'true'); tell('bad', 'Type a number from 0 to 90.'); return; }
         s.final = Math.round(v); changed(); draw();
       });
       fr.appendChild(fin);
-      fr.appendChild(el('span', null, s.final ? ' points of the 100 (0 = it does not count).' : ' points: the final quiz does not count.'));
+      fr.appendChild(el('span', null, s.final ? ' points of the 100 (0 = it does not count).' : ' points: the Summary Module does not count.'));
       set.appendChild(fr);
       var pr = el('div', 'mg-row');
       pr.appendChild(el('span', null, 'A 4 out of 5 earns '));
@@ -238,7 +238,7 @@
       pr.appendChild(pin);
       pr.appendChild(el('span', null, '% of a module\'s points (' + shareText(sh * s.partial / 100) + ' of ' + shareText(sh) + ').'));
       set.appendChild(pr);
-      set.appendChild(el('p', 'muted mg-rule', (s.final ? 'Final quiz: ' + s.final + ' × score ÷ 20 (not taken = 0). ' : '') +
+      set.appendChild(el('p', 'muted mg-rule', (s.final ? 'Summary Module: ' + s.final + ' × score ÷ 20 (not taken = 0). ' : '') +
         'Each module is worth ' + shareText(sh) + ' points (' + (100 - s.final) + ' ÷ ' + s.modules.length + '). 5/5 on the best try = all ' + shareText(sh) +
         '. 4/5 = ' + shareText(sh * s.partial / 100) + '. Under 4/5 or not done = 0. A module you marked complete counts as 5/5.'));
       var nt = el('div', 'mg-note' + (note.kind ? ' ' + note.kind : ''), note.text); nt.id = 'mg-note'; nt.setAttribute('role', 'status'); nt.setAttribute('aria-live', 'polite');
@@ -246,7 +246,7 @@
       box.appendChild(set);
       // print shows the rule in one line
       box.appendChild(el('p', 'mg-printrule', 'Modules ' + s.modules.map(function (id) { return IDS.indexOf(id) + 1; }).join(', ') + ': 5/5 = ' + shareText(sh) + ' points each, 4/5 = ' + shareText(sh * s.partial / 100) + '.' +
-        (s.final ? ' Final quiz: ' + s.final + ' points.' : '')));
+        (s.final ? ' Summary Module: ' + s.final + ' points.' : '')));
 
       // ── changes since the grades were entered in the gradebook ──
       var all = rows(), ch = all.filter(function (r) { return r.changed; }), e = E[cur];
@@ -295,7 +295,7 @@
       var t = el('table', 'mg-table'), th = el('thead'), hr = el('tr');
       hr.appendChild(el('th', null, 'Student'));
       s.modules.forEach(function (id) { var m = MODULES[IDS.indexOf(id)], c = el('th', 'mg-mod', 'M' + m.n); c.title = m.title; c.setAttribute('aria-label', 'Module ' + m.n + ': ' + m.title); hr.appendChild(c); });
-      if (s.final) { var fh = el('th', 'mg-mod', 'Final'); fh.title = 'Final quiz (out of 20)'; hr.appendChild(fh); }
+      if (s.final) { var fh = el('th', 'mg-mod', 'Summary'); fh.title = 'Summary Module (out of 20)'; hr.appendChild(fh); }
       hr.appendChild(el('th', null, 'Grade')); var yh = el('th', 'no-print', 'Change grade'); hr.appendChild(yh);
       th.appendChild(hr); t.appendChild(th);
       var tbody = el('tbody');
@@ -308,7 +308,7 @@
         });
         if (s.final) {
           var fq = FQ[r.uid], ftd = el('td', 'mg-cell ' + (r.fin == null ? 'mg-c0' : r.fin >= 0.8 ? 'mg-c5' : 'mg-c4'), r.fin == null ? '–' : fq.score + '/' + (Number(fq.total) || 20));
-          ftd.title = r.fin == null ? 'Final quiz: not taken' : 'Final quiz: ' + Math.round(s.final * r.fin * 10) / 10 + ' of ' + s.final + ' points'; ftd.setAttribute('data-label', 'Final'); tr.appendChild(ftd);
+          ftd.title = r.fin == null ? 'Summary Module: not taken' : 'Summary Module: ' + Math.round(s.final * r.fin * 10) / 10 + ' of ' + s.final + ' points'; ftd.setAttribute('data-label', 'Summary'); tr.appendChild(ftd);
         }
         var gt = el('td', 'mg-grade' + (r.own != null ? ' mg-own' : ''), String(r.grade)); gt.setAttribute('data-label', 'Grade');
         if (r.own != null) { gt.appendChild(el('span', 'mg-was', ' (you changed it; worked out: ' + r.auto + ')')); }
@@ -334,7 +334,7 @@
         tbody.appendChild(tr);
       });
       t.appendChild(tbody); box.appendChild(t);
-      box.appendChild(el('p', 'foot', 'Grades are worked out from each student\'s best try on each module quiz and their final quiz score. Type in “Change grade” to set a grade yourself; leave it empty to go back. Each student sees only their own grade, in the “My grade” box on the Manufacturing Lab page.'));
+      box.appendChild(el('p', 'foot', 'Grades are worked out from each student\'s best try on each module quiz and their Summary Module score. Type in “Change grade” to set a grade yourself; leave it empty to go back. Each student sees only their own grade, in the “My grade” box on the Manufacturing Lab page.'));
       if (actK) { var f = box.querySelector('[data-k="' + actK + '"]'); if (f) f.focus(); }
     }
     return { setClass: setClass, draw: draw, reload: function () { if (cur) { progLoaded[cur] = false; loadProgress(cur); draw(); } } };
