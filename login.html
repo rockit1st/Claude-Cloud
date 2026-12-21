@@ -254,15 +254,19 @@
       "auth/expired-action-code": "This link is too old. Send yourself a new one.",
       "auth/too-many-requests": "Too many tries. Wait a few minutes, then try again.",
       "auth/network-request-failed": "No internet connection. Check the Wi-Fi, then try again.",
-      "auth/unauthorized-continue-uri": "Email sign-in is not set up for this web address. Show this message to your teacher."
+      "auth/unauthorized-continue-uri": "Email sign-in is not set up for this web address. Show this message to your teacher.",
+      "auth/missing-email": "Type your school email to finish signing in."
     }[code] || "Email sign-in did not work. Please try again.";
-    showError(why + " (Code: " + code.replace("auth/", "") + ")");
+    var where = ""; try { where = String(location.hostname || "").slice(0, 80); } catch (e2) {}
+    showError(why + " (Code: " + code.replace("auth/", "") + (where ? ", on " + where : "") + ")");
   }
   function sendLink() {
     var email = String(document.getElementById("alt-email").value || "").trim().toLowerCase();
     if (!/^[^@\s]+@hhh\.k12\.ny\.us$/.test(email)) { showError("Type your school email (it ends with @hhh.k12.ny.us)."); return; }
     var btn = document.getElementById("alt-send"); btn.disabled = true;
-    var settings = { url: location.origin + location.pathname, handleCodeInApp: true };
+    // always send the link back to the real site: on some Chromebooks this page shows under another web address (the Google
+    // window then says "unauthorized domain"), and Firebase only accepts a link back to an approved address
+    var settings = { url: "https://technoteacher.org/login.html", handleCodeInApp: true };
     firebase.auth().sendSignInLinkToEmail(email, settings).then(function () {
       try { localStorage.setItem(LINK_KEY, email); } catch (e) {}
       showError("Check your school Gmail for a sign-in email. Open its link on this Chromebook to sign in. (Not there? Look in Spam.)", true);
