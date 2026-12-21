@@ -47,6 +47,13 @@
     .sl-card.closed > :not(.sl-card-sign) { opacity: 0.4; }
     .sl-card-sign { position: absolute; left: -12%; right: -12%; top: 50%; transform: translateY(-50%) rotate(-8deg); padding: 6px 0; background: repeating-linear-gradient(45deg, #f5c400 0 14px, #1a1a1a 14px 28px); box-shadow: 0 4px 14px rgba(0,0,0,0.5); text-align: center; pointer-events: none; }
     .sl-card-sign span { display: inline-block; padding: 6px 14px; background: #f5c400; color: #1a1a1a; font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 0.95rem; letter-spacing: 1px; border-radius: 4px; }
+    .sl-mg { margin: -6px 0 18px; padding: 12px 16px; border-radius: 14px; border: 1px solid rgba(180,79,255,0.45); background: rgba(180,79,255,0.10); }
+    .sl-mg-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .sl-mg-label { font-weight: 800; font-size: 1.05rem; }
+    .sl-mg-num { font-weight: 900; font-size: 2rem; color: #c77dff; }
+    body.light-mode .sl-mg-num { color: #6a1fc0; }
+    .sl-mg-sub { opacity: 0.8; font-size: 0.9rem; margin-top: 2px; }
+    .sl-mg-tip { font-weight: 700; margin-top: 6px; }
     .sl-card.locked.sl-final-card { opacity: 0.8; }   /* the 🏁 Final Quiz card (sailcar-final.js): its "your teacher will open it" line stays easy to read */
     .sl-card.locked.sl-final-card:not(:disabled) { cursor: pointer; }   /* closed: a tap checks again */
     .sl-final-card .sl-card-status { font-size: 0.9rem; line-height: 1.35; }
@@ -455,7 +462,7 @@
   window.MFG_LOCKED = false;
   window.LAB_CONFIG = {
     name: 'Manufacturing Lab', collection: 'mfg_progress', store: 'mfg', bucks: 'mfg_quiz_', perfect: 'mfg_perfect_', stats: 'mfg', classKey: 'mfgClass',
-    teacherPage: '', teacherPageName: '', teacherPageText: '', groupsLink: false, answerKey: '', statsPage: '',
+    teacherPage: 'mfg-teacher.html', teacherPageName: 'Manufacturing Teacher page', teacherPageText: '🏀 Manufacturing Teacher page: final quiz and module grades (only you see the grades)', groupsLink: false, answerKey: '', statsPage: '',
     allDone: 'all done! Great work. 🏀',
     allDoneQuiz: 'Great work, manufacturer!'
   };
@@ -468,6 +475,9 @@
 <script src="mfg-m4.js"></script>
 <script src="mfg-m5.js"></script>
 <script src="mfg-m6.js"></script>
+<script src="mfg-final.js"></script>
+<script src="mfg-modgrade.js"></script>
+<script src="mfg-mygrade.js"></script>
 <script>
   firebase.auth().onAuthStateChanged(function (user) {
     if (!user || (user.email || '').split('@')[1] !== ALLOWED_DOMAIN || window.__mfStarted) return;
