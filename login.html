@@ -125,6 +125,13 @@
       color: #ff2d78; font-size: 0.85rem; line-height: 1.5;
     }
     .error-msg.visible { display: block; }
+    .error-msg.ok { color: #39d98a; border-color: rgba(57,217,138,0.5); background: rgba(57,217,138,0.1); }
+    /* backup: a sign-in link by email (for a device where the Google window does not work) */
+    .alt { margin-top: 22px; border-top: 1px solid rgba(255,255,255,0.12); padding-top: 16px; text-align: left; }
+    .alt summary { cursor: pointer; color: #c8b8ea; font-size: 0.9rem; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+    .alt p { color: #b0a0d0; font-size: 0.85rem; line-height: 1.5; margin: 6px 0 10px; }
+    .alt input { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.08); color: #f0e6ff; font-size: 1rem; box-sizing: border-box; }
+    .alt button { margin-top: 10px; width: 100%; min-height: 44px; border-radius: 8px; border: 1px solid #b44fff; background: rgba(180,79,255,0.18); color: #f0e6ff; font-weight: 700; font-size: 0.95rem; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -152,6 +159,13 @@
   </button>
 
   <div class="domain-note">Only @hhh.k12.ny.us accounts are permitted</div>
+
+  <details class="alt" id="alt">
+    <summary>Can't sign in with Google? Get a link by email</summary>
+    <p>Type your school email. We send a sign-in link to your school Gmail. Open it on this Chromebook and you are in.</p>
+    <input type="email" id="alt-email" placeholder="you@hhh.k12.ny.us" autocomplete="email" aria-label="Your school email" />
+    <button type="button" id="alt-send" onclick="sendLink()">Email me a sign-in link</button>
+  </details>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
@@ -216,11 +230,53 @@
     });
   }
 
-  function showError(msg) {
+  function showError(msg, ok) {
     const el = document.getElementById("error-msg");
     el.textContent = msg;
     el.classList.add("visible");
+    el.classList.toggle("ok", !!ok);
   }
+
+  // ── backup: a sign-in link by email (no Google window, so the "unauthorized domain" step is skipped) ──
+  // The link opens this page again; the email is kept on this computer so the student does not have to type it twice.
+  // Needs "Email/Password" with "Email link" turned on in Firebase (Authentication > Sign-in method).
+  var LINK_KEY = "tt-email-for-link";
+  function linkErr(err) {
+    var code = (err && err.code) || "unknown";
+    var why = {
+      "auth/operation-not-allowed": "Email sign-in is not turned on yet. Show this message to your teacher.",
+      "auth/invalid-email": "That email does not look right. Check it and try again.",
+      "auth/invalid-action-code": "This link is old or was used already. Send yourself a new one.",
+      "auth/expired-action-code": "This link is too old. Send yourself a new one.",
+      "auth/too-many-requests": "Too many tries. Wait a few minutes, then try again.",
+      "auth/network-request-failed": "No internet connection. Check the Wi-Fi, then try again.",
+      "auth/unauthorized-continue-uri": "Email sign-in is not set up for this web address. Show this message to your teacher."
+    }[code] || "Email sign-in did not work. Please try again.";
+    showError(why + " (Code: " + code.replace("auth/", "") + ")");
+  }
+  function sendLink() {
+    var email = String(document.getElementById("alt-email").value || "").trim().toLowerCase();
+    if (!/^[^@\s]+@hhh\.k12\.ny\.us$/.test(email)) { showError("Type your school email (it ends with @hhh.k12.ny.us)."); return; }
+    var btn = document.getElementById("alt-send"); btn.disabled = true;
+    var settings = { url: location.origin + location.pathname, handleCodeInApp: true };
+    firebase.auth().sendSignInLinkToEmail(email, settings).then(function () {
+      try { localStorage.setItem(LINK_KEY, email); } catch (e) {}
+      showError("Check your school Gmail for a sign-in email. Open its link on this Chromebook to sign in. (Not there? Look in Spam.)", true);
+    }, linkErr).then(function () { btn.disabled = false; });
+  }
+  // came back from the email link: finish signing in
+  try {
+    if (firebase.auth().isSignInWithEmailLink(location.href)) {
+      var saved = null; try { saved = localStorage.getItem(LINK_KEY); } catch (e) {}
+      var email = saved || window.prompt("Type your school email to finish signing in:");
+      if (email) {
+        firebase.auth().signInWithEmailLink(String(email).trim().toLowerCase(), location.href).then(function () {
+          try { localStorage.removeItem(LINK_KEY); } catch (e) {}
+          history.replaceState(null, "", location.pathname);    // onAuthStateChanged above sends the student in
+        }, linkErr);
+      }
+    }
+  } catch (e) { /* never block the Google button */ }
 </script>
 </body>
 </html>
