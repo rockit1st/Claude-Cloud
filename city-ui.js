@@ -332,7 +332,7 @@
     hudSeen = {}; fit(); updateHud(true);
     resetInput(); acc = 0; last = 0;
     startLoop(); focusGame();
-    flash('The Star Vault. Find 3 stars to make the Star Sword. Use your tools to reach them!', 5000);
+    flash('The Star Vault. Find 3 stars to make the Star Sword. Tip: press JUMP again in the air to use your Jump Jets!', 6000);
   }
   var msgTimer = 0;
   function flash(text, ms) {

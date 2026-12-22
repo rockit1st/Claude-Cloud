@@ -10,7 +10,7 @@
 // The map: 39 squares wide, 12 tall, the floor is row 11. The Star Vault (x 0-20): star 1 in a box of cracked rock (Drill),
 // star 2 at the end of a broken bridge over spikes (Welder), star 3 behind ice on a high ledge (Jump Jets, Heat Beam).
 // The gate (x 21, 'D') opens when you hold all 3. The Keeper's Hall (x 22-37, one screen): a walkway over its head (row 6), a ledge each
-// side (row 9). It sleeps until you pass wakeX. Its weak spots are [dx, dy] in pixels from its top-left (it is 112 x 150):
+// side (row 8) with a low step under it (row 10). No climb is more than 2 squares (a Jump Jets double jump reaches about 3.5). It sleeps until you pass wakeX. Its weak spots are [dx, dy] in pixels from its top-left (it is 112 x 150):
 // knees (dy 120) from the floor, top (dy 0-6) from the walkway, arms (dy 60) from a ledge or a jump.
 (function (root) {
   'use strict';
@@ -25,9 +25,9 @@
       '#....................#................#',
       '#......--............#....---------...#',
       '#....................#................#',
-      '#....###...........Y.D................#',
-      '#....K.K.===========.D---..........---#',
-      '#PC..KYK..^^^^^^^^^^.DC...............#',
+      '#....###...........Y.D---..........---#',
+      '#..--K.K.===========.D................#',
+      '#PC..KYK..^^^^^^^^^^.DC--..........--.#',
       '#######################################'
     ],
     rooms: [
