@@ -37,12 +37,12 @@
     boss: {
       x: 30, minX: 25, maxX: 35, floor: 11, wakeX: 23,
       rounds: [
-        { tool: 'drill', spots: [[8, 120], [104, 120], [56, 6]], speed: 45, every: 4.5, shock: 190, q: 'keeper-separating' },
-        { tool: 'welder', spots: [[24, 4], [88, 4]], speed: 55, every: 4.0, shock: 210, q: 'keeper-combining' },
-        { tool: 'heat', spots: [[-2, 60], [114, 60], [56, 4]], speed: 65, every: 3.5, shock: 230, q: 'keeper-conditioning' },
-        { tool: 'shaper', spots: [[56, 2]], speed: 75, every: 3.0, shock: 250, q: 'keeper-forming' }
+        { tool: 'drill', spots: [[8, 120], [104, 120], [56, 6]], speed: 45, every: 4.5, shock: 190, laser: 5.5, q: 'keeper-separating' },
+        { tool: 'welder', spots: [[24, 4], [88, 4]], speed: 55, every: 4.0, shock: 210, laser: 4.8, q: 'keeper-combining' },
+        { tool: 'heat', spots: [[-2, 60], [114, 60], [56, 4]], speed: 65, every: 3.5, shock: 230, laser: 4.2, q: 'keeper-conditioning' },
+        { tool: 'shaper', spots: [[56, 2]], speed: 75, every: 3.0, shock: 250, laser: 3.6, q: 'keeper-forming' }
       ],
-      core: { speed: 40, every: 3.2, shock: 220 }
+      core: { speed: 40, every: 3.2, shock: 220, laser: 3.0 }
     }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

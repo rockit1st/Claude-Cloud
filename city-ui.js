@@ -403,9 +403,11 @@
       else if (e.type === 'tool-use') { SFX.use(); renderer.shake(0.25); renderer.burst(e.x, e.y, e.tool === 'heat' ? 'oxygen' : e.tool === 'welder' ? 'spark' : 'dust', 16); writeSave(); say(TOOL_BY[e.tool].name + ': a new way is open!'); }
       else if (e.type === 'star') { SFX.tool(); renderer.burst(e.x, e.y, 'spark', 14); flash('Star ' + e.n + ' of ' + e.of + '!', 2000); }
       else if (e.type === 'sword') { SFX.win(); renderer.flash(0.5); renderer.burst(p.x + p.w / 2, p.y, 'spark', 24); flash('The 3 stars became the STAR SWORD! The gate is open. Press ACT to swing it.', 5000); }
-      else if (e.type === 'keeper-wake') { SFX.stomp(); renderer.shake(0.5); flash('The Keeper wakes up! Its armor glows where it is weak. Use the right tool there.', 5000); }
+      else if (e.type === 'keeper-wake') { SFX.stomp(); renderer.shake(0.5); flash('The Keeper wakes up! Its armor glows where it is weak. Use the right tool there. No recharging in this fight!', 5500); }
       else if (e.type === 'keeper-round') { if (!e.again) { var kt = TOOL_BY[e.tool]; flash('Round ' + e.n + ': use the ' + kt.name + ' on the glowing spots!' + (kt.process ? ' (' + kt.process + ')' : ''), 4500); } else say('Round ' + e.n + ' starts again.'); }
       else if (e.type === 'keeper-windup') say('It lifts its legs. Get ready to jump!');
+      else if (e.type === 'keeper-aim') { SFX.nope(); if (e.first) flash('Its eyes glow red! A laser is coming. Get out of the red line!', 3500); }
+      else if (e.type === 'keeper-laser') { SFX.jets(); renderer.shake(0.15); }
       else if (e.type === 'keeper-stomp') { SFX.stomp(); renderer.shake(0.35); renderer.burst(e.x, e.y, 'dust', 14); }
       else if (e.type === 'keeper-smash') { renderer.shake(0.4); if (!e.again) flash('It smashed the walkway! Weld its cables from a ledge or with a big jump.', 4000); }
       else if (e.type === 'keeper-fix') { SFX.use(); renderer.shake(0.2); renderer.burst(e.x, e.y, e.tool === 'heat' ? 'oxygen' : e.tool === 'welder' ? 'spark' : 'rock', 14); say(e.left ? e.left + ' more to go.' : 'Round done!'); }
@@ -641,7 +643,7 @@
       else if (k === i) b.classList.add('bad');
     });
     var r = $('q-result'); r.textContent = '';
-    if (res.right) { r.appendChild(mk('b', null, 'Yes! ')); r.appendChild(document.createTextNode('+' + U.sim.phys.OXY_CORRECT + ' energy. This fact is in your Mission Log.')); }
+    if (res.right) { r.appendChild(mk('b', null, 'Yes! ')); r.appendChild(document.createTextNode(U.bonus ? 'Right! This fact is in your Mission Log.' : '+' + U.sim.phys.OXY_CORRECT + ' energy. This fact is in your Mission Log.')); }
     else { r.appendChild(mk('b', null, 'Not quite. ')); r.appendChild(document.createTextNode('The answer is: ' + q.options[q.answer] + '. ' + q.why + ' It is saved in your Mission Log.')); }
     var nx = $('q-next'); show(nx, true); safe(function () { nx.focus(); });
     renderer.burst(U.sim.p.x + 10, U.sim.p.y, res.right ? 'spark' : 'dust', res.right ? 12 : 4);
