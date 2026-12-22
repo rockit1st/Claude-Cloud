@@ -558,7 +558,7 @@
         if (sim.tools[kt]) { kind = 'keeper'; label = KEEPER_VERB[kt]; c.spot = ks; } else { kind = 'need'; label = 'You need the ' + TOOL_NAME[kt]; }
       }
     }
-    if (!kind && sim.toolItems.length) {             // the Lost City: a tool square next to you (in front, under your feet or over your head)
+    if (!kind && (sim.toolItems.length || sim.boss)) {   // the Lost City (and its bonus level, where you start with every tool): a tool square next to you (in front, under your feet or over your head)
       var fc = p.facing > 0 ? Math.floor((p.x + p.w + 22) / TILE) : Math.floor((p.x - 22) / TILE), r0 = Math.floor(p.y / TILE), r1 = Math.floor((p.y + p.h - 1) / TILE), fr = Math.floor((p.y + p.h + 4) / TILE);
       var spots = [[fc, r0], [fc, r1], [fc, fr], [Math.floor(cx / TILE), fr], [Math.floor(cx / TILE), Math.floor((p.y - 6) / TILE)]];   // in front, under your feet, over your head
       for (i = 0; i < spots.length && !kind; i++) {
