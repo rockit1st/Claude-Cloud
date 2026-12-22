@@ -56,6 +56,9 @@
     // its health (a student's design: the boss has 1000, each sword swing does 10, its attacks do 15). Each round is 200 of it:
     // the round's weak spots take 150, and the sword can chip only 50 more, so the right tool is always needed. The last 200
     // (its open core) is the sword's alone. TAUNT: how long its "hehe ez" bubble shows after it hits you.
+    // its eye lasers: the eyes glow and a thin red line shows where it aims (LASER_AIM s, aimed at where you were), then the
+    // beam fires along that line for LASER_FIRE s. Step out of the line. LASER_HURT like its other attacks.
+    LASER_AIM: 0.9, LASER_FIRE: 0.35, LASER_HURT: 15, LASER_W: 10, LASER_LEN: 640,
     KEEPER_HP: 1000, KEEPER_ROUND_HP: 200, SWORD_HIT: 10, SWORD_CHIP: 50, SWORD_REACH: 40, SWORD_TIME: 0.3, TAUNT: 1.6, PTS_STAR: 300,
     PLAYER_W: 20, PLAYER_H: 28,
     OXY_MAX: 100,
@@ -305,7 +308,7 @@
     if (sim.body !== sim.level.body) { setBody(sim, sim.level.body); ev(sim, 'gravity', { body: sim.body, reset: true }); }   // coming back to a flag always means the level's own gravity
     p.invuln = ph.INVULN; p.buffer = 0; p.coyote = 0;
     if (sim.inRover) { p.x = sim.checkpoint.x + (ph.PLAYER_W - ph.ROVER_W) / 2; p.y = sim.checkpoint.y + ph.PLAYER_H - ph.ROVER_H; }   // the rover comes back with you
-    if (why === 'oxygen') sim.oxygen = ph.OXY_RESPAWN;
+    if (why === 'oxygen') sim.oxygen = keeperAwake(sim) ? ph.OXY_MAX : ph.OXY_RESPAWN;   // the Keeper fight: the round starts over, with full energy
     if (sim.boss && sim.boss.state !== 'down' && sim.boss.state !== 'between' && sim.boss.state !== 'sleep') startKeeperRound(sim, sim.boss, true);   // the Keeper: that round starts again
     sim.respawns++;
     ev(sim, 'respawn', { why: why });
@@ -399,11 +402,40 @@
   // of that row), rounds: [{ tool, spots: [[dx, dy], ...] (pixels from its top-left), speed, every (seconds between stomps),
   // shock (wave speed), smash: [[c, r], ...] (squares it breaks when the round starts), q (a fact id) }] }.
   // state: 'wake' -> 'walk' <-> 'stomp' (wind-up, then the wave, then a rest) / 'flinch' -> 'between' (the question) -> ... -> 'down'.
+  function keeperAwake(sim) { var b = sim.boss; return !!b && b.state !== 'sleep' && b.state !== 'down'; }
+  // the eye lasers (rounds with r.laser = seconds between shots): aim, then fire along the line
+  function keeperEyes(b) { return { x: b.x + 56, y: b.y + 21 }; }
+  function updateLaser(sim, b, r, dt) {
+    var ph = sim.phys, p = sim.p, L = b.laser;
+    if (!r.laser) { L.state = 'idle'; return; }
+    if (b.state !== 'walk' && b.state !== 'stomp' && b.state !== 'flinch') { if (L.state !== 'idle') { L.state = 'idle'; L.wait = r.laser; } return; }
+    L.t += dt;
+    if (L.state === 'idle') {
+      L.wait -= dt;
+      if (L.wait <= 0) {
+        var e = keeperEyes(b), tx = p.x + p.w / 2 - e.x, ty = p.y + p.h / 2 - e.y, d = Math.hypot(tx, ty) || 1;
+        L.state = 'aim'; L.t = 0; L.dx = tx / d; L.dy = ty / d; L.hit = false;
+        ev(sim, 'keeper-aim', { first: !L.seen }); L.seen = true;
+      }
+    } else if (L.state === 'aim') {
+      if (L.t >= ph.LASER_AIM) { L.state = 'fire'; L.t = 0; ev(sim, 'keeper-laser'); }
+    } else if (L.state === 'fire') {
+      if (!L.hit && p.invuln <= 0) {                            // the beam: a line from its eyes; are you on it?
+        var o = keeperEyes(b), cx = p.x + p.w / 2 - o.x, cy = p.y + p.h / 2 - o.y, along = cx * L.dx + cy * L.dy;
+        var off = Math.abs(cx * L.dy - cy * L.dx);
+        if (along > 0 && along < ph.LASER_LEN && off < ph.LASER_W / 2 + Math.min(p.w, p.h) / 2) {
+          L.hit = true; hurt(sim, ph.LASER_HURT, o.x); b.taunt = ph.TAUNT; ev(sim, 'keeper-taunt');
+        }
+      }
+      if (L.t >= ph.LASER_FIRE) { L.state = 'idle'; L.t = 0; L.wait = r.laser; }
+    }
+  }
   var KEEPER_VERB = { drill: 'Drill off the cracked armor', welder: 'Weld the cable', heat: 'Melt the ice', shaper: 'Bend the hatch straight' };
   function makeKeeper(sim, cfg, ph) {
     var b = { cfg: cfg, w: ph.KEEPER_W, h: ph.KEEPER_H, x: cfg.x * TILE, y: cfg.floor * TILE - ph.KEEPER_H, minX: cfg.minX * TILE, maxX: cfg.maxX * TILE - ph.KEEPER_W,
               dir: -1, round: 0, spots: [], shocks: [], state: 'sleep', t: 0, stompT: 0, anim: 0, fixed: 0, total: 0,
-              hp: ph.KEEPER_HP, maxHp: ph.KEEPER_HP, roundHp: ph.KEEPER_HP, chipped: 0, taunt: 0, flash: 0 };
+              hp: ph.KEEPER_HP, maxHp: ph.KEEPER_HP, roundHp: ph.KEEPER_HP, chipped: 0, taunt: 0, flash: 0,
+              laser: { state: 'idle', t: 0, wait: 0, dx: 1, dy: 0, hit: false, seen: false } };
     cfg.rounds.forEach(function (r) { b.total += r.spots.length; });
     startKeeperRound(sim, b, false, true);
     b.state = 'sleep';                                          // it sleeps until you come into its hall (cfg.wakeX)
@@ -414,6 +446,8 @@
     var ph = sim.phys;
     if (again) b.hp = b.roundHp; else b.roundHp = b.hp;        // falling down starts the round over, at the health it started with
     b.chipped = 0; b.shocks = []; b.x = b.cfg.x * TILE; b.dir = -1; b.t = 0;
+    var lr = b.round < b.cfg.rounds.length ? b.cfg.rounds[b.round] : b.cfg.core;
+    b.laser.state = 'idle'; b.laser.wait = (lr && lr.laser) ? lr.laser + 1.5 : 0;   // a short calm start before the first shot
     if (b.round >= b.cfg.rounds.length) {                       // the last part: its core is open, and only the Star Sword hurts it now
       b.spots = []; b.state = 'walk'; b.stompT = b.cfg.core.every;
       if (!quiet) ev(sim, 'keeper-core', { again: !!again });
@@ -504,6 +538,7 @@
       if (w.x + w.w < 0 || w.x > sim.wpx) { b.shocks.splice(i, 1); continue; }
       if (overlap(p, w) && p.invuln <= 0) { hurt(sim, ph.SHOCK_HURT, w.x + w.w / 2); b.taunt = ph.TAUNT; ev(sim, 'keeper-taunt'); }
     }
+    updateLaser(sim, b, r, dt);
     if (b.state !== 'wake' && overlap(p, b)) {                    // touching it hurts and pushes you out to the side you are on
       var left = p.x + p.w / 2 < b.x + b.w / 2;
       moveX(sim, p, left ? (b.x - p.w - 0.5) - p.x : (b.x + b.w + 0.5) - p.x);
@@ -739,7 +774,8 @@
       p.vy = -ph.SPRING_V / Math.sqrt(mass); p.onGround = false; p.coyote = 0; p.jumping = false;
       ev(sim, 'spring');
     } else if (tk === T.FLAG) {
-      if (sim.level.chargePads && sim.oxygen < ph.OXY_MAX) { sim.oxygen = ph.OXY_MAX; sim.lowWarned = false; ev(sim, 'charge'); }
+      // a charging pad fills your energy, but not while the Keeper is fighting you: then it only saves your place
+      if (sim.level.chargePads && sim.oxygen < ph.OXY_MAX && !keeperAwake(sim)) { sim.oxygen = ph.OXY_MAX; sim.lowWarned = false; ev(sim, 'charge'); }
       if (sim.boostOwned && sim.boost < ph.BOOST_TIME) { sim.boost = ph.BOOST_TIME; ev(sim, 'boost-fill', { pad: true }); }   // a charging pad fills the Booster Pack too   // the Lost City: a charging pad fills your energy
       for (var fi = 0; fi < sim.flags.length; fi++) {
         var f = sim.flags[fi];
@@ -863,7 +899,7 @@
   function answerQuestion(sim, question, choice) {
     var ph = sim.phys, right = choice === question.answer;
     sim.factsFound++;
-    if (right) { sim.factsRight++; sim.oxygen = Math.min(ph.OXY_MAX, sim.oxygen + ph.OXY_CORRECT); sim.score += ph.PTS_FACT_RIGHT; }
+    if (right) { sim.factsRight++; if (!sim.boss) sim.oxygen = Math.min(ph.OXY_MAX, sim.oxygen + ph.OXY_CORRECT); sim.score += ph.PTS_FACT_RIGHT; }   // the Keeper fight: points, but no energy
     else sim.score += ph.PTS_FACT_WRONG;
     sim.pending = null;
     sim.mode = 'play';

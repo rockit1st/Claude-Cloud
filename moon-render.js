@@ -867,7 +867,8 @@
       ctx.fillStyle = dark; ctx.beginPath(); ctx.moveTo(x + 40, y + 56 - lift); ctx.lineTo(x + 72, y + 56 - lift); ctx.lineTo(x + 80, bodyY); ctx.lineTo(x + 32, bodyY); ctx.closePath(); ctx.fill();
       var hx0 = x + 22, hy0 = y + 2 - lift;
       ctx.fillStyle = metal; ctx.fillRect(hx0, hy0, 68, 56); ctx.strokeStyle = trim; ctx.lineWidth = 2; ctx.strokeRect(hx0 + 1, hy0 + 1, 66, 54);
-      var eye = down ? '#1f2937' : asleep ? '#1f2937' : (b.flash > 0 ? '#ffffff' : (b.state === 'stomp' ? '#ef4444' : '#22d3ee'));
+      var aiming = b.laser && (b.laser.state === 'aim' || b.laser.state === 'fire');
+      var eye = down ? '#1f2937' : asleep ? '#1f2937' : (b.flash > 0 ? '#ffffff' : (aiming ? (b.laser.state === 'fire' || Math.floor(R.clock * 12) % 2 ? '#ff2d55' : '#fda4af') : b.state === 'stomp' ? '#ef4444' : '#22d3ee'));
       ctx.fillStyle = '#0f172a'; ctx.fillRect(hx0 + 12, hy0 + 8, 16, 22); ctx.fillRect(hx0 + 40, hy0 + 8, 16, 22);
       if (!asleep && !down) { ctx.fillStyle = eye; ctx.fillRect(hx0 + 14, hy0 + 10, 12, 18); ctx.fillRect(hx0 + 42, hy0 + 10, 12, 18); }
       if (down) { ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2; [12, 40].forEach(function (ex) { ctx.beginPath(); ctx.moveTo(hx0 + ex + 2, hy0 + 10); ctx.lineTo(hx0 + ex + 14, hy0 + 28); ctx.moveTo(hx0 + ex + 14, hy0 + 10); ctx.lineTo(hx0 + ex + 2, hy0 + 28); ctx.stroke(); }); }
@@ -886,6 +887,25 @@
         ctx.stroke();
       }
       ctx.restore();
+      // its eye lasers: a thin blinking line while it aims, then a thick beam from both eyes
+      if (b.laser && (b.laser.state === 'aim' || b.laser.state === 'fire')) {
+        var L = b.laser, len = ph.LASER_LEN, fire = L.state === 'fire';
+        [x + 42, x + 70].forEach(function (ex) {
+          var ey = y + 21 - lift;
+          ctx.save();
+          if (fire) {
+            ctx.strokeStyle = 'rgba(255,45,85,0.85)'; ctx.lineWidth = ph.LASER_W; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex + L.dx * len, ey + L.dy * len); ctx.stroke();
+            ctx.strokeStyle = '#fff1f2'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex + L.dx * len, ey + L.dy * len); ctx.stroke();
+          } else {
+            ctx.globalAlpha = R.reduced ? 0.6 : 0.35 + 0.35 * (Math.floor(R.clock * 10) % 2);
+            ctx.strokeStyle = '#ff2d55'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]);
+            ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex + L.dx * len, ey + L.dy * len); ctx.stroke();
+          }
+          ctx.restore();
+        });
+      }
       // its stomp waves
       for (var wi = 0; wi < b.shocks.length; wi++) {
         var wv = b.shocks[wi];
