@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Basics | Tech Class Hub</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="code-lab.css">
+
+<style>html:not(.tt-teacher) .topnav a[href="dashboard.html"]{display:none !important}</style><script>try{if(sessionStorage.getItem("tt-nav-owner")==="1")document.documentElement.classList.add("tt-teacher")}catch(e){}</script>
+</head>
+<body style="visibility:hidden">
+
+<nav class="topnav">
+  <a href="index.html" class="nav-brand">&#9889; TECH CLASS</a>
+  <div class="nav-links">
+    <a href="rockets.html" class="nav-link">&#128640; Rockets</a>
+    <a href="measuring.html" class="nav-link">&#128208; Measuring</a>
+    <a href="sail-car-lab.html" class="nav-link">&#9973; Sail Cars</a>
+    <a href="ai-lab.html" class="nav-link active">🤖 AI Basics</a>
+    <a href="dashboard.html" class="nav-link">📊 Dashboard</a>
+    <a href="scoreboard.html" class="nav-link">🏆 Leaderboard</a>
+    <a href="classes.html" class="nav-link">👥 Classes</a>
+    <a href="tech-bucks.html" class="nav-link">🪙 Tech Bucks</a>
+    <a href="avatar.html" class="nav-link">🧑‍🚀 Avatar</a>
+    <a href="techclub.html" class="nav-link">🤖 Tech Club</a>
+    <a href="moon-game.html" class="nav-link">🚀 Moon Mission</a>
+  </div>
+  <div class="nav-user" id="nav-user-area" style="display:none">
+    <span class="nav-user-name" id="nav-user-name"></span>
+    <button class="signout-btn" onclick="signOut()">Sign Out</button>
+  </div>
+</nav>
+<script src="nav.js"></script>
+
+<div class="banner">
+  <div class="banner-icon">🤖</div>
+  <div class="banner-title">AI BASICS</div>
+  <div class="banner-sub">How it works · When it is wrong · How to use it well</div>
+</div>
+
+<div class="content">
+  <div class="breadcrumb"><a href="index.html">← Hub</a> / AI Basics</div>
+  <div id="sl-loading">Loading your progress…</div>
+  <div id="sl-hub-wrap" style="display:none">
+    <div id="sl-hub"><p id="sl-summary" class="sl-summary" hidden></p><div id="sl-hub-top"></div><div id="sl-hub-grid"></div></div>
+    <a class="mf-guide-link" href="coding-lab.html"><span class="mf-guide-icon" aria-hidden="true">💻</span><span><strong>Coding Basics</strong><br>Go back to the coding modules.</span><span class="mf-guide-go" aria-hidden="true">→</span></a>
+  </div>
+  <div id="sl-module" role="region" aria-label="Module"></div>
+  <div id="sl-teacher"></div>
+</div>
+
+<footer>&copy; 2026 Tech Class Hub</footer>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="auth.js"></script>
+<script src="teacher-role.js"></script>
+<script src="techbucks.js"></script>
+<script src="student-classes.js"></script>
+<script>
+  // This page reuses the Sail Car Lab's shell (sailcar-core.js) with its own names, so the labs never share progress.
+  // LOCK: true = students see the modules as "under construction" and cannot open them; teachers still can.
+  window.AI_LOCKED = false;
+  window.LAB_CONFIG = {
+    name: 'AI Basics', collection: 'ai_progress', store: 'ai', bucks: 'ai_quiz_', perfect: 'ai_perfect_', stats: 'ai', classKey: 'aiClass',
+    teacherPage: '', teacherPageName: '', teacherPageText: '', groupsLink: false, answerKey: '', statsPage: '',
+    allDone: 'all done! You know how AI works. 🤖', allDoneQuiz: 'You know how AI works, and how to use it well.'
+  };
+</script>
+<script src="sailcar-core.js"></script>
+<script src="mfg-ui.js"></script>
+<script src="code-ui.js"></script>
+<script src="ai-m1.js"></script>
+<script src="ai-m2.js"></script>
+<script src="ai-m3.js"></script>
+<script src="ai-m4.js"></script>
+<script src="ai-m5.js"></script>
+<script>
+  firebase.auth().onAuthStateChanged(function (user) {
+    if (!user || (user.email || '').split('@')[1] !== ALLOWED_DOMAIN || window.__mfStarted) return;
+    window.__mfStarted = true;
+    SailLab.start(user);
+  });
+</script>
+</body>
+</html>

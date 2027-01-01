@@ -33,7 +33,9 @@
     { href: 'rockets.html', icon: '🚀', name: 'Rockets', sub: 'Build and launch', also: ['altitude-calculator.html', 'inclinometer.html', 'rocket-builder.html', 'rocket-parts.html'] },
     { href: 'measuring.html', icon: '📐', name: 'Measuring', sub: 'Rulers and tools', also: ['ruler-game.html'] },
     { href: 'sail-car-lab.html', icon: '⛵', name: 'Sail Cars', sub: 'Wind and forces', also: ['sailcar-final.html', 'sailcar-grades.html', 'sailcar-quiz-stats.html', 'sailcar-answer-key.html'] },
-    { href: 'manufacturing-lab.html', icon: '🏀', name: 'Manufacturing', sub: 'Basketball game', also: ['mfg-build.html'] }
+    { href: 'manufacturing-lab.html', icon: '🏀', name: 'Manufacturing', sub: 'Basketball game', also: ['mfg-build.html'] },
+    { href: 'coding-lab.html', icon: '💻', name: 'Coding Basics', sub: 'Loops, events and more' },
+    { href: 'ai-lab.html', icon: '🤖', name: 'AI Basics', sub: 'How AI works' }
   ];
   var GAMES = [
     { href: 'moon-game.html', icon: '🌙', name: 'Moon Mission', sub: 'Land on the Moon' },
